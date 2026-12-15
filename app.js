@@ -264,11 +264,12 @@
     var sec = $('digerSec'), onceki = sec.value; sec.innerHTML = ''; digerSecenek = [];
     function ekle(deger, yazi, veri) { var o = document.createElement('option'); o.value = deger; o.textContent = yazi; sec.appendChild(o); digerSecenek.push({ deger: deger, ad: yazi, belge: veri }); }
     ekle('', 'Belge seçin…', null);
+    // sadece dolapta olan belgeler listelenir
     DIGER_TURLER.forEach(function (t) {
       var b = diger.filter(function (x) { return x.kod === t.kod; })[0];
-      ekle(t.kod, t.ad + (b ? ' ✓' : ''), b || null);
+      if (b) ekle(t.kod, t.ad, b);
     });
-    diger.filter(function (x) { return x.kod === 'DIGER'; }).forEach(function (b) { ekle('D_' + b.id, (b.aciklama || 'Diğer belge') + ' ✓', b); });
+    diger.filter(function (x) { return x.kod === 'DIGER'; }).forEach(function (b) { ekle('D_' + b.id, b.aciklama || 'Diğer belge', b); });
     ekle('BASKA', 'Başka bir belge…', null);
     sec.value = digerSecenek.some(function (x) { return x.deger === onceki; }) ? onceki : '';
     digerSonucCiz();
@@ -278,13 +279,7 @@
     $('baskaAlan').style.display = v === 'BASKA' ? '' : 'none';
     if (!v || v === 'BASKA') return;
     var s = digerSecenek.filter(function (x) { return x.deger === v; })[0]; if (!s) return;
-    if (s.belge) { var r = belgeSatiri(s.belge); r.style.borderTop = 'none'; r.style.marginTop = '6px'; k.appendChild(r); return; }
-    var ad = s.ad;
-    var istendi = (belgeVeri.istekler || []).some(function (i) { return i.metin === ad; });
-    var p = document.createElement('div'); p.className = 'ipucu'; p.style.margin = '10px 0 8px';
-    p.textContent = istendi ? '⏳ Bu belgeyi büroya istediniz, hazır olunca burada görünecek.' : 'Bu belge şu an dolabınızda yok.';
-    k.appendChild(p);
-    if (!istendi) k.appendChild(dugme('📨 Büroya iste', 'btn ana', function () { belgeIstek(ad, this, 'Büroya iste'); }));
+    if (s.belge) { var r = belgeSatiri(s.belge); r.style.borderTop = 'none'; r.style.marginTop = '6px'; k.appendChild(r); }
   }
   $('digerSec').onchange = digerSonucCiz;
   function belgeIstek(m, b, yazi) {
