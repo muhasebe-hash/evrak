@@ -1,6 +1,6 @@
 /* Koçak Evrak - servis çalışanı: anında açılış ve çevrimdışı çalışma */
-var SURUM = 'kocak-evrak-v20';
-var CEKIRDEK = ['./', './index.html', './app.js?v=19', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+var SURUM = 'kocak-evrak-v21';
+var CEKIRDEK = ['./', './index.html', './app.js?v=20', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 var OPENCV = 'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js';
 
 self.addEventListener('install', function (e) {
@@ -30,5 +30,28 @@ self.addEventListener('fetch', function (e) {
     return Promise.race([ag, zaman.then(function () { return c.match(anahtar); })])
       .then(function (y) { return y || ag; })
       .catch(function () { return c.match(anahtar, { ignoreSearch: true }); });
+  }));
+});
+
+/* ---------- Telefona bildirim ---------- */
+var API = 'https://script.google.com/macros/s/AKfycbwVjPbDeO0KaHjhZ8lTm5enc4v2QafjuJsVRA-454AEM7JGPF8VFbmrvTI5JPgUqt-mOA/exec';
+function genelBildirim() { return self.registration.showNotification('Koçak Mali Müşavirlik', { body: 'Yeni bir bildiriminiz var.', icon: 'icon-192.png', badge: 'icon-192.png', tag: 'genel' }); }
+self.addEventListener('push', function (e) {
+  // Gönderim boş gelir; metni sunucudan alıp gösteririz (her push'ta mutlaka bir bildirim gösterilir)
+  e.waitUntil(self.registration.pushManager.getSubscription().then(function (s) {
+    return fetch(API, { method: 'POST', body: JSON.stringify({ islem: 'bildirimAl', endpoint: s ? s.endpoint : '' }) }).then(function (r) { return r.json(); });
+  }).then(function (c) {
+    var l = (c && c.liste) || [];
+    if (!l.length) return genelBildirim();
+    return Promise.all(l.map(function (b) {
+      return self.registration.showNotification(b.baslik || 'Koçak Mali Müşavirlik', { body: b.metin || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: b.id });
+    }));
+  }).catch(genelBildirim));
+});
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
+    for (var i = 0; i < cs.length; i++) if ('focus' in cs[i]) return cs[i].focus();
+    return self.clients.openWindow('./');
   }));
 });

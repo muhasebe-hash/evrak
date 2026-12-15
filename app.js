@@ -356,6 +356,50 @@
   };
   dolapDugmesi();
 
+  /* ---------- Telefona bildirim (Web Push) ---------- */
+  var VAPID = 'BLAzzbrYfLjkzqiLtb4wQdBjVkqxNW1K8Rnxc6Dg1Ibm1QOwomr-IUHnMk7z7y4Yy9WHznZ5TT-Qik9Kg3Lb5Zc';
+  function b64uBayt(t) { var p = '='.repeat((4 - t.length % 4) % 4), b = atob((t + p).replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+  var iOS = /iPhone|iPad|iPod/.test(navigator.userAgent), anaEkranda = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  var pushVar = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  function abonelikGonder(sub) {
+    var k = sub.endpoint + '|' + ANAHTAR;
+    if (depo('evrakAbone') === k) return Promise.resolve();
+    return api({ islem: 'abone', anahtar: ANAHTAR, abonelik: sub.toJSON(), cihaz: navigator.userAgent.slice(0, 120) })
+      .then(function (c) { if (c && c.ok) depo('evrakAbone', k); });
+  }
+  function bildirimKartiCiz() {
+    var kart = $('bildirimKart');
+    if (iOS && !anaEkranda) {   // iPhone'da bildirim sadece ana ekrana eklenmiş uygulamada çalışır
+      kart.style.display = depo('evrakAnaEkranIpucu') ? 'none' : 'block';
+      $('bildirimYazi').textContent = 'Bildirim alabilmek için bu sayfayı ana ekrana ekleyin: alttaki Paylaş (□↑) düğmesi → "Ana Ekrana Ekle". Sonra uygulamayı ana ekrandaki simgeden açın.';
+      $('bildirimAc').textContent = 'Tamam'; $('bildirimAc').onclick = function () { depo('evrakAnaEkranIpucu', '1'); kart.style.display = 'none'; };
+      return;
+    }
+    if (!pushVar) { kart.style.display = 'none'; return; }
+    if (Notification.permission === 'granted') {
+      kart.style.display = 'none';
+      navigator.serviceWorker.ready.then(function (r) { return r.pushManager.getSubscription().then(function (s) { return s || r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBayt(VAPID) }); }); })
+        .then(abonelikGonder).catch(function () {});
+      return;
+    }
+    kart.style.display = Notification.permission === 'denied' ? 'none' : 'block';
+  }
+  $('bildirimAc').onclick = function () {
+    var b = this; b.disabled = true; b.textContent = 'Açılıyor…';
+    Notification.requestPermission().then(function (izin) {
+      if (izin !== 'granted') throw new Error('izin');
+      return navigator.serviceWorker.ready;
+    }).then(function (r) { return r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBayt(VAPID) }); })
+      .then(function (sub) { depo('evrakAbone', ''); return abonelikGonder(sub); })
+      .then(function () { $('bildirimKart').style.display = 'none'; ozet('ok', '🔔 Bildirimler açıldı. Önemli gelişmelerde telefonunuza haber vereceğiz.'); })
+      .catch(function (e) {
+        b.disabled = false; b.textContent = '🔔 Bildirimleri Aç';
+        if (e && e.message === 'izin') { $('bildirimKart').style.display = 'none'; }
+        else alert('Bildirim açılamadı, lütfen tekrar deneyin.');
+      });
+  };
+  bildirimKartiCiz();
+
   function api(govde) {
     return fetch(API, { method: 'POST', body: JSON.stringify(govde), redirect: 'follow' })
       .then(function (r) { return r.json(); });
