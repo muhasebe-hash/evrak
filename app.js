@@ -87,7 +87,7 @@
     $('kirpBtn').textContent = yok ? 'Önce evrak türünü seçin' : (D.pdf ? '✓ Ekle' : '✓ Kırp ve Ekle');
   }
 
-  $('kameraBtn').onclick = function () { $('kamera').click(); };
+  $('kameraBtn').onclick = function () { canliAc(); };
   $('dosyaBtn').onclick = function () { $('dosya').click(); };
   $('kamera').onchange = function (e) { kuyrugaAl(e.target.files); e.target.value = ''; };
   $('dosya').onchange = function (e) { kuyrugaAl(e.target.files); e.target.value = ''; };
@@ -150,14 +150,14 @@
     ciz2();
   }
 
-  function koseBul() {
-    var tem = [];
+  // Görüntüde evrakı arar; bulursa kaynak koordinatlarında 4 köşe döner, yoksa null
+  function koseHesapla(kaynak, w, h, boy) {
+    var tem = [], sonuc = null;
     function T(m) { tem.push(m); return m; }
     try {
-      var w = D.img.naturalWidth, h = D.img.naturalHeight;
-      var k = Math.min(1, 900 / Math.max(w, h));
+      var k = Math.min(1, boy / Math.max(w, h));
       var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
-      c.getContext('2d').drawImage(D.img, 0, 0, c.width, c.height);
+      c.getContext('2d').drawImage(kaynak, 0, 0, c.width, c.height);
       var A = c.width * c.height, P = 10;
 
       function dortgen(ct) {
@@ -212,16 +212,19 @@
       }
 
       if (enIyi) {
-        D.kose = sirala(enIyi.map(function (p) {
+        sonuc = sirala(enIyi.map(function (p) {
           return [Math.max(0, Math.min(w, (p[0] - P) / k)), Math.max(0, Math.min(h, (p[1] - P) / k))];
         }));
-        D.bulundu = true; $('duzenBaslik').textContent = 'Evrak bulundu ✓';
-      } else { $('duzenBaslik').textContent = 'Kenarlar bulunamadı'; $('duzenAlt').textContent = 'Köşe noktalarını evrakın köşelerine sürükleyin'; }
-    } catch (e) {
-      $('duzenBaslik').textContent = 'Köşeleri kontrol edin';
-    } finally {
-      tem.forEach(function (m) { try { m.delete(); } catch (e) {} });
-    }
+      }
+    } catch (e) { sonuc = null; }
+    finally { tem.forEach(function (m) { try { m.delete(); } catch (e) {} }); }
+    return sonuc;
+  }
+
+  function koseBul() {
+    var q = koseHesapla(D.img, D.img.naturalWidth, D.img.naturalHeight, 900);
+    if (q) { D.kose = q; D.bulundu = true; $('duzenBaslik').textContent = 'Evrak bulundu ✓'; }
+    else { $('duzenBaslik').textContent = 'Kenarlar bulunamadı'; $('duzenAlt').textContent = 'Köşe noktalarını evrakın köşelerine sürükleyin'; }
   }
 
   // sol üst, sağ üst, sağ alt, sol alt
@@ -283,8 +286,9 @@
     $('duzenBaslik').textContent = 'Köşeleri kontrol edin'; $('duzenAlt').textContent = 'Gerekirse köşe noktalarını parmağınızla sürükleyin';
     D.img = null; D.pdf = null;
     siradaki();
+    if (!$('duzen').classList.contains('acik')) canliDevam();
   }
-  $('iptalBtn').onclick = kapat;
+  $('iptalBtn').onclick = function () { if (CK.acik && CK.kilit) { CK.kilit = false; CK.kilitKose = null; CK.sayi = Math.max(0, CK.sayi - 1); } kapat(); };
 
   $('aynenBtn').onclick = function () {
     if (!D.tur || !D.img) return;
@@ -320,6 +324,108 @@
       [src, dst, M, sp, dp].forEach(function (m) { try { if (m) m.delete(); } catch (e) {} });
     }
   };
+
+
+  /* ---------- Canlı kamera: evrakı görünce kendisi çeker ---------- */
+  var CK = { akis: null, acik: false, dongu: null, mesgul: false, son: null, sabit: 0, kilit: false, kilitKose: null, bos: 0, sayi: 0 };
+  var vid = $('canliVideo'), cciz = $('canliCiz'), cctx = cciz.getContext('2d');
+
+  function canliAc() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('kamera').click(); return; }
+    $('canli').classList.add('acik'); canliYazi('Kamera açılıyor…', '');
+    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } })
+      .then(function (akis) {
+        CK.akis = akis; CK.acik = true; vid.srcObject = akis;
+        return vid.play();
+      })
+      .then(function () { CK.sayi = 0; canliDevam(); })
+      .catch(function () { canliKapat(); $('kamera').click(); });
+  }
+  function canliKapat() {
+    CK.acik = false; clearTimeout(CK.dongu); CK.dongu = null;
+    if (CK.akis) CK.akis.getTracks().forEach(function (t) { t.stop(); });
+    CK.akis = null; vid.srcObject = null; $('canli').classList.remove('acik');
+  }
+  function canliDevam() {
+    if (!CK.acik) return;
+    CK.son = null; CK.sabit = 0; CK.mesgul = false;
+    $('canli').classList.remove('dondu');
+    canliYazi(CK.kilit ? 'Sıradaki evrakı koyun' : 'Evrakı çerçeveye alın', CK.sayi ? CK.sayi + ' evrak eklendi' : 'Görünce kendisi çeker');
+    clearTimeout(CK.dongu); CK.dongu = setTimeout(canliBak, 150);
+  }
+  function canliYazi(ust, alt) { $('canliUst').textContent = ust; $('canliAlt').textContent = alt; }
+
+  function goruntuKutusu() { // videonun ekranda kapladığı alan (object-fit: contain)
+    var W = cciz.clientWidth, H = cciz.clientHeight, vw = vid.videoWidth, vh = vid.videoHeight;
+    var o = Math.min(W / vw, H / vh);
+    return { o: o, x: (W - vw * o) / 2, y: (H - vh * o) / 2 };
+  }
+  function cerceveCiz(q, renk) {
+    var r = window.devicePixelRatio || 1;
+    if (cciz.width !== cciz.clientWidth * r) { cciz.width = cciz.clientWidth * r; cciz.height = cciz.clientHeight * r; }
+    cctx.setTransform(r, 0, 0, r, 0, 0); cctx.clearRect(0, 0, cciz.clientWidth, cciz.clientHeight);
+    if (!q) return;
+    var b = goruntuKutusu();
+    cctx.beginPath();
+    q.forEach(function (p, i) { var x = b.x + p[0] * b.o, y = b.y + p[1] * b.o; if (i) cctx.lineTo(x, y); else cctx.moveTo(x, y); });
+    cctx.closePath(); cctx.fillStyle = renk === '#22c55e' ? 'rgba(34,197,94,0.18)' : 'rgba(250,204,21,0.12)'; cctx.fill();
+    cctx.lineWidth = 4; cctx.strokeStyle = renk; cctx.stroke();
+  }
+  function fark(a, b) { // iki köşe dizisi arasındaki en büyük kayma (çapraza oranla)
+    var d = Math.hypot(vid.videoWidth, vid.videoHeight), m = 0;
+    for (var i = 0; i < 4; i++) m = Math.max(m, Math.hypot(a[i][0] - b[i][0], a[i][1] - b[i][1]) / d);
+    return m;
+  }
+  function alan(q) { var a = 0; for (var i = 0; i < 4; i++) { var j = (i + 1) % 4; a += q[i][0] * q[j][1] - q[j][0] * q[i][1]; } return Math.abs(a) / 2; }
+
+  function canliBak() {
+    if (!CK.acik || CK.mesgul || $('duzen').classList.contains('acik')) return;
+    if (!cvHazir || !vid.videoWidth) { canliYazi('Kenar bulma hazırlanıyor…', 'Bir saniye'); CK.dongu = setTimeout(canliBak, 300); return; }
+    var vw = vid.videoWidth, vh = vid.videoHeight;
+    var q = koseHesapla(vid, vw, vh, 480);
+    if (q && alan(q) < vw * vh * 0.12) q = null;          // çok küçükse evrak sayma
+    if (CK.kilit) {                                         // az önce çekilen evrak hâlâ önünde mi?
+      if (!q) { if (++CK.bos >= 2) { CK.kilit = false; CK.kilitKose = null; } }
+      else if (fark(q, CK.kilitKose) > 0.12) { CK.kilit = false; CK.kilitKose = null; }
+      else CK.bos = 0;
+      cerceveCiz(q, '#facc15');
+      if (CK.kilit) { CK.dongu = setTimeout(canliBak, 250); return; }
+      canliYazi('Evrakı çerçeveye alın', CK.sayi + ' evrak eklendi');
+    }
+    if (q && CK.son && fark(q, CK.son) < 0.015) CK.sabit++; else CK.sabit = q ? 1 : 0;
+    CK.son = q;
+    cerceveCiz(q, CK.sabit >= 2 ? '#22c55e' : '#facc15');
+    if (!q) canliYazi('Evrakı çerçeveye alın', CK.sayi ? CK.sayi + ' evrak eklendi' : 'Koyu bir zemin üzerinde daha kolay bulur');
+    else if (CK.sabit < 4) canliYazi('Evrak bulundu, sabit tutun…', '');
+    if (q && CK.sabit >= 4) { cek(q); return; }
+    CK.dongu = setTimeout(canliBak, 200);
+  }
+
+  function cek(q) {
+    if (!vid.videoWidth) return;
+    CK.mesgul = true; clearTimeout(CK.dongu);
+    var c = document.createElement('canvas'); c.width = vid.videoWidth; c.height = vid.videoHeight;
+    c.getContext('2d').drawImage(vid, 0, 0);
+    c.naturalWidth = c.width; c.naturalHeight = c.height;   // düzenleyici resim gibi kullanır
+    CK.kilit = true; CK.kilitKose = q || CK.son; CK.bos = 0; CK.sayi++;
+    $('canli').classList.add('dondu');
+    try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
+    tik();
+    setTimeout(function () { duzenleyiciAc(c); }, 120);
+  }
+  var sesK = null;
+  function tik() {
+    try {
+      sesK = sesK || new (window.AudioContext || window.webkitAudioContext)();
+      var o = sesK.createOscillator(), g = sesK.createGain();
+      o.frequency.value = 1400; g.gain.setValueAtTime(0.25, sesK.currentTime); g.gain.exponentialRampToValueAtTime(0.001, sesK.currentTime + 0.09);
+      o.connect(g); g.connect(sesK.destination); o.start(); o.stop(sesK.currentTime + 0.1);
+    } catch (e) {}
+  }
+  $('canliKapat').onclick = canliKapat;
+  $('canliCek').onclick = function () { if (CK.acik && !CK.mesgul) { tik(); cek(CK.son); } };
+  $('canliGaleri').onclick = function () { canliKapat(); $('dosya').click(); };
+  document.addEventListener('visibilitychange', function () { if (document.hidden && CK.acik) canliKapat(); });
 
   function resimEkle(canvas) {
     var veri = canvas.toDataURL('image/jpeg', KALITE).split(',')[1];
