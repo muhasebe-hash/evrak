@@ -60,6 +60,8 @@
   #duzen .alt .tam { grid-column:1 / -1; }
   .btn.koyu { background:#334155; color:#fff; }
   .btn.yesil { background:var(--vurgu); color:#fff; }
+  .uyari { background:#fff8e1; color:#7a5200; border:1px solid #f3d98b; border-radius:12px; padding:12px 14px; margin-bottom:12px; font-size:15px; font-weight:600; }
+  #kaliteUyari { display:none; background:#f59e0b; color:#1c1917; font-weight:700; font-size:14px; text-align:center; padding:9px 12px; }
 
   #canli { position:fixed; inset:0; background:#000; display:none; flex-direction:column; z-index:9; }
   #canli.acik { display:flex; }
@@ -91,6 +93,7 @@
   </main>
 
   <main id="ana" style="display:none">
+    <div id="uyarilar"></div>
     <div id="ozet" class="ozet"></div>
 
     <div class="kart">
@@ -126,6 +129,7 @@
 
   <div id="duzen">
     <div class="ust"><span id="duzenBaslik">Köşeleri kontrol edin</span><small id="duzenAlt">Gerekirse köşe noktalarını parmağınızla sürükleyin</small></div>
+    <div id="kaliteUyari"></div>
     <div class="alan" id="duzenAlan"><canvas id="duzenCanvas"></canvas><div id="pdfBilgi"></div></div>
     <div class="turBaslik">Bu evrakın türü:</div>
     <div class="turSec" id="turSec"></div>
@@ -136,6 +140,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
