@@ -225,10 +225,11 @@
   }
   function belgeSatiri(b) {
     var d = document.createElement('div'); d.className = 'blg';
-    var a = document.createElement('div'); a.className = 'bAd'; a.textContent = b.ad + (b.donem ? ' · ' + b.donem : '');
+    var baslik = b.aciklama && (b.kod === 'DIGER' || b.kod === 'SICIL') ? b.aciklama : b.ad;
+    var a = document.createElement('div'); a.className = 'bAd'; a.textContent = baslik + (b.donem ? ' · ' + b.donem : '');
     if (b.yeni) { var y = document.createElement('span'); y.className = 'yeniEt'; y.textContent = 'YENİ'; a.appendChild(y); }
     var s = document.createElement('small');
-    s.textContent = (b.aciklama ? b.aciklama + ' · ' : '') + 'Yüklendi: ' + b.tarih;
+    s.textContent = (b.aciklama && baslik !== b.aciklama ? b.aciklama + ' · ' : '') + 'Yüklendi: ' + b.tarih;
     if (b.eski) { var e = document.createElement('span'); e.className = 'esk'; e.textContent = ' · ⚠️ eski tarihli, yenisini isteyin'; s.appendChild(e); }
     a.appendChild(s); d.appendChild(a);
     d.appendChild(dugme('İndir', '', function () { belgeAl(b, this, 'indir'); }));
@@ -272,7 +273,7 @@
     var sec = $('digerSec'), onceki = sec.value; sec.innerHTML = ''; digerSecenek = [];
     function ekle(deger, yazi, veri) { var o = document.createElement('option'); o.value = deger; o.textContent = yazi; sec.appendChild(o); digerSecenek.push({ deger: deger, belge: veri }); }
     ekle('', diger.length ? 'Belge seçin…' : 'Henüz belge yüklenmedi', null);
-    diger.forEach(function (b) { ekle(b.id, (b.kod === 'DIGER' ? (b.aciklama || b.ad) : b.ad) + (b.donem ? ' · ' + b.donem : ''), b); });
+    diger.forEach(function (b) { ekle(b.id, (b.aciklama || b.ad) + (b.donem ? ' · ' + b.donem : ''), b); });
     ekle('BASKA', 'Başka bir belge…', null);
     sec.value = digerSecenek.some(function (x) { return x.deger === onceki; }) ? onceki : '';
     digerSonucCiz();
