@@ -60,6 +60,7 @@
   #duzen .alt .tam { grid-column:1 / -1; }
   .btn.koyu { background:#334155; color:#fff; }
   .btn.yesil { background:var(--vurgu); color:#fff; }
+  .kart.talep { border:2px solid #c62828; background:#fff5f5; }
   .soru { border-top:1px solid var(--cizgi); padding:12px 0 4px; }
   .soru:first-child { border-top:none; padding-top:0; }
   .soruMetin { font-weight:600; margin-bottom:10px; font-size:16px; }
@@ -96,6 +97,10 @@
   </main>
 
   <main id="ana" style="display:none">
+    <div class="kart talep" id="talepKart" style="display:none">
+      <p class="baslik">📌 Büro sizden istiyor</p>
+      <div id="talepler"></div>
+    </div>
     <div id="uyarilar"></div>
     <div id="ozet" class="ozet"></div>
 
@@ -148,6 +153,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
