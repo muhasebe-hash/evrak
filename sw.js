@@ -1,6 +1,6 @@
 /* Koçak Evrak - servis çalışanı: anında açılış ve çevrimdışı çalışma */
-var SURUM = 'kocak-evrak-v21';
-var CEKIRDEK = ['./', './index.html', './app.js?v=20', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+var SURUM = 'kocak-evrak-v22';
+var CEKIRDEK = ['./', './index.html', './app.js?v=21', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 var OPENCV = 'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js';
 
 self.addEventListener('install', function (e) {
@@ -44,14 +44,18 @@ self.addEventListener('push', function (e) {
     var l = (c && c.liste) || [];
     if (!l.length) return genelBildirim();
     return Promise.all(l.map(function (b) {
-      return self.registration.showNotification(b.baslik || 'Koçak Mali Müşavirlik', { body: b.metin || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: b.id });
+      return self.registration.showNotification(b.baslik || 'Koçak Mali Müşavirlik', { body: b.metin || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: b.id, data: { id: b.id, baslik: b.baslik || '', metin: b.metin || '' } });
     }));
   }).catch(genelBildirim));
 });
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
+  var d = e.notification.data || null;   // duyuru: başlık + metin (genel bildirimde boş)
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
-    for (var i = 0; i < cs.length; i++) if ('focus' in cs[i]) return cs[i].focus();
-    return self.clients.openWindow('./');
+    for (var i = 0; i < cs.length; i++) if ('focus' in cs[i]) {
+      if (d && d.metin) cs[i].postMessage({ tip: 'duyuru', baslik: d.baslik, metin: d.metin });
+      return cs[i].focus();
+    }
+    return self.clients.openWindow(d && d.metin ? './#duyuru=' + encodeURIComponent(JSON.stringify({ b: d.baslik, m: d.metin })) : './');
   }));
 });
