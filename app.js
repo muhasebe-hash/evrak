@@ -943,14 +943,24 @@
     k.onclick = function (ev) { if (ev.target === k) kapat(); };
     document.body.appendChild(k);
   }
-  (function () {
-    var m = /^#duyuru=(.+)$/.exec(location.hash || '');
-    if (m) {
-      try { var d = JSON.parse(decodeURIComponent(m[1])); duyuruGoster(d.b, d.m); } catch (e) {}
-      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-    }
-    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) {
-      var d = ev.data || {}; if (d.tip === 'duyuru') duyuruGoster(d.baslik, d.metin);
-    });
-  })();
+  /* Bildirime dokununca servis çalışanı duyuruyu telefona kaydeder; uygulama açılınca/öne gelince bulup gösterir */
+  function bekleyenDuyuru() {
+    if (!('caches' in window)) return;
+    var adres = new URL('__duyuru', location.href.split('#')[0].split('?')[0]).href;
+    caches.open('kocak-duyuru').then(function (c) {
+      return c.match(adres).then(function (r) {
+        if (!r) return;
+        return r.json().then(function (d) {
+          c.delete(adres);
+          if (d && d.m && (!d.z || Date.now() - d.z < 3 * 864e5)) duyuruGoster(d.b, d.m);
+        });
+      });
+    }).catch(function () {});
+  }
+  bekleyenDuyuru();
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') bekleyenDuyuru(); });
+  window.addEventListener('focus', bekleyenDuyuru);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) {
+    if (ev.data && ev.data.tip === 'duyuruVar') bekleyenDuyuru();
+  });
 })();

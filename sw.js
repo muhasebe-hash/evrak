@@ -1,6 +1,7 @@
 /* Koçak Evrak - servis çalışanı: anında açılış ve çevrimdışı çalışma */
-var SURUM = 'kocak-evrak-v22';
-var CEKIRDEK = ['./', './index.html', './app.js?v=21', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+var SURUM = 'kocak-evrak-v23';
+var DUYURU_DEPO = 'kocak-duyuru';   // bildirime dokununca açılacak duyuru burada bekler
+var CEKIRDEK = ['./', './index.html', './app.js?v=22', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 var OPENCV = 'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js';
 
 self.addEventListener('install', function (e) {
@@ -51,11 +52,16 @@ self.addEventListener('push', function (e) {
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
   var d = e.notification.data || null;   // duyuru: başlık + metin (genel bildirimde boş)
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
+  var kaydet = (d && d.metin)
+    ? caches.open(DUYURU_DEPO).then(function (c) { return c.put(self.registration.scope + '__duyuru', new Response(JSON.stringify({ b: d.baslik, m: d.metin, z: Date.now() }), { headers: { 'Content-Type': 'application/json' } })); })
+    : Promise.resolve();
+  e.waitUntil(kaydet.then(function () {
+    return self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  }).then(function (cs) {
     for (var i = 0; i < cs.length; i++) if ('focus' in cs[i]) {
-      if (d && d.metin) cs[i].postMessage({ tip: 'duyuru', baslik: d.baslik, metin: d.metin });
+      if (d && d.metin) cs[i].postMessage({ tip: 'duyuruVar' });
       return cs[i].focus();
     }
-    return self.clients.openWindow(d && d.metin ? './#duyuru=' + encodeURIComponent(JSON.stringify({ b: d.baslik, m: d.metin })) : './');
+    return self.clients.openWindow('./');
   }));
 });
