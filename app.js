@@ -46,7 +46,11 @@
   }).catch(function () { /* çevrimdışı: kayıtlı adla devam */ });
 
   /* ---------- Servis çalışanı (anında açılış + çevrimdışı) ---------- */
-  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (r) { r.update(); }).catch(function () {});
+    var yenilendi = false;   // yeni sürüm gelince sayfayı bir kez kendiliğinden yenile
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (yenilendi || document.getElementById('duzen').classList.contains('acik') || liste.some(function (o) { return o.durum === 'gidiyor'; })) return; yenilendi = true; location.reload(); });
+  }
 
   /* ---------- OpenCV (köşe bulma) arka planda yüklenir ---------- */
   var cvHazir = false;

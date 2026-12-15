@@ -1,6 +1,6 @@
 /* Koçak Evrak - servis çalışanı: anında açılış ve çevrimdışı çalışma */
-var SURUM = 'kocak-evrak-v3';
-var CEKIRDEK = ['./', './index.html', './app.js?v=3', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+var SURUM = 'kocak-evrak-v4';
+var CEKIRDEK = ['./', './index.html', './app.js?v=4', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 var OPENCV = 'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js';
 
 self.addEventListener('install', function (e) {
@@ -22,11 +22,13 @@ self.addEventListener('fetch', function (e) {
     return;
   }
   if (url.origin !== self.location.origin) return;
-  // Uygulama dosyaları: önce telefondaki kopya (anında), arka planda güncelle
+  // Uygulama dosyaları: önce internetten en güncel sürüm (2,5 sn), gelmezse telefondaki kopya
   e.respondWith(caches.open(SURUM).then(function (c) {
-    return c.match(r, { ignoreSearch: url.pathname.endsWith('/') || url.pathname.endsWith('index.html') }).then(function (m) {
-      var ag = fetch(r).then(function (y) { if (y.ok) c.put(r, y.clone()); return y; }).catch(function () { return m; });
-      return m || ag;
-    });
+    var anahtar = (url.pathname.endsWith('/') || url.pathname.endsWith('index.html')) ? './' : r;
+    var ag = fetch(r, { cache: 'no-store' }).then(function (y) { if (y.ok) c.put(anahtar, y.clone()); return y; });
+    var zaman = new Promise(function (ok) { setTimeout(ok, 2500); });
+    return Promise.race([ag, zaman.then(function () { return c.match(anahtar); })])
+      .then(function (y) { return y || ag; })
+      .catch(function () { return c.match(anahtar, { ignoreSearch: true }); });
   }));
 });
