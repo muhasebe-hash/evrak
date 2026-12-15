@@ -60,6 +60,21 @@
   #duzen .alt .tam { grid-column:1 / -1; }
   .btn.koyu { background:#334155; color:#fff; }
   .btn.yesil { background:var(--vurgu); color:#fff; }
+  #pForm { position:fixed; inset:0; background:var(--zemin); z-index:11; display:none; flex-direction:column; }
+  #pForm.acik { display:flex; }
+  #pForm .pUst { background:var(--ana); color:#fff; padding:calc(14px + env(safe-area-inset-top)) 18px 14px; display:flex; justify-content:space-between; align-items:center; font-size:18px; }
+  #pForm .pUst button { background:none; border:none; color:#fff; font-size:22px; }
+  #pForm .pIc { flex:1; overflow:auto; padding:16px; padding-bottom:calc(30px + env(safe-area-inset-bottom)); max-width:520px; width:100%; margin:0 auto; box-sizing:border-box; }
+  #pForm label { display:block; font-weight:600; font-size:15px; margin-bottom:12px; }
+  #pForm input, #pForm select, #pForm textarea { display:block; width:100%; margin-top:6px; border:1.5px solid var(--cizgi); border-radius:10px; padding:11px 10px; font-size:16px; font-family:inherit; background:#fff; box-sizing:border-box; }
+  #pForm input[type=file] { display:none; }
+  .pEkBaslik { font-weight:600; font-size:15px; margin:6px 0 8px; }
+  .bld { border-top:1px solid var(--cizgi); padding:10px 0; font-size:14px; }
+  .bld:first-child { margin-top:12px; }
+  .bld b { font-size:15px; }
+  .bld .dur { margin-top:4px; }
+  .bld .btn { padding:10px; font-size:14px; margin-top:8px; width:100%; }
+  .makbuz { background:#e8f5e9; color:#1b5e20; border-radius:12px; padding:16px; font-size:16px; line-height:1.5; margin-top:10px; }
   .kart.talep { border:2px solid #c62828; background:#fff5f5; }
   .soru { border-top:1px solid var(--cizgi); padding:12px 0 4px; }
   .soru:first-child { border-top:none; padding-top:0; }
@@ -127,8 +142,48 @@
       <div id="sorular"></div>
     </div>
 
+    <div class="kart">
+      <p class="baslik">👤 Personel bildirimi</p>
+      <div class="btnler">
+        <button type="button" class="btn ikincil" id="girisBtn">➕ İşe giriş</button>
+        <button type="button" class="btn ikincil" id="cikisBtn">➖ İşten çıkış</button>
+      </div>
+      <div class="ipucu">İşe giriş bildirimini personel başlamadan önce yapın. Her bildirimin gönderilme saati kayıt altına alınır.</div>
+      <div id="bildirimler"></div>
+    </div>
+
     <footer>Gönderdiğiniz evraklar yalnızca müşavirlik bürosuna iletilir.</footer>
   </main>
+
+  <div id="pForm">
+    <div class="pUst"><b id="pBaslik">İşe giriş bildirimi</b><button type="button" id="pKapat" aria-label="Kapat">✕</button></div>
+    <div class="pIc">
+      <label>Ad Soyad *<input id="pAd" autocomplete="off"></label>
+      <label>TC Kimlik No *<input id="pTc" inputmode="numeric" maxlength="11" autocomplete="off"></label>
+      <label><span id="pTarihYazi">İşe başlama tarihi *</span><input id="pTarih" type="date"></label>
+      <div id="pGirisAlan">
+        <label>Görevi<input id="pGorev" placeholder="Örn: Kasiyer, Şoför, Usta"></label>
+        <label>Ücret<input id="pUcret" placeholder="Örn: Asgari ücret / 30.000 TL net"></label>
+      </div>
+      <div id="pCikisAlan" style="display:none">
+        <label>Çıkış nedeni *<select id="pNeden">
+          <option value="">Seçin</option><option>İstifa</option><option>İşveren tarafından fesih</option><option>Deneme süresinde fesih</option>
+          <option>Belirli süreli sözleşmenin bitmesi</option><option>Emeklilik</option><option>Askerlik</option><option>Evlilik (kadın çalışan)</option><option>Diğer</option>
+        </select></label>
+      </div>
+      <label>Not<textarea id="pNot" rows="2"></textarea></label>
+      <div class="pEkBaslik" id="pEkYazi">Kimlik fotoğrafı (ön ve arka)</div>
+      <div class="btnler">
+        <button type="button" class="btn ikincil" id="pEkKamera">📷 Fotoğraf Çek</button>
+        <button type="button" class="btn ikincil" id="pEkGaleri">🖼️ Galeriden</button>
+      </div>
+      <input type="file" id="pEkK" accept="image/*" capture="environment">
+      <input type="file" id="pEkG" accept="image/*,application/pdf" multiple>
+      <div class="onizleme" id="pEkler"></div>
+      <div id="pHata" class="ozet hata" style="display:none"></div>
+      <button type="button" class="btn ana" id="pGonder" style="margin-top:14px">Bildirimi Gönder</button>
+    </div>
+  </div>
 
   <div id="canli">
     <div class="ust"><b id="canliUst">Evrakı çerçeveye alın</b><small id="canliAlt"></small></div>
@@ -153,6 +208,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

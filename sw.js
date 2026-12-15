@@ -1,6 +1,6 @@
 /* Koçak Evrak - servis çalışanı: anında açılış ve çevrimdışı çalışma */
-var SURUM = 'kocak-evrak-v10';
-var CEKIRDEK = ['./', './index.html', './app.js?v=9', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+var SURUM = 'kocak-evrak-v11';
+var CEKIRDEK = ['./', './index.html', './app.js?v=10', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 var OPENCV = 'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js';
 
 self.addEventListener('install', function (e) {
