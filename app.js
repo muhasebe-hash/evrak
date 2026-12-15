@@ -238,7 +238,7 @@
   }
   function dolapCiz() {
     var L = belgeVeri.liste || [], g = L.filter(function (b) { return b.guncel; });
-    var banka = g.filter(function (b) { return b.banka; }), diger = g.filter(function (b) { return !b.banka; }), gecmis = L.filter(function (b) { return !b.guncel; });
+    var banka = g.filter(function (b) { return b.banka; }), diger = g.filter(function (b) { return !b.banka; });
     function doldur(id, arr, bos) {
       var k = $(id); k.innerHTML = '';
       if (!arr.length) { var p = document.createElement('div'); p.className = 'ipucu'; p.textContent = bos; k.appendChild(p); return; }
@@ -258,9 +258,6 @@
     digerSecimCiz(diger);
     $('hepsiniPaylas').style.display = banka.length > 1 ? '' : 'none';
     $('hepsiniPaylas').textContent = paylasilir() ? '📤 Hepsini paylaş' : '⬇️ Hepsini indir';
-    $('gecmisKart').style.display = gecmis.length ? '' : 'none';
-    $('gecmisBaslik').textContent = 'Geçmiş dönemler (' + gecmis.length + ')';
-    doldur('gecmisListe', gecmis, '');
     var ik = $('istekler'); ik.innerHTML = '';
     (belgeVeri.istekler || []).forEach(function (i) {
       var d = document.createElement('div'); d.className = 'ipucu'; d.style.marginTop = '10px';
