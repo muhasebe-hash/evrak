@@ -93,6 +93,19 @@
   #canli .alt { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; padding:14px 18px calc(18px + env(safe-area-inset-bottom)); background:#0f172a; }
   #canli .alt .btn { padding:13px 6px; font-size:15px; }
   #canliCek { width:72px; height:72px; border-radius:50%; border:5px solid #fff; background:#22c55e; padding:0; }
+  #dolap { position:fixed; inset:0; background:var(--zemin); z-index:11; display:none; flex-direction:column; }
+  #dolap.acik { display:flex; }
+  #dolap .pUst { background:var(--ana); color:#fff; padding:calc(14px + env(safe-area-inset-top)) 18px 14px; display:flex; justify-content:space-between; align-items:center; font-size:18px; }
+  #dolap .pUst button { background:none; border:none; color:#fff; font-size:22px; }
+  #dolap .pIc { flex:1; overflow:auto; padding:16px; padding-bottom:calc(30px + env(safe-area-inset-bottom)); max-width:520px; width:100%; margin:0 auto; }
+  .blg { display:flex; align-items:center; gap:10px; border-top:1px solid var(--cizgi); padding:11px 0; }
+  .blg:first-of-type { border-top:none; }
+  .blg .bAd { flex:1; min-width:0; font-size:15px; font-weight:600; }
+  .blg .bAd small { display:block; font-weight:400; color:#64748b; font-size:13px; margin-top:2px; }
+  .blg .bAd .esk { color:#b45309; font-weight:600; }
+  .blg button { border:none; border-radius:10px; background:#e8edf4; color:var(--ana); font-weight:600; font-size:14px; padding:10px 12px; font-family:inherit; }
+  .yeniEt { display:inline-block; background:#c62828; color:#fff; font-size:11px; font-weight:700; border-radius:999px; padding:1px 7px; margin-left:6px; vertical-align:middle; }
+  #dolap details summary { cursor:pointer; color:var(--ana); font-weight:600; font-size:15px; padding:4px 0; }
 </style>
 </head>
 <body>
@@ -152,6 +165,11 @@
       <div id="bildirimler"></div>
     </div>
 
+    <div class="kart">
+      <button type="button" class="btn ikincil" id="dolapBtn" style="width:100%">🗄️ Belgelerim</button>
+      <div class="ipucu">Vergi levhası, beyannameler ve banka için gereken belgeleriniz.</div>
+    </div>
+
     <footer>Gönderdiğiniz evraklar yalnızca müşavirlik bürosuna iletilir.</footer>
   </main>
 
@@ -185,6 +203,31 @@
     </div>
   </div>
 
+  <div id="dolap">
+    <div class="pUst"><b>🗄️ Belgelerim</b><button type="button" id="dolapKapat" aria-label="Kapat">✕</button></div>
+    <div class="pIc">
+      <div class="kart" id="bankaKart">
+        <p class="baslik">🏦 Banka dosyası</p>
+        <div class="ipucu" style="margin:-6px 0 6px">Banka kredi / limit için istenen güncel belgeler.</div>
+        <div id="bankaListe"></div>
+        <button type="button" class="btn ana" id="hepsiniPaylas" style="margin-top:10px">📤 Hepsini paylaş</button>
+      </div>
+      <div class="kart" id="digerKart">
+        <p class="baslik">📁 Diğer belgeler</p>
+        <div id="digerListe"></div>
+      </div>
+      <div class="kart" id="gecmisKart" style="display:none">
+        <details><summary id="gecmisBaslik">Geçmiş dönemler</summary><div id="gecmisListe"></div></details>
+      </div>
+      <div class="kart">
+        <p class="baslik">Listede olmayan bir belge mi lazım?</p>
+        <textarea id="istekMetin" placeholder="Örn: Güncel SGK borcu yoktur yazısı lazım"></textarea>
+        <button type="button" class="btn ana" id="istekGonder" style="margin-top:10px">Büroya iste</button>
+        <div id="istekler"></div>
+      </div>
+    </div>
+  </div>
+
   <div id="canli">
     <div class="ust"><b id="canliUst">Evrakı çerçeveye alın</b><small id="canliAlt"></small></div>
     <div class="kutu"><video id="canliVideo" playsinline muted autoplay></video><canvas id="canliCiz"></canvas></div>
@@ -208,6 +251,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
