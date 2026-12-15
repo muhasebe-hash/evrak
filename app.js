@@ -80,7 +80,7 @@
     document.querySelectorAll('.tur2').forEach(function (x) { x.classList.toggle('secili', x.getAttribute('data-tur') === D.tur); });
     var yok = !D.tur;
     $('kirpBtn').disabled = yok; $('aynenBtn').disabled = yok;
-    $('kirpBtn').textContent = yok ? 'Önce evrak türünü seçin' : (D.pdf ? '✓ Ekle ve Gönder' : '✓ Kırp ve Gönder');
+    $('kirpBtn').textContent = yok ? 'Önce evrak türünü seçin' : (D.pdf ? '✓ Ekle' : '✓ Kırp ve Ekle');
   }
 
   $('kameraBtn').onclick = function () { $('kamera').click(); };
