@@ -243,7 +243,17 @@
       if (!arr.length) { var p = document.createElement('div'); p.className = 'ipucu'; p.textContent = bos; k.appendChild(p); return; }
       arr.forEach(function (b) { k.appendChild(belgeSatiri(b)); });
     }
-    doldur('bankaListe', banka, 'Henüz belge yüklenmedi.');
+    // Banka dosyası sabit sıra: son dönem beyanname → mizan → vergi levhası (yoksa yeri boş görünür), sonra diğerleri
+    var SIRA = [{ kod: 'GECICI_BEYAN', ad: 'Son dönem beyannamesi' }, { kod: 'DONEM_MIZAN', ad: 'Dönem mizanı' }, { kod: 'VERGI_LEVHASI', ad: 'Vergi levhası' }];
+    var bk = $('bankaListe'); bk.innerHTML = '';
+    SIRA.forEach(function (t) {
+      var x = banka.filter(function (b) { return b.kod === t.kod; })[0];
+      if (x) { bk.appendChild(belgeSatiri(x)); return; }
+      var d = document.createElement('div'); d.className = 'blg'; d.style.opacity = '.5';
+      var a = document.createElement('div'); a.className = 'bAd'; a.textContent = t.ad;
+      var sm = document.createElement('small'); sm.textContent = 'Büro tarafından yüklenecek'; a.appendChild(sm); d.appendChild(a); bk.appendChild(d);
+    });
+    banka.filter(function (b) { return !SIRA.some(function (t) { return t.kod === b.kod; }); }).forEach(function (b) { bk.appendChild(belgeSatiri(b)); });
     digerSecimCiz(diger);
     $('hepsiniPaylas').style.display = banka.length > 1 ? '' : 'none';
     $('hepsiniPaylas').textContent = paylasilir() ? '📤 Hepsini paylaş' : '⬇️ Hepsini indir';
