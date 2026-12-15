@@ -244,7 +244,7 @@
       arr.forEach(function (b) { k.appendChild(belgeSatiri(b)); });
     }
     doldur('bankaListe', banka, 'Henüz belge yüklenmedi.');
-    digerSecimCiz(diger);
+    doldur('digerListe', diger, 'Henüz belge yüklenmedi.');
     $('hepsiniPaylas').style.display = banka.length > 1 ? '' : 'none';
     $('hepsiniPaylas').textContent = paylasilir() ? '📤 Hepsini paylaş' : '⬇️ Hepsini indir';
     $('gecmisKart').style.display = gecmis.length ? '' : 'none';
@@ -256,41 +256,6 @@
       d.textContent = '⏳ İstediniz: ' + i.metin + ' (' + i.zaman + ')'; ik.appendChild(d);
     });
     dolapDugmesi();
-  }
-  var DIGER_TURLER = [{ kod: 'IMZA', ad: 'İmza Sirküleri' }, { kod: 'SICIL', ad: 'Ticaret Sicil Gazetesi' },
-    { kod: 'SGK_BORC', ad: 'SGK Borcu Yoktur Yazısı' }, { kod: 'VERGI_BORC', ad: 'Vergi Borcu Yoktur Yazısı' }];
-  var digerSecenek = [];
-  function digerSecimCiz(diger) {
-    var sec = $('digerSec'), onceki = sec.value; sec.innerHTML = ''; digerSecenek = [];
-    function ekle(deger, yazi, veri) { var o = document.createElement('option'); o.value = deger; o.textContent = yazi; sec.appendChild(o); digerSecenek.push({ deger: deger, ad: yazi, belge: veri }); }
-    ekle('', 'Belge seçin…', null);
-    // sadece dolapta olan belgeler listelenir
-    DIGER_TURLER.forEach(function (t) {
-      var b = diger.filter(function (x) { return x.kod === t.kod; })[0];
-      if (b) ekle(t.kod, t.ad, b);
-    });
-    diger.filter(function (x) { return x.kod === 'DIGER'; }).forEach(function (b) { ekle('D_' + b.id, b.aciklama || 'Diğer belge', b); });
-    ekle('BASKA', 'Başka bir belge…', null);
-    sec.value = digerSecenek.some(function (x) { return x.deger === onceki; }) ? onceki : '';
-    digerSonucCiz();
-  }
-  function digerSonucCiz() {
-    var v = $('digerSec').value, k = $('digerSonuc'); k.innerHTML = '';
-    $('baskaAlan').style.display = v === 'BASKA' ? '' : 'none';
-    if (!v || v === 'BASKA') return;
-    var s = digerSecenek.filter(function (x) { return x.deger === v; })[0]; if (!s) return;
-    if (s.belge) { var r = belgeSatiri(s.belge); r.style.borderTop = 'none'; r.style.marginTop = '6px'; k.appendChild(r); }
-  }
-  $('digerSec').onchange = digerSonucCiz;
-  function belgeIstek(m, b, yazi) {
-    if (!navigator.onLine) { alert('İnternet bağlantısı yok.'); return; }
-    b.disabled = true; b.textContent = 'Gönderiliyor…';
-    api({ islem: 'belgeIste', anahtar: ANAHTAR, metin: m }).then(function (c) {
-      if (!c || !c.ok) throw new Error((c && c.hata) || 'Gönderilemedi');
-      $('istekMetin').value = '';
-      belgeVeri.istekler = (belgeVeri.istekler || []).concat([{ metin: m, zaman: c.zaman }]);
-      depo('evrakBelge_' + ANAHTAR, JSON.stringify(belgeVeri)); b.disabled = false; b.textContent = yazi; dolapCiz();
-    }).catch(function (e) { alert(e.message || 'Gönderilemedi, tekrar deneyin.'); b.disabled = false; b.textContent = yazi; });
   }
   function paylasilir() {
     try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] })); } catch (e) { return false; }
@@ -352,9 +317,17 @@
   $('dolapBtn').onclick = function () { dolapCiz(); $('dolap').classList.add('acik'); };
   $('dolapKapat').onclick = function () { $('dolap').classList.remove('acik'); dolapDugmesi(); };
   $('istekGonder').onclick = function () {
-    var m = $('istekMetin').value.trim();
+    var m = $('istekMetin').value.trim(), b = this;
     if (m.length < 3) { alert('Hangi belgeye ihtiyacınız olduğunu yazın.'); return; }
-    belgeIstek(m, this, 'Büroya iste');
+    if (!navigator.onLine) { alert('İnternet bağlantısı yok.'); return; }
+    b.disabled = true; b.textContent = 'Gönderiliyor…';
+    api({ islem: 'belgeIste', anahtar: ANAHTAR, metin: m }).then(function (c) {
+      if (!c || !c.ok) throw new Error((c && c.hata) || 'Gönderilemedi');
+      $('istekMetin').value = '';
+      belgeVeri.istekler = (belgeVeri.istekler || []).concat([{ metin: m, zaman: c.zaman }]);
+      depo('evrakBelge_' + ANAHTAR, JSON.stringify(belgeVeri)); dolapCiz();
+    }).catch(function (e) { alert(e.message || 'Gönderilemedi, tekrar deneyin.'); })
+      .then(function () { b.disabled = false; b.textContent = 'Büroya iste'; });
   };
   dolapDugmesi();
 
