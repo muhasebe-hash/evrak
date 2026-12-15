@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Koçak Evrak</title>
+<meta name="theme-color" content="#1f3a5f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Koçak Evrak">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root { --ana:#1f3a5f; --vurgu:#2e7d32; --hata:#c62828; --zemin:#f4f6f9; --cizgi:#d5dbe3; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; background:var(--zemin); color:#1c2530; font-size:17px; }
+  header { background:var(--ana); color:#fff; padding:calc(16px + env(safe-area-inset-top)) 18px 16px; }
+  header .buro { font-size:13px; opacity:.8; letter-spacing:.3px; }
+  header .firma { font-size:20px; font-weight:600; margin-top:4px; line-height:1.25; min-height:25px; }
+  main { padding:16px; max-width:520px; margin:0 auto; padding-bottom:calc(30px + env(safe-area-inset-bottom)); }
+  .kart { background:#fff; border:1px solid var(--cizgi); border-radius:14px; padding:16px; margin-bottom:14px; }
+  .baslik { font-weight:600; margin:0 0 10px; font-size:16px; }
+  .btnler { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .btn { display:flex; align-items:center; justify-content:center; gap:8px; border:none; border-radius:12px; padding:18px 10px; font-size:16px; font-weight:600; cursor:pointer; font-family:inherit; }
+  .btn.ikincil { background:#e8edf4; color:var(--ana); }
+  .btn:disabled { opacity:.45; }
+  input[type=file] { display:none; }
+  .onizleme { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+  .onizleme .k { position:relative; aspect-ratio:1; border-radius:10px; overflow:hidden; background:#e8edf4; display:flex; align-items:center; justify-content:center; font-size:13px; color:#475569; }
+  .onizleme img { width:100%; height:100%; object-fit:cover; }
+  .onizleme .etiket { position:absolute; top:4px; left:4px; right:4px; font-size:10px; font-weight:700; padding:2px 5px; border-radius:6px; background:rgba(31,58,95,.9); color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .onizleme .durum { position:absolute; inset:auto 0 0 0; font-size:12px; padding:4px 2px; text-align:center; background:rgba(255,255,255,.92); font-weight:600; }
+  .durum.ok { color:#1b5e20; } .durum.bekle { color:#9a6700; } .durum.hata { color:var(--hata); }
+  textarea { width:100%; border:1.5px solid var(--cizgi); border-radius:10px; padding:10px; font-size:16px; font-family:inherit; resize:vertical; min-height:56px; }
+  .ozet { border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:15px; display:none; }
+  .ozet.ok { background:#e8f5e9; color:#1b5e20; display:block; }
+  .ozet.bekle { background:#fff8e1; color:#7a5200; display:block; }
+  .ozet.hata { background:#ffebee; color:var(--hata); display:block; }
+  .ipucu { font-size:13px; color:#64748b; margin-top:8px; line-height:1.4; }
+  .gecersiz { text-align:center; padding:60px 24px; color:#475569; }
+  footer { text-align:center; font-size:12px; color:#94a3b8; padding:6px 0 0; }
+
+  #duzen { position:fixed; inset:0; background:#0f172a; display:none; flex-direction:column; z-index:10; padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom); }
+  #duzen.acik { display:flex; }
+  #duzen .ust { color:#fff; padding:12px 16px; font-size:15px; text-align:center; }
+  #duzen .ust small { display:block; opacity:.7; font-size:13px; margin-top:2px; }
+  #duzen .alan { flex:1; position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden; touch-action:none; }
+  #duzenCanvas { touch-action:none; max-width:100%; max-height:100%; }
+  #pdfBilgi { color:#e2e8f0; font-size:17px; text-align:center; padding:20px; display:none; }
+  #duzen .turBaslik { color:#cbd5e1; font-size:13px; text-align:center; padding:10px 12px 0; }
+  .turSec { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; padding:8px 12px 0; }
+  .tur2 { border:1.5px solid #475569; background:transparent; color:#e2e8f0; border-radius:999px; padding:9px 12px; font-size:14px; font-family:inherit; }
+  .tur2.secili { background:#22c55e; border-color:#22c55e; color:#0f172a; font-weight:700; }
+  #duzen .alt { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:12px 16px 16px; }
+  #duzen .alt .btn { padding:15px 8px; font-size:15px; }
+  #duzen .alt .tam { grid-column:1 / -1; }
+  .btn.koyu { background:#334155; color:#fff; }
+  .btn.yesil { background:var(--vurgu); color:#fff; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="buro">KOÇAK MALİ MÜŞAVİRLİK · EVRAK GÖNDER</div>
+    <div class="firma" id="firmaAdi"></div>
+  </header>
+
+  <div id="gecersiz" class="gecersiz" style="display:none">Bu link geçersiz.<br><br>Lütfen müşavirlik bürosundan size özel linki isteyin.</div>
+
+  <main id="ana" style="display:none">
+    <div id="ozet" class="ozet"></div>
+
+    <div class="kart">
+      <p class="baslik">Not <span style="font-weight:400;color:#64748b">(isteğe bağlı, önce yazın)</span></p>
+      <textarea id="not" placeholder="Örn: Mehmet Toplu kart çekimi / Kasım market fişleri"></textarea>
+    </div>
+
+    <div class="kart">
+      <p class="baslik">Evrak ekle</p>
+      <div class="btnler">
+        <button type="button" class="btn ikincil" id="kameraBtn">📷 Fotoğraf Çek</button>
+        <button type="button" class="btn ikincil" id="dosyaBtn">🖼️ Galeriden Seç</button>
+      </div>
+      <input type="file" id="kamera" accept="image/*" capture="environment">
+      <input type="file" id="dosya" accept="image/*,application/pdf" multiple>
+      <div class="onizleme" id="onizleme"></div>
+      <div class="ipucu">Her evrakı çekip türünü seçin; <b>eklendiği anda otomatik gönderilir</b>, ayrıca "Gönder"e basmanız gerekmez. İnternet yoksa evraklar telefonda bekler, bağlantı gelince kendiliğinden gider.</div>
+    </div>
+    <footer>Gönderdiğiniz evraklar yalnızca müşavirlik bürosuna iletilir.</footer>
+  </main>
+
+  <div id="duzen">
+    <div class="ust"><span id="duzenBaslik">Köşeleri kontrol edin</span><small id="duzenAlt">Gerekirse köşe noktalarını parmağınızla sürükleyin</small></div>
+    <div class="alan" id="duzenAlan"><canvas id="duzenCanvas"></canvas><div id="pdfBilgi"></div></div>
+    <div class="turBaslik">Bu evrakın türü:</div>
+    <div class="turSec" id="turSec"></div>
+    <div class="alt">
+      <button type="button" class="btn yesil tam" id="kirpBtn">✓ Kırp ve Ekle</button>
+      <button type="button" class="btn koyu" id="aynenBtn">Olduğu gibi ekle</button>
+      <button type="button" class="btn koyu" id="iptalBtn">İptal</button>
+    </div>
+  </div>
+
+  <script src="app.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+/* Koçak Evrak - servis çalışanı: anında açılış ve çevrimdışı çalışma */
+var SURUM = 'kocak-evrak-v1';
+var CEKIRDEK = ['./', './index.html', './app.js?v=1', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+var OPENCV = 'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js';
+
+self.addEventListener('install', function (e) {
+  e.waitUntil(caches.open(SURUM).then(function (c) { return c.addAll(CEKIRDEK); }).then(function () { return self.skipWaiting(); }));
+});
+self.addEventListener('activate', function (e) {
+  e.waitUntil(caches.keys().then(function (ks) {
+    return Promise.all(ks.filter(function (k) { return k !== SURUM; }).map(function (k) { return caches.delete(k); }));
+  }).then(function () { return self.clients.claim(); }));
+});
+self.addEventListener('fetch', function (e) {
+  var r = e.request;
+  if (r.method !== 'GET') return;                       // gönderimler (POST) asla önbelleğe alınmaz
+  var url = new URL(r.url);
+  if (r.url === OPENCV) {                               // köşe bulma kütüphanesi: bir kez indir, sakla
+    e.respondWith(caches.open(SURUM).then(function (c) {
+      return c.match(r).then(function (m) { return m || fetch(r).then(function (y) { if (y.ok) c.put(r, y.clone()); return y; }); });
+    }));
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
+  // Uygulama dosyaları: önce telefondaki kopya (anında), arka planda güncelle
+  e.respondWith(caches.open(SURUM).then(function (c) {
+    return c.match(r, { ignoreSearch: url.pathname.endsWith('/') || url.pathname.endsWith('index.html') }).then(function (m) {
+      var ag = fetch(r).then(function (y) { if (y.ok) c.put(r, y.clone()); return y; }).catch(function () { return m; });
+      return m || ag;
+    });
+  }));
+});

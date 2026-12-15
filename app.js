@@ -1,0 +1,398 @@
+/* Koçak Mali Müşavirlik - Evrak Gönder uygulaması (deneme) */
+(function () {
+  'use strict';
+  var API = 'https://script.google.com/macros/s/AKfycbwVjPbDeO0KaHjhZ8lTm5enc4v2QafjuJsVRA-454AEM7JGPF8VFbmrvTI5JPgUqt-mOA/exec';
+  var VARSAYILAN_TURLER = ['ALIŞ FİŞİ', 'POS SLİBİ', 'Z RAPORU', 'KİRA DEKONTU', 'BANKA EKSTRESİ', 'ÇEK', 'SENET', 'DİĞER'];
+  var MAKS = 2600;          // en uzun kenar (netlik öncelikli)
+  var KALITE = 0.92;        // JPEG kalitesi
+  var AYNI_ANDA = 3;        // aynı anda gönderilen evrak
+
+  function $(id) { return document.getElementById(id); }
+  function depo(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+
+  /* ---------- Firma anahtarı ---------- */
+  var params = new URLSearchParams(location.search);
+  var ANAHTAR = (params.get('f') || '').trim();
+  if (ANAHTAR) depo('evrakAnahtar', ANAHTAR); else ANAHTAR = depo('evrakAnahtar') || '';
+
+  if (!ANAHTAR) { $('gecersiz').style.display = 'block'; $('firmaAdi').textContent = 'Evrak Gönderim'; return; }
+  $('ana').style.display = 'block';
+
+  var turler = VARSAYILAN_TURLER;
+  try { var kt = JSON.parse(depo('evrakTurler_' + ANAHTAR) || 'null'); if (kt && kt.length) turler = kt; } catch (e) {}
+  $('firmaAdi').textContent = depo('evrakFirma_' + ANAHTAR) || '…';
+  turleriCiz();
+
+  function api(govde) {
+    return fetch(API, { method: 'POST', body: JSON.stringify(govde), redirect: 'follow' })
+      .then(function (r) { return r.json(); });
+  }
+
+  // Firma adını arka planda tazele (ekran beklemez)
+  api({ islem: 'firma', anahtar: ANAHTAR }).then(function (c) {
+    if (c && c.ok) {
+      $('firmaAdi').textContent = c.firmaAdi; depo('evrakFirma_' + ANAHTAR, c.firmaAdi);
+      if (c.turler && c.turler.length) { turler = c.turler; depo('evrakTurler_' + ANAHTAR, JSON.stringify(turler)); turleriCiz(); }
+    } else if (c && c.ok === false) {
+      $('ana').style.display = 'none'; $('gecersiz').style.display = 'block'; $('firmaAdi').textContent = 'Evrak Gönderim';
+    }
+  }).catch(function () { /* çevrimdışı: kayıtlı adla devam */ });
+
+  /* ---------- Servis çalışanı (anında açılış + çevrimdışı) ---------- */
+  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
+
+  /* ---------- OpenCV (köşe bulma) arka planda yüklenir ---------- */
+  var cvHazir = false;
+  function cvTamam() { cvHazir = true; window.__cvHazir = true; if (window._cvBekleyen) window._cvBekleyen(); }
+  window.Module = { onRuntimeInitialized: cvTamam };
+  setTimeout(function () {
+    var s = document.createElement('script'); s.async = true;
+    s.src = 'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js';
+    s.onload = function () {
+      try {
+        if (window.cv && typeof cv.then === 'function') { cv.then(function (m) { window.cv = m; cvTamam(); }); }
+        else if (window.cv && cv.Mat) cvTamam();
+        else if (window.cv) cv.onRuntimeInitialized = cvTamam;
+      } catch (e) {}
+    };
+    document.head.appendChild(s);
+  }, 50);
+
+  /* ---------- Tür seçimi ---------- */
+  var sonTur = depo('evrakSonTur') || '';
+  function turleriCiz() {
+    var k = $('turSec'); k.innerHTML = '';
+    turler.forEach(function (t) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'tur2'; b.textContent = t; b.setAttribute('data-tur', t);
+      b.onclick = function () { D.tur = sonTur = t; depo('evrakSonTur', t); turGoster(); };
+      k.appendChild(b);
+    });
+    if (window.D) turGoster();
+  }
+  function turGoster() {
+    document.querySelectorAll('.tur2').forEach(function (x) { x.classList.toggle('secili', x.getAttribute('data-tur') === D.tur); });
+    var yok = !D.tur;
+    $('kirpBtn').disabled = yok; $('aynenBtn').disabled = yok;
+    $('kirpBtn').textContent = yok ? 'Önce evrak türünü seçin' : (D.pdf ? '✓ Ekle ve Gönder' : '✓ Kırp ve Gönder');
+  }
+
+  $('kameraBtn').onclick = function () { $('kamera').click(); };
+  $('dosyaBtn').onclick = function () { $('dosya').click(); };
+  $('kamera').onchange = function (e) { kuyrugaAl(e.target.files); e.target.value = ''; };
+  $('dosya').onchange = function (e) { kuyrugaAl(e.target.files); e.target.value = ''; };
+
+  /* ---------- Düzenleme kuyruğu ---------- */
+  var duzenKuyrugu = [];
+  function kuyrugaAl(files) {
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i];
+      if (f.type === 'application/pdf') { if (f.size > 20 * 1024 * 1024) { ozet('hata', 'PDF çok büyük (en fazla 20 MB).'); continue; } duzenKuyrugu.push(f); continue; }
+      if (!/^image\//.test(f.type) && !/\.(heic|heif|jpe?g|png)$/i.test(f.name)) { ozet('hata', 'Sadece fotoğraf veya PDF eklenebilir.'); continue; }
+      duzenKuyrugu.push(f);
+    }
+    if (!$('duzen').classList.contains('acik')) siradaki();
+  }
+  function siradaki() {
+    if (!duzenKuyrugu.length) return;
+    var f = duzenKuyrugu.shift();
+    if (f.type === 'application/pdf') {
+      var r = new FileReader();
+      r.onload = function () { pdfAc(f.name, String(r.result).split(',')[1]); };
+      r.onerror = function () { ozet('hata', 'PDF okunamadı.'); siradaki(); };
+      r.readAsDataURL(f); return;
+    }
+    var img = new Image();
+    img.onload = function () { duzenleyiciAc(img); };
+    img.onerror = function () { ozet('hata', 'Fotoğraf açılamadı, lütfen tekrar çekin.'); siradaki(); };
+    img.src = URL.createObjectURL(f);
+  }
+
+  /* ---------- Köşe düzenleyici ---------- */
+  var D = window.D = { img: null, olcek: 1, kose: null, tut: -1, tur: '' };
+  var cvs = $('duzenCanvas'), ctx = cvs.getContext('2d');
+
+  function pdfAc(ad, veri) {
+    D.img = null; D.pdf = veri; D.tur = sonTur;
+    cvs.style.display = 'none'; $('pdfBilgi').style.display = 'block'; $('pdfBilgi').textContent = '📄 ' + ad;
+    $('duzenBaslik').textContent = 'PDF dosyası'; $('duzenAlt').textContent = 'Türünü seçip gönderin';
+    $('aynenBtn').style.display = 'none';
+    $('duzen').classList.add('acik'); turGoster();
+  }
+
+  function duzenleyiciAc(img) {
+    D.img = img; D.pdf = null; D.tur = sonTur;
+    cvs.style.display = ''; $('pdfBilgi').style.display = 'none'; $('aynenBtn').style.display = '';
+    $('duzen').classList.add('acik'); turGoster();
+    var alan = $('duzenAlan');
+    var aw = alan.clientWidth - 16, ah = alan.clientHeight - 16;
+    D.olcek = Math.min(aw / img.naturalWidth, ah / img.naturalHeight);
+    cvs.width = Math.round(img.naturalWidth * D.olcek);
+    cvs.height = Math.round(img.naturalHeight * D.olcek);
+    var w = img.naturalWidth, h = img.naturalHeight, p = 0.04;
+    D.kose = [[w * p, h * p], [w * (1 - p), h * p], [w * (1 - p), h * (1 - p)], [w * p, h * (1 - p)]];
+    D.bulundu = false;
+    if (cvHazir) { koseBul(); }
+    else {
+      $('duzenBaslik').textContent = 'Kenar bulma hazırlanıyor…';
+      window._cvBekleyen = function () { window._cvBekleyen = null; if ($('duzen').classList.contains('acik') && !D.bulundu && D.img) { koseBul(); ciz2(); } };
+    }
+    ciz2();
+  }
+
+  function koseBul() {
+    var tem = [];
+    function T(m) { tem.push(m); return m; }
+    try {
+      var w = D.img.naturalWidth, h = D.img.naturalHeight;
+      var k = Math.min(1, 900 / Math.max(w, h));
+      var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+      c.getContext('2d').drawImage(D.img, 0, 0, c.width, c.height);
+      var A = c.width * c.height, P = 10;
+
+      function dortgen(ct) {
+        var hull = T(new cv.Mat()); cv.convexHull(ct, hull, false, true);
+        var cevre = cv.arcLength(ct, true), q = null;
+        var eps = [0.02, 0.03, 0.05, 0.08, 0.12];
+        for (var e = 0; e < eps.length && !q; e++) {
+          var yak = T(new cv.Mat()); cv.approxPolyDP(hull, yak, eps[e] * cevre, true);
+          if (yak.rows === 4) { q = []; for (var j = 0; j < 4; j++) q.push([yak.data32S[j * 2], yak.data32S[j * 2 + 1]]); }
+        }
+        var ha = cv.contourArea(hull);
+        if (q) { var qm = T(cv.matFromArray(4, 1, cv.CV_32SC2, [].concat.apply([], q))); if (ha / Math.max(1, cv.contourArea(qm)) > 1.01) q = null; }
+        if (!q) { // evrakın bir kısmı kesiliyorsa: onu tamamen içine alan döndürülmüş dikdörtgen
+          var r = cv.minAreaRect(hull), cx = r.center.x, cy = r.center.y, a = r.angle * Math.PI / 180;
+          var hw = r.size.width / 2, hh = r.size.height / 2, ca = Math.cos(a), sa = Math.sin(a);
+          q = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(function (p) { return [cx + p[0] * ca - p[1] * sa, cy + p[0] * sa + p[1] * ca]; });
+        }
+        return q;
+      }
+      function enBuyuk(ikili, mn, mx) {
+        var kk = T(new cv.MatVector()), hh = T(new cv.Mat()), enA = mn, en = -1;
+        cv.findContours(ikili, kk, hh, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+        for (var i = 0; i < kk.size(); i++) { var ct = T(kk.get(i)), a = cv.contourArea(ct); if (a > enA && a < mx) { enA = a; en = i; } }
+        return en >= 0 ? dortgen(T(kk.get(en))) : null;
+      }
+
+      var src = T(cv.imread(c)), bul = T(new cv.Mat());
+      cv.GaussianBlur(src, bul, new cv.Size(5, 5), 0);
+
+      // 1) Beyaz/açık renkli kâğıt: düşük renk doygunluğu + yüksek parlaklık
+      var rgb = T(new cv.Mat()), hsv = T(new cv.Mat()), kan = T(new cv.MatVector());
+      cv.cvtColor(bul, rgb, cv.COLOR_RGBA2RGB); cv.cvtColor(rgb, hsv, cv.COLOR_RGB2HSV); cv.split(hsv, kan);
+      var V = T(kan.get(2)), vt = T(new cv.Mat());
+      var vEsik = cv.threshold(V, vt, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU);
+      var vMin = Math.max(110, (typeof vEsik === 'number' ? vEsik : 128) * 0.9);
+      var alt = T(new cv.Mat(hsv.rows, hsv.cols, hsv.type(), [0, 0, vMin, 0]));
+      var ust = T(new cv.Mat(hsv.rows, hsv.cols, hsv.type(), [180, 70, 255, 255]));
+      var maske = T(new cv.Mat()); cv.inRange(hsv, alt, ust, maske);
+      var k15 = T(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(15, 15)));
+      var k5 = T(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(5, 5)));
+      cv.morphologyEx(maske, maske, cv.MORPH_CLOSE, k15); cv.morphologyEx(maske, maske, cv.MORPH_OPEN, k5);
+      var mp = T(new cv.Mat()); cv.copyMakeBorder(maske, mp, P, P, P, P, cv.BORDER_CONSTANT, new cv.Scalar(0));
+      var enIyi = enBuyuk(mp, A * 0.08, A * 0.95);
+
+      // 2) Bulunamazsa: kenar (Canny) yöntemi
+      if (!enIyi) {
+        var gri = T(new cv.Mat()), gp = T(new cv.Mat()), kenar = T(new cv.Mat());
+        cv.cvtColor(bul, gri, cv.COLOR_RGBA2GRAY);
+        cv.copyMakeBorder(gri, gp, P, P, P, P, cv.BORDER_REPLICATE);
+        cv.Canny(gp, kenar, 50, 150); cv.dilate(kenar, kenar, k5);
+        enIyi = enBuyuk(kenar, A * 0.12, A * 0.92);
+      }
+
+      if (enIyi) {
+        D.kose = sirala(enIyi.map(function (p) {
+          return [Math.max(0, Math.min(w, (p[0] - P) / k)), Math.max(0, Math.min(h, (p[1] - P) / k))];
+        }));
+        D.bulundu = true; $('duzenBaslik').textContent = 'Evrak bulundu ✓';
+      } else { $('duzenBaslik').textContent = 'Kenarlar bulunamadı'; $('duzenAlt').textContent = 'Köşe noktalarını evrakın köşelerine sürükleyin'; }
+    } catch (e) {
+      $('duzenBaslik').textContent = 'Köşeleri kontrol edin';
+    } finally {
+      tem.forEach(function (m) { try { m.delete(); } catch (e) {} });
+    }
+  }
+
+  // sol üst, sağ üst, sağ alt, sol alt
+  function sirala(p) {
+    var t = p.slice().sort(function (a, b) { return (a[0] + a[1]) - (b[0] + b[1]); });
+    var su = t[0], sa = t[3];
+    var ort = [t[1], t[2]].sort(function (a, b) { return (a[1] - a[0]) - (b[1] - b[0]); });
+    return [su, ort[0], sa, ort[1]];
+  }
+
+  function ciz2() {
+    var s = D.olcek;
+    ctx.clearRect(0, 0, cvs.width, cvs.height);
+    ctx.drawImage(D.img, 0, 0, cvs.width, cvs.height);
+    ctx.save();
+    ctx.fillStyle = 'rgba(15,23,42,0.45)';
+    ctx.beginPath(); ctx.rect(0, 0, cvs.width, cvs.height);
+    ctx.moveTo(D.kose[0][0] * s, D.kose[0][1] * s);
+    for (var i = 3; i >= 1; i--) ctx.lineTo(D.kose[i][0] * s, D.kose[i][1] * s);
+    ctx.closePath(); ctx.fill('evenodd');
+    ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(D.kose[0][0] * s, D.kose[0][1] * s);
+    for (var j = 1; j < 4; j++) ctx.lineTo(D.kose[j][0] * s, D.kose[j][1] * s);
+    ctx.closePath(); ctx.stroke();
+    D.kose.forEach(function (k, i) {
+      ctx.beginPath(); ctx.arc(k[0] * s, k[1] * s, i === D.tut ? 16 : 12, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = '#22c55e'; ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  function nokta(e) {
+    var r = cvs.getBoundingClientRect();
+    var t = e.touches ? e.touches[0] : e;
+    return [(t.clientX - r.left) * (cvs.width / r.width) / D.olcek, (t.clientY - r.top) * (cvs.height / r.height) / D.olcek];
+  }
+  function basla(e) {
+    if (!D.img) return;
+    var p = nokta(e), en = -1, mes = 45 / D.olcek;
+    D.kose.forEach(function (k, i) { var d = Math.hypot(k[0] - p[0], k[1] - p[1]); if (d < mes) { mes = d; en = i; } });
+    D.tut = en; if (en >= 0) { e.preventDefault(); ciz2(); }
+  }
+  function surukle(e) {
+    if (D.tut < 0 || !D.img) return; e.preventDefault();
+    var p = nokta(e), w = D.img.naturalWidth, h = D.img.naturalHeight;
+    D.kose[D.tut] = [Math.max(0, Math.min(w, p[0])), Math.max(0, Math.min(h, p[1]))]; ciz2();
+  }
+  function birak() { if (D.tut >= 0) { D.tut = -1; ciz2(); } }
+  cvs.addEventListener('touchstart', basla, { passive: false });
+  cvs.addEventListener('touchmove', surukle, { passive: false });
+  cvs.addEventListener('touchend', birak);
+  cvs.addEventListener('mousedown', basla);
+  window.addEventListener('mousemove', surukle);
+  window.addEventListener('mouseup', birak);
+
+  function kapat() {
+    $('duzen').classList.remove('acik');
+    $('duzenBaslik').textContent = 'Köşeleri kontrol edin'; $('duzenAlt').textContent = 'Gerekirse köşe noktalarını parmağınızla sürükleyin';
+    D.img = null; D.pdf = null;
+    siradaki();
+  }
+  $('iptalBtn').onclick = kapat;
+
+  $('aynenBtn').onclick = function () {
+    if (!D.tur || !D.img) return;
+    var w = D.img.naturalWidth, h = D.img.naturalHeight, o = Math.min(1, MAKS / Math.max(w, h));
+    var c = document.createElement('canvas'); c.width = Math.round(w * o); c.height = Math.round(h * o);
+    var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(D.img, 0, 0, c.width, c.height);
+    resimEkle(c); kapat();
+  };
+
+  $('kirpBtn').onclick = function () {
+    if (!D.tur) return;
+    if (D.pdf) { evrakEkle({ veri: D.pdf, tip: 'application/pdf', onizleme: null, tur: D.tur }); kapat(); return; }
+    if (!cvHazir) { $('aynenBtn').onclick(); return; }
+    var k = D.kose, src, dst, M, sp, dp;
+    try {
+      var gen = Math.max(Math.hypot(k[1][0] - k[0][0], k[1][1] - k[0][1]), Math.hypot(k[2][0] - k[3][0], k[2][1] - k[3][1]));
+      var yuk = Math.max(Math.hypot(k[3][0] - k[0][0], k[3][1] - k[0][1]), Math.hypot(k[2][0] - k[1][0], k[2][1] - k[1][1]));
+      var o = Math.min(1, MAKS / Math.max(gen, yuk));
+      var W = Math.max(50, Math.round(gen * o)), H = Math.max(50, Math.round(yuk * o));
+      var iw = D.img.naturalWidth, ih = D.img.naturalHeight, ko = Math.min(1, 3200 / Math.max(iw, ih));
+      var c0 = document.createElement('canvas'); c0.width = Math.round(iw * ko); c0.height = Math.round(ih * ko);
+      c0.getContext('2d').drawImage(D.img, 0, 0, c0.width, c0.height);
+      src = cv.imread(c0); dst = new cv.Mat();
+      sp = cv.matFromArray(4, 1, cv.CV_32FC2, [k[0][0] * ko, k[0][1] * ko, k[1][0] * ko, k[1][1] * ko, k[2][0] * ko, k[2][1] * ko, k[3][0] * ko, k[3][1] * ko]);
+      dp = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, W, 0, W, H, 0, H]);
+      M = cv.getPerspectiveTransform(sp, dp);
+      cv.warpPerspective(src, dst, M, new cv.Size(W, H), cv.INTER_LINEAR, cv.BORDER_REPLICATE, new cv.Scalar());
+      var c = document.createElement('canvas'); cv.imshow(c, dst);
+      resimEkle(c); kapat();
+    } catch (e) {
+      $('aynenBtn').onclick();
+    } finally {
+      [src, dst, M, sp, dp].forEach(function (m) { try { if (m) m.delete(); } catch (e) {} });
+    }
+  };
+
+  function resimEkle(canvas) {
+    var veri = canvas.toDataURL('image/jpeg', KALITE).split(',')[1];
+    var t = document.createElement('canvas'), o = 240 / Math.max(canvas.width, canvas.height);
+    t.width = Math.round(canvas.width * o); t.height = Math.round(canvas.height * o);
+    t.getContext('2d').drawImage(canvas, 0, 0, t.width, t.height);
+    evrakEkle({ veri: veri, tip: 'image/jpeg', onizleme: t.toDataURL('image/jpeg', 0.7), tur: D.tur });
+  }
+
+  /* ---------- Gönderim kuyruğu (telefonda kalıcı: IndexedDB) ---------- */
+  var db = null, liste = [], sira = 0, aktif = 0, yenidenDene = null;
+  function dbAc() {
+    return new Promise(function (coz) {
+      try {
+        var r = indexedDB.open('kocak-evrak', 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore('kuyruk', { keyPath: 'id' }); };
+        r.onsuccess = function () { db = r.result; coz(); };
+        r.onerror = function () { coz(); };
+      } catch (e) { coz(); }
+    });
+  }
+  function dbYaz(o) { if (!db) return; try { db.transaction('kuyruk', 'readwrite').objectStore('kuyruk').put(o); } catch (e) {} }
+  function dbSil(id) { if (!db) return; try { db.transaction('kuyruk', 'readwrite').objectStore('kuyruk').delete(id); } catch (e) {} }
+  function dbHepsi() {
+    return new Promise(function (coz) {
+      if (!db) return coz([]);
+      try { var r = db.transaction('kuyruk').objectStore('kuyruk').getAll(); r.onsuccess = function () { coz(r.result || []); }; r.onerror = function () { coz([]); }; }
+      catch (e) { coz([]); }
+    });
+  }
+
+  function evrakEkle(e) {
+    var o = {
+      id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+      anahtar: ANAHTAR, tur: e.tur, not: $('not').value.trim(), veri: e.veri, tip: e.tip,
+      onizleme: e.onizleme, sira: ++sira, durum: 'bekle'
+    };
+    liste.push(o); dbYaz(o); ciz(); pompa();
+  }
+
+  function pompa() {
+    if (yenidenDene) { clearTimeout(yenidenDene); yenidenDene = null; }
+    if (!navigator.onLine) { ciz(); return; }
+    liste.forEach(function (o) {
+      if (aktif >= AYNI_ANDA || o.durum !== 'bekle') return;
+      o.durum = 'gidiyor'; aktif++; ciz();
+      api({ islem: 'yukle', anahtar: o.anahtar, tur: o.tur, not: o.not, dosya: { veri: o.veri, tip: o.tip, sira: o.sira } })
+        .then(function (c) {
+          if (c && c.ok) { o.durum = 'tamam'; o.veri = null; dbSil(o.id); }
+          else { o.durum = 'hata'; o.hata = (c && c.hata) || 'Gönderilemedi'; if (/geçersiz/i.test(o.hata)) { dbSil(o.id); } else { o.durum = 'bekle'; planla(); } }
+        })
+        .catch(function () { o.durum = 'bekle'; planla(); })
+        .then(function () { aktif--; ciz(); pompa(); });
+    });
+  }
+  function planla() { if (!yenidenDene) yenidenDene = setTimeout(pompa, 15000); }
+  window.addEventListener('online', pompa);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) pompa(); });
+
+  /* ---------- Ekran ---------- */
+  function ciz() {
+    var k = $('onizleme'); k.innerHTML = '';
+    var tamam = 0, bekleyen = 0, hatali = 0;
+    liste.slice().reverse().forEach(function (o) {
+      var d = document.createElement('div'); d.className = 'k';
+      if (o.onizleme) { var im = document.createElement('img'); im.src = o.onizleme; d.appendChild(im); } else { d.appendChild(document.createTextNode('PDF')); }
+      var et = document.createElement('div'); et.className = 'etiket'; et.textContent = o.tur; d.appendChild(et);
+      var u = document.createElement('div');
+      if (o.durum === 'tamam') { u.className = 'durum ok'; u.textContent = '✓ Kaydedildi'; tamam++; }
+      else if (o.durum === 'gidiyor') { u.className = 'durum bekle'; u.textContent = 'Gönderiliyor…'; bekleyen++; }
+      else if (o.durum === 'hata') { u.className = 'durum hata'; u.textContent = '✗ ' + (o.hata || 'Hata'); hatali++; }
+      else { u.className = 'durum bekle'; u.textContent = navigator.onLine ? 'Sırada…' : 'İnternet bekleniyor'; bekleyen++; }
+      d.appendChild(u); k.appendChild(d);
+    });
+    if (!liste.length) { ozet('', ''); return; }
+    if (hatali) ozet('hata', hatali + ' evrak gönderilemedi. ' + (tamam ? tamam + ' evrak kaydedildi.' : ''));
+    else if (bekleyen) ozet('bekle', (navigator.onLine ? '⏳ ' + bekleyen + ' evrak gönderiliyor…' : '📶 İnternet yok: ' + bekleyen + ' evrak telefonda bekliyor, bağlantı gelince gönderilecek.') + (tamam ? ' (' + tamam + ' evrak kaydedildi)' : ''));
+    else ozet('ok', '✓ ' + tamam + ' evrak kaydedildi. Müşavirlik bürosuna ulaştı, teşekkür ederiz.');
+  }
+  function ozet(tur, metin) { var m = $('ozet'); m.className = 'ozet' + (tur ? ' ' + tur : ''); m.textContent = metin; }
+
+  // Açılışta: önceki oturumdan gönderilemeyenleri yükle ve gönder
+  dbAc().then(dbHepsi).then(function (eski) {
+    eski.filter(function (o) { return o.anahtar === ANAHTAR; }).forEach(function (o) { o.durum = 'bekle'; liste.push(o); sira = Math.max(sira, o.sira || 0); });
+    ciz(); pompa();
+  });
+})();
