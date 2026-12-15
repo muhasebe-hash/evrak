@@ -244,7 +244,7 @@
       arr.forEach(function (b) { k.appendChild(belgeSatiri(b)); });
     }
     doldur('bankaListe', banka, 'Henüz belge yüklenmedi.');
-    doldur('digerListe', diger, 'Henüz belge yüklenmedi.');
+    digerSecimCiz(diger);
     $('hepsiniPaylas').style.display = banka.length > 1 ? '' : 'none';
     $('hepsiniPaylas').textContent = paylasilir() ? '📤 Hepsini paylaş' : '⬇️ Hepsini indir';
     $('gecmisKart').style.display = gecmis.length ? '' : 'none';
@@ -257,6 +257,23 @@
     });
     dolapDugmesi();
   }
+  var digerSecenek = [];
+  function digerSecimCiz(diger) {   // açılır liste: sadece dolapta olan belgeler
+    var sec = $('digerSec'), onceki = sec.value; sec.innerHTML = ''; digerSecenek = [];
+    function ekle(deger, yazi, veri) { var o = document.createElement('option'); o.value = deger; o.textContent = yazi; sec.appendChild(o); digerSecenek.push({ deger: deger, belge: veri }); }
+    ekle('', diger.length ? 'Belge seçin…' : 'Henüz belge yüklenmedi', null);
+    diger.forEach(function (b) { ekle(b.id, (b.kod === 'DIGER' ? (b.aciklama || b.ad) : b.ad) + (b.donem ? ' · ' + b.donem : ''), b); });
+    ekle('BASKA', 'Başka bir belge…', null);
+    sec.value = digerSecenek.some(function (x) { return x.deger === onceki; }) ? onceki : '';
+    digerSonucCiz();
+  }
+  function digerSonucCiz() {
+    var v = $('digerSec').value, k = $('digerSonuc'); k.innerHTML = '';
+    $('baskaAlan').style.display = v === 'BASKA' ? '' : 'none';
+    var s = digerSecenek.filter(function (x) { return x.deger === v; })[0];
+    if (s && s.belge) { var r = belgeSatiri(s.belge); r.style.borderTop = 'none'; r.style.marginTop = '6px'; k.appendChild(r); }
+  }
+  $('digerSec').onchange = digerSonucCiz;
   function paylasilir() {
     try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] })); } catch (e) { return false; }
   }
