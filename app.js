@@ -15,6 +15,13 @@
   var ANAHTAR = (params.get('f') || '').trim();
   if (ANAHTAR) depo('evrakAnahtar', ANAHTAR); else ANAHTAR = depo('evrakAnahtar') || '';
 
+  // Link yapıştırma (ana ekrandan açılıp anahtar bulunamazsa)
+  $('linkKaydet').onclick = function () {
+    var v = ($('linkGir').value || '').trim(), m = v.match(/[?&]f=([A-Za-z0-9_-]+)/);
+    var k = m ? m[1] : (/^[A-Za-z0-9_-]{10,}$/.test(v) ? v : '');
+    if (!k) { alert('Link tanınamadı, lütfen büroya ait linki yapıştırın.'); return; }
+    depo('evrakAnahtar', k); location.replace('./?f=' + encodeURIComponent(k));
+  };
   if (!ANAHTAR) { $('gecersiz').style.display = 'block'; $('firmaAdi').textContent = 'Evrak Gönderim'; return; }
   $('ana').style.display = 'block';
 
@@ -34,7 +41,7 @@
       $('firmaAdi').textContent = c.firmaAdi; depo('evrakFirma_' + ANAHTAR, c.firmaAdi);
       if (c.turler && c.turler.length) { turler = c.turler; depo('evrakTurler_' + ANAHTAR, JSON.stringify(turler)); turleriCiz(); }
     } else if (c && c.ok === false) {
-      $('ana').style.display = 'none'; $('gecersiz').style.display = 'block'; $('firmaAdi').textContent = 'Evrak Gönderim';
+      depo('evrakAnahtar', ''); $('ana').style.display = 'none'; $('gecersiz').style.display = 'block'; $('firmaAdi').textContent = 'Evrak Gönderim';
     }
   }).catch(function () { /* çevrimdışı: kayıtlı adla devam */ });
 

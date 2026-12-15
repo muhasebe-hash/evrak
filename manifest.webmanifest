@@ -3,7 +3,6 @@
   "short_name": "Koçak Evrak",
   "description": "Koçak Mali Müşavirlik - evrak gönderim uygulaması",
   "lang": "tr",
-  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
