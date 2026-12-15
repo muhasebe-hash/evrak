@@ -214,16 +214,17 @@
       </div>
       <div class="kart" id="digerKart">
         <p class="baslik">📁 Diğer belgeler</p>
-        <div id="digerListe"></div>
+        <label for="digerSec" style="display:block;font-weight:600;font-size:15px;margin-bottom:6px">Hangi belgeyi talep etmiştiniz?</label>
+        <select id="digerSec" style="display:block;width:100%;border:1.5px solid var(--cizgi);border-radius:10px;padding:12px 10px;font-size:16px;font-family:inherit;background:#fff"></select>
+        <div id="digerSonuc"></div>
+        <div id="baskaAlan" style="display:none;margin-top:10px">
+          <textarea id="istekMetin" placeholder="Hangi belge lazım? Örn: Kira sözleşmesi örneği"></textarea>
+          <button type="button" class="btn ana" id="istekGonder" style="margin-top:10px">Büroya iste</button>
+        </div>
+        <div id="istekler"></div>
       </div>
       <div class="kart" id="gecmisKart" style="display:none">
         <details><summary id="gecmisBaslik">Geçmiş dönemler</summary><div id="gecmisListe"></div></details>
-      </div>
-      <div class="kart">
-        <p class="baslik">Listede olmayan bir belge mi lazım?</p>
-        <textarea id="istekMetin" placeholder="Örn: Güncel SGK borcu yoktur yazısı lazım"></textarea>
-        <button type="button" class="btn ana" id="istekGonder" style="margin-top:10px">Büroya iste</button>
-        <div id="istekler"></div>
       </div>
     </div>
   </div>
@@ -251,6 +252,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=11"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>
