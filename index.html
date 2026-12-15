@@ -60,6 +60,9 @@
   #duzen .alt .tam { grid-column:1 / -1; }
   .btn.koyu { background:#334155; color:#fff; }
   .btn.yesil { background:var(--vurgu); color:#fff; }
+  .soru { border-top:1px solid var(--cizgi); padding:12px 0 4px; }
+  .soru:first-child { border-top:none; padding-top:0; }
+  .soruMetin { font-weight:600; margin-bottom:10px; font-size:16px; }
   .uyari { background:#fff8e1; color:#7a5200; border:1px solid #f3d98b; border-radius:12px; padding:12px 14px; margin-bottom:12px; font-size:15px; font-weight:600; }
   #kaliteUyari { display:none; background:#f59e0b; color:#1c1917; font-weight:700; font-size:14px; text-align:center; padding:9px 12px; }
 
@@ -114,6 +117,11 @@
       <div class="ipucu">Her fotoğraftan sonra evrakın türünü seçin. Evrakı koyu bir zemine koyun; kamera evrakı görünce kendisi çeker. Evrak eklendiği anda gönderilir.</div>
     </div>
 
+    <div class="kart" id="soruKart" style="display:none">
+      <p class="baslik" id="soruBaslik">3. Önceki ay</p>
+      <div id="sorular"></div>
+    </div>
+
     <footer>Gönderdiğiniz evraklar yalnızca müşavirlik bürosuna iletilir.</footer>
   </main>
 
@@ -131,7 +139,7 @@
     <div class="ust"><span id="duzenBaslik">Köşeleri kontrol edin</span><small id="duzenAlt">Gerekirse köşe noktalarını parmağınızla sürükleyin</small></div>
     <div id="kaliteUyari"></div>
     <div class="alan" id="duzenAlan"><canvas id="duzenCanvas"></canvas><div id="pdfBilgi"></div></div>
-    <div class="turBaslik">Bu evrakın türü:</div>
+    <div class="turBaslik" id="turBaslikYazi">Bu evrakın türü:</div>
     <div class="turSec" id="turSec"></div>
     <div class="alt">
       <button type="button" class="btn yesil tam" id="kirpBtn">✓ Kırp ve Ekle</button>
@@ -140,6 +148,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
