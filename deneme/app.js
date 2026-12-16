@@ -66,16 +66,16 @@
     if (isNaN(o) || o < 0) o = 0; if (o > 100) o = 100;
     var st = Number(k.satis) || 0, al = Number(k.alis) || 0, gF = Number(k.giderFat) || 0, gS = Number(k.giderFatsiz) || 0;
     var brut = st * o / 100, gider = gF + gS, kar = brut - gider, smm = st - brut;
-    $('karDeger').textContent = (kar >= 0 ? '' : '−') + mn(Math.abs(kar)) + ' mn';
-    $('karAlt').textContent = 'brüt kâr ' + mn(brut) + ' − gider ' + mn(gider);
-    $('karKutu').className = kar < 0 ? 'neg' : '';
+    $('karDeger').textContent = (kar >= 0 ? '+' : '−') + mn(Math.abs(kar)) + ' mn';
+    $('karDeger').className = kar >= 0 ? 'art' : 'eks';
+    $('karAlt').textContent = (k.tarih ? k.tarih + ' itibarıyla · ' : '') + 'brüt kâr ' + mn(brut) + ' − gider ' + mn(gider);
     if (k.stokBas != null && k.stokBas !== '') {
       var stok = Number(k.stokBas) + (al - gF) - smm;
       $('stokDeger').textContent = (stok >= 0 ? '' : '−') + mn(Math.abs(stok)) + ' mn';
-      $('stokAlt').textContent = 'başı ' + mn(k.stokBas) + ' + mal alışı ' + mn(al - gF) + ' − maliyet ' + mn(smm);
+      $('stokAlt').textContent = 'başı + mal alışı − satılan malın maliyeti';
     } else {
       $('stokDeger').textContent = '—';
-      $('stokAlt').textContent = 'dönem başı stok girilince hesaplanır';
+      $('stokAlt').textContent = 'dönem başı stok girilince';
     }
   }
   function karGoster(k) {
@@ -83,10 +83,7 @@
     if (!karGoster.bagli) { $('karOran').addEventListener('input', karHesapla); karGoster.bagli = true; }
     $('raporKar').style.display = k ? '' : 'none';
     if (!k) return;
-    $('karTarih').textContent = '· ' + (k.donem || ('mizan ' + (k.tarih || '')));
     $('karOran').value = k.oran != null ? k.oran : '';
-    $('karNot').textContent = 'Satış ' + mn(k.satis) + ' · alış ' + mn(k.alis) + ' · gider ' + mn((Number(k.giderFat) || 0) + (Number(k.giderFatsiz) || 0)) +
-      ' mn (faturalı ' + mn(k.giderFat) + ', faturasız ' + mn(k.giderFatsiz) + '). Faturalı giderler alışın içinde olduğu için stoktan düşülür, bir kez sayılır. Oranı değiştirebilirsiniz; bu bir deneme hesabıdır, kaydedilmez.';
     karHesapla();
   }
   function raporGoster(r) {
@@ -100,10 +97,18 @@
     var oran = r.oran || (al ? Math.round(st / al * 100) : 0);
     kp.appendChild(hucre('Alış', mn(al) + ' mn', (r.alisFat ? r.alisFat + ' fatura · ' : '') + 'aylık ort. ' + mn(al / ayS) + ' mn'));
     kp.appendChild(hucre('Satış', mn(st) + ' mn', (r.satisFat ? r.satisFat + ' fatura · ' : '') + 'aylık ort. ' + mn(st / ayS) + ' mn'));
-    var fk = hucre('Satış − alış', (f >= 0 ? '+' : '−') + mn(Math.abs(f)) + ' mn', f >= 0 ? 'satış alımı aştı' : 'alım satışı aştı');
-    if (f < 0) fk.className = 'neg';
-    kp.appendChild(fk);
-    kp.appendChild(hucre('Satış / alış', '%' + oran, '100 TL alışa ' + oran + ' TL satış'));
+    if (r.kar) {
+      var kg = r.kar, gT = (Number(kg.giderFat) || 0) + (Number(kg.giderFatsiz) || 0);
+      var gk = hucre('Giderler', mn(gT) + ' mn', 'faturalı ' + mn(kg.giderFat) + ' · faturasız ' + mn(kg.giderFatsiz) + (kg.tarih ? ' · ' + kg.tarih : ''));
+      gk.className = 'gider'; kp.appendChild(gk);
+      var sk = hucre('Dönem sonu stok', '—', ''); sk.className = 'stok';
+      sk.querySelector('b').id = 'stokDeger'; sk.querySelector('small').id = 'stokAlt'; kp.appendChild(sk);
+    } else {
+      var fk = hucre('Satış − alış', (f >= 0 ? '+' : '−') + mn(Math.abs(f)) + ' mn', f >= 0 ? 'satış alımı aştı' : 'alım satışı aştı');
+      if (f < 0) fk.className = 'neg';
+      kp.appendChild(fk);
+      kp.appendChild(hucre('Satış / alış', '%' + oran, '100 TL alışa ' + oran + ' TL satış'));
+    }
     karGoster(r.kar);
     var RENK = ['#c0392b', '#e67e22', '#d4a017', '#8b6914', '#8e44ad', '#7b241c', '#16a085', '#2e86c1', '#27ae60', '#cb4335'];
     var g = $('raporGrup'); g.innerHTML = '';
