@@ -55,6 +55,7 @@
   function maliEkGoster() {
     var r = raporVeri || {}, m = maliVeri || {};
     $('maliOdenecek').textContent = r.kdvOdenecek != null ? tl(Math.max(0, Number(r.kdvOdenecek) || 0)) : '–';
+    document.querySelector('.mali3').classList.toggle('kdvVar', !!r.kdvPdf);
     var t = [];
     if (r.hattatTarih) t.push('Maliye borç: Hattat ' + r.hattatTarih);
     if (m.tarih) t.push('KDV: ' + m.tarih + ' mizanı');
@@ -169,19 +170,29 @@
     k.style.display = 'block';
     sekmeDurumu();
   }
-  $('raporPdf').onclick = function () {
-    var btn = this, eski = btn.textContent; btn.textContent = 'Açılıyor…'; btn.disabled = true;
-    api({ islem: 'raporPdf', anahtar: ANAHTAR }).then(function (c) {
+  $('raporPdf').onclick = function () { pdfIndir(this, '', 'Cati_Raporu.pdf'); };
+  /* DEVREDEN / ÖDENECEK KDV kutusu: KDV Durum Raporu PDF'i (Rapor Özet G sütunu) */
+  var kdvMesgul = false;
+  [$('kdvKutu1'), $('kdvKutu2')].forEach(function (el) {
+    el.onclick = function () {
+      if (!raporVeri || !raporVeri.kdvPdf || kdvMesgul) return;
+      var lk = el.querySelector('.kdvLink');
+      pdfIndir(lk, 'kdv', 'KDV_Durum_Raporu.pdf');
+    };
+  });
+  function pdfIndir(btn, tur, varsayilan) {
+    var eski = btn.textContent; btn.textContent = 'Açılıyor…'; btn.disabled = true; kdvMesgul = true;
+    api({ islem: 'raporPdf', anahtar: ANAHTAR, tur: tur }).then(function (c) {
       if (!c || !c.ok) throw new Error((c && c.hata) || 'Açılamadı');
       var bin = atob(c.veri), arr = new Uint8Array(bin.length);
       for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
       var url = URL.createObjectURL(new Blob([arr], { type: c.tip || 'application/pdf' }));
-      var a = document.createElement('a'); a.href = url; a.download = c.ad || 'Cati_Raporu.pdf'; a.target = '_blank';
+      var a = document.createElement('a'); a.href = url; a.download = c.ad || varsayilan; a.target = '_blank';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
     }).catch(function (e) { alert(e.message || 'Açılamadı, internetinizi kontrol edin.'); })
-      .then(function () { btn.textContent = eski; btn.disabled = false; });
-  };
+      .then(function () { btn.textContent = eski; btn.disabled = false; kdvMesgul = false; });
+  }
 
   /* ---------- Sekmeler: MUHASEBE (mevcut ekran) / RAPORLAMA ---------- */
   var sekmeBtn = $('sekmeler').querySelectorAll('button');
