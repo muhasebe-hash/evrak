@@ -58,6 +58,37 @@
     if (alt) { var m = document.createElement('small'); m.textContent = alt; d.appendChild(m); }
     return d;
   }
+  // Kârlılık: oran mükellef ekranda değiştirilebilir, yalnız deneme hesabıdır, hiçbir yere kaydedilmez
+  var karVeri = null;
+  function karHesapla() {
+    var k = karVeri; if (!k) return;
+    var o = parseFloat(String($('karOran').value).replace(',', '.'));
+    if (isNaN(o) || o < 0) o = 0; if (o > 100) o = 100;
+    var st = Number(k.satis) || 0, al = Number(k.alis) || 0, gF = Number(k.giderFat) || 0, gS = Number(k.giderFatsiz) || 0;
+    var brut = st * o / 100, gider = gF + gS, kar = brut - gider, smm = st - brut;
+    $('karDeger').textContent = (kar >= 0 ? '' : '−') + mn(Math.abs(kar)) + ' mn';
+    $('karAlt').textContent = 'brüt kâr ' + mn(brut) + ' − gider ' + mn(gider);
+    $('karKutu').className = kar < 0 ? 'neg' : '';
+    if (k.stokBas != null && k.stokBas !== '') {
+      var stok = Number(k.stokBas) + (al - gF) - smm;
+      $('stokDeger').textContent = (stok >= 0 ? '' : '−') + mn(Math.abs(stok)) + ' mn';
+      $('stokAlt').textContent = 'başı ' + mn(k.stokBas) + ' + mal alışı ' + mn(al - gF) + ' − maliyet ' + mn(smm);
+    } else {
+      $('stokDeger').textContent = '—';
+      $('stokAlt').textContent = 'dönem başı stok girilince hesaplanır';
+    }
+  }
+  function karGoster(k) {
+    karVeri = k || null;
+    if (!karGoster.bagli) { $('karOran').addEventListener('input', karHesapla); karGoster.bagli = true; }
+    $('raporKar').style.display = k ? '' : 'none';
+    if (!k) return;
+    $('karTarih').textContent = '· ' + (k.donem || ('mizan ' + (k.tarih || '')));
+    $('karOran').value = k.oran != null ? k.oran : '';
+    $('karNot').textContent = 'Satış ' + mn(k.satis) + ' · alış ' + mn(k.alis) + ' · gider ' + mn((Number(k.giderFat) || 0) + (Number(k.giderFatsiz) || 0)) +
+      ' mn (faturalı ' + mn(k.giderFat) + ', faturasız ' + mn(k.giderFatsiz) + '). Faturalı giderler alışın içinde olduğu için stoktan düşülür, bir kez sayılır. Oranı değiştirebilirsiniz; bu bir deneme hesabıdır, kaydedilmez.';
+    karHesapla();
+  }
   function raporGoster(r) {
     raporVeri = r || null;
     var k = $('raporKart');
@@ -73,6 +104,7 @@
     if (f < 0) fk.className = 'neg';
     kp.appendChild(fk);
     kp.appendChild(hucre('Satış / alış', '%' + oran, '100 TL alışa ' + oran + ' TL satış'));
+    karGoster(r.kar);
     var RENK = ['#c0392b', '#e67e22', '#d4a017', '#8b6914', '#8e44ad', '#7b241c', '#16a085', '#2e86c1', '#27ae60', '#cb4335'];
     var g = $('raporGrup'); g.innerHTML = '';
     var gl = r.gruplar || [], enB = 0;

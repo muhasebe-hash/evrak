@@ -100,6 +100,12 @@
   .rLej { font-size:11px; font-weight:400; color:#64748b; display:flex; align-items:center; gap:4px; }
   .rLej i { display:inline-block; width:14px; height:6px; border-radius:3px; margin-left:6px; }
   .rLej .ra { background:#c5ccd6; } .rLej .rs { background:#1f3a5f; }
+  .rKarTar { font-weight:400; color:#64748b; font-size:11px; }
+  .rOranSat { display:flex; justify-content:space-between; align-items:center; font-size:13px; margin:2px 0 8px; }
+  .rOranSat input { width:64px; font-size:16px; padding:5px 6px; border:1px solid var(--cizgi); border-radius:8px; text-align:right; }
+  .rKar div:nth-child(1) { background:#2e7d32; } .rKar div:nth-child(2) { background:#5b6b80; }
+  .rKar div.neg { background:#c62828; }
+  .rKarNot { font-size:11.5px; color:#64748b; margin-top:6px; line-height:1.4; }
   .rGrup { padding:7px 0; border-top:1px solid var(--cizgi); }
   .rGrup:first-child { border-top:none; }
   .rGrup .ust { display:flex; align-items:center; gap:7px; font-size:13px; }
@@ -175,6 +181,12 @@
         <p class="baslik" id="raporBaslik">2026 Alış – Satış Çatı Raporu</p>
         <div class="rAlt" id="raporAlt"></div>
         <div class="rKpi" id="raporKpi"></div>
+        <div id="raporKar" style="display:none">
+          <div class="rBas"><span>Kârlılık <small class="rKarTar" id="karTarih"></small></span></div>
+          <label class="rOranSat">Kâr oranı (brüt satış üzerinden) <span><input id="karOran" type="number" inputmode="decimal" min="0" max="100" step="0.5"> %</span></label>
+          <div class="rKpi rKar"><div id="karKutu"><span>Tahmini kâr</span><b id="karDeger"></b><small id="karAlt"></small></div><div id="stokKutu"><span>Dönem sonu stok</span><b id="stokDeger"></b><small id="stokAlt"></small></div></div>
+          <div class="rKarNot" id="karNot"></div>
+        </div>
         <div class="rBas">Ürün grubu: alış – satış <span class="rLej"><i class="ra"></i>alış <i class="rs"></i>satış</span></div>
         <div id="raporGrup"></div>
         <div class="maliAlt" id="raporNot" style="text-align:left"></div>
@@ -336,7 +348,7 @@
     crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)).then(function (b) {
       var h = Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
       if (IZINLI.indexOf(h) === -1) { kapat(); return; }
-      var s = document.createElement('script'); s.src = 'app.js?v=3'; document.body.appendChild(s);
+      var s = document.createElement('script'); s.src = 'app.js?v=4'; document.body.appendChild(s);
     }).catch(kapat);
   })();
   </script>
