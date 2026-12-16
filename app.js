@@ -43,7 +43,7 @@
   function maliGoster(m) {
     var k = $('maliKart');
     if (!m) { k.style.display = 'none'; sekmeDurumu(); return; }
-    $('maliMaliye').textContent = tl(m.maliye); $('maliSgk').textContent = tl(m.sgk); $('maliKdv').textContent = tl(m.kdv);
+    $('maliMaliye').textContent = tl(m.maliye); $('maliKdv').textContent = tl(m.kdv);
     $('maliTarih').textContent = m.tarih ? m.tarih + ' tarihli mizana göre' : '';
     k.style.display = 'block';
     sekmeDurumu();
