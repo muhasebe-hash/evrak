@@ -47,14 +47,21 @@
     maliVeri = m || null;
     var k = $('maliKart');
     if (!m) { k.style.display = 'none'; sekmeDurumu(); return; }
-    $('maliMaliye').textContent = tl(m.maliye); $('maliKdv').textContent = tl(m.kdv);
+    $('maliMaliye').textContent = tl(m.maliye); $('maliKdv').textContent = tl(m.kdv);   // rapor gelince maliEkGoster net KDV'ye göre düzeltir
     maliEkGoster();
     k.style.display = 'block';
     sekmeDurumu();
   }
   function maliEkGoster() {
     var r = raporVeri || {}, m = maliVeri || {};
-    $('maliOdenecek').textContent = r.kdvOdenecek != null ? tl(Math.max(0, Number(r.kdvOdenecek) || 0)) : '–';
+    /* Net KDV = 391 − 191 − 190: artıysa ödenecek (devreden 0), eksiyse devreden (ödenecek 0); ikisi aynı anda dolu olmaz */
+    if (r.kdvNet != null) {
+      var net = Number(r.kdvNet) || 0;
+      $('maliOdenecek').textContent = tl(Math.max(0, net));
+      $('maliKdv').textContent = tl(Math.max(0, -net));
+    } else {
+      $('maliOdenecek').textContent = r.kdvOdenecek != null ? tl(Math.max(0, Number(r.kdvOdenecek) || 0)) : '–';
+    }
     document.querySelector('.mali3').classList.toggle('kdvVar', !!r.kdvPdf);
     var t = [];
     if (r.hattatTarih) t.push('Maliye borç: Hattat ' + r.hattatTarih);
