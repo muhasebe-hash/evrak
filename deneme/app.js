@@ -483,6 +483,21 @@
   };
   bildirimKartiCiz();
 
+  /* ---------- Telefona yükle (Android / Chrome): tarayıcı izin verince düğme çıkar ---------- */
+  var yukleOlay = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); yukleOlay = e;
+    if (!anaEkranda && !depo('evrakYukleKapat')) $('yukleKart').style.display = 'block';
+  });
+  if (window.__yukleOlay) { yukleOlay = window.__yukleOlay; if (!anaEkranda && !depo('evrakYukleKapat')) $('yukleKart').style.display = 'block'; }
+  window.addEventListener('appinstalled', function () { yukleOlay = null; $('yukleKart').style.display = 'none'; });
+  $('yukleAc').onclick = function () {
+    if (!yukleOlay) { $('yukleKart').style.display = 'none'; return; }
+    yukleOlay.prompt();
+    yukleOlay.userChoice.then(function () { yukleOlay = null; $('yukleKart').style.display = 'none'; });
+  };
+  $('yukleKapat').onclick = function () { depo('evrakYukleKapat', '1'); $('yukleKart').style.display = 'none'; };
+
   function api(govde) {
     return fetch(API, { method: 'POST', body: JSON.stringify(govde), redirect: 'follow' })
       .then(function (r) { return r.json(); });
