@@ -40,13 +40,25 @@
     var n = Number(x) || 0, s = Math.abs(n).toFixed(2).split('.');
     return (n < 0 ? '−' : '') + s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + s[1] + ' ₺';
   }
+  /* MALİYE BORÇ: en güncel Hattat borç sorgusu (Mali Özet C). DEVREDEN KDV: mizan 190.
+     ÖDENECEK KDV: mizan 391 − 191 − 190, eksiyse 0 (Rapor Özet JSON: kdvOdenecek). */
+  var maliVeri = null;
   function maliGoster(m) {
+    maliVeri = m || null;
     var k = $('maliKart');
     if (!m) { k.style.display = 'none'; sekmeDurumu(); return; }
-    $('maliMaliye').textContent = tl(m.maliye); $('maliSgk').textContent = tl(m.sgk); $('maliKdv').textContent = tl(m.kdv);
-    $('maliTarih').textContent = m.tarih ? m.tarih + ' tarihli mizana göre' : '';
+    $('maliMaliye').textContent = tl(m.maliye); $('maliKdv').textContent = tl(m.kdv);
+    maliEkGoster();
     k.style.display = 'block';
     sekmeDurumu();
+  }
+  function maliEkGoster() {
+    var r = raporVeri || {}, m = maliVeri || {};
+    $('maliOdenecek').textContent = r.kdvOdenecek != null ? tl(Math.max(0, Number(r.kdvOdenecek) || 0)) : '–';
+    var t = [];
+    if (r.hattatTarih) t.push('Maliye borç: Hattat ' + r.hattatTarih);
+    if (m.tarih) t.push('KDV: ' + m.tarih + ' mizanı');
+    $('maliTarih').textContent = t.join(' · ');
   }
 
   /* ---------- Raporlama: çatı raporu (haftalık, büro günceller) ---------- */
@@ -105,6 +117,7 @@
   }
   function raporGoster(r) {
     raporVeri = r || null;
+    if (maliVeri) maliEkGoster();
     var k = $('raporKart');
     if (!r) { k.style.display = 'none'; sekmeDurumu(); return; }
     $('raporAlt').textContent = [r.baslik, r.donem, 'KDV hariç'].filter(Boolean).join(' · ');

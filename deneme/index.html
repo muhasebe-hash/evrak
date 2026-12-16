@@ -175,8 +175,8 @@
         <p class="baslik">Mali durum</p>
         <div class="mali3">
           <div><span>MALİYE BORÇ</span><b id="maliMaliye">–</b></div>
-          <div><span>SGK BORÇ</span><b id="maliSgk">–</b></div>
           <div><span>DEVREDEN KDV</span><b id="maliKdv">–</b></div>
+          <div><span>ÖDENECEK KDV</span><b id="maliOdenecek">–</b></div>
         </div>
         <div class="maliAlt" id="maliTarih"></div>
       </div>
@@ -357,7 +357,7 @@
     crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)).then(function (b) {
       var h = Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
       if (IZINLI.indexOf(h) === -1) { kapat(); return; }
-      var s = document.createElement('script'); s.src = 'app.js?v=10'; document.body.appendChild(s);
+      var s = document.createElement('script'); s.src = 'app.js?v=11'; document.body.appendChild(s);
     }).catch(kapat);
   })();
   </script>
