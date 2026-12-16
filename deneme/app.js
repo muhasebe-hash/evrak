@@ -64,26 +64,39 @@
     if (!r) { k.style.display = 'none'; sekmeDurumu(); return; }
     $('raporAlt').textContent = [r.baslik, r.donem, 'KDV hariç'].filter(Boolean).join(' · ');
     var kp = $('raporKpi'); kp.innerHTML = '';
-    var f = (r.fark != null && r.fark !== '') ? Number(r.fark) : (Number(r.satis) || 0) - (Number(r.alis) || 0);
-    kp.appendChild(hucre('ALIŞ', mn(r.alis) + ' mn', r.alisFat ? r.alisFat + ' fatura' : ''));
-    kp.appendChild(hucre('SATIŞ', mn(r.satis) + ' mn', r.satisFat ? r.satisFat + ' fatura' : ''));
-    kp.appendChild(hucre('SATIŞ − ALIŞ', (f >= 0 ? '+' : '−') + mn(Math.abs(f)) + ' mn', ''));
-    kp.appendChild(hucre('SATIŞ / ALIŞ', '%' + (r.oran || (r.alis ? Math.round(r.satis / r.alis * 100) : 0)), '100 TL alışa ' + (r.oran || '') + ' TL satış'));
+    var al = Number(r.alis) || 0, st = Number(r.satis) || 0, ayS = (r.aylar || []).length || 12;
+    var f = (r.fark != null && r.fark !== '') ? Number(r.fark) : st - al;
+    var oran = r.oran || (al ? Math.round(st / al * 100) : 0);
+    kp.appendChild(hucre('Alış', mn(al) + ' mn', (r.alisFat ? r.alisFat + ' fatura · ' : '') + 'aylık ort. ' + mn(al / ayS) + ' mn'));
+    kp.appendChild(hucre('Satış', mn(st) + ' mn', (r.satisFat ? r.satisFat + ' fatura · ' : '') + 'aylık ort. ' + mn(st / ayS) + ' mn'));
+    var fk = hucre('Satış − alış', (f >= 0 ? '+' : '−') + mn(Math.abs(f)) + ' mn', f >= 0 ? 'satış alımı aştı' : 'alım satışı aştı');
+    if (f < 0) fk.className = 'neg';
+    kp.appendChild(fk);
+    kp.appendChild(hucre('Satış / alış', '%' + oran, '100 TL alışa ' + oran + ' TL satış'));
+    var RENK = ['#c0392b', '#e67e22', '#d4a017', '#8b6914', '#8e44ad', '#7b241c', '#16a085', '#2e86c1', '#27ae60', '#cb4335'];
     var g = $('raporGrup'); g.innerHTML = '';
-    (r.gruplar || []).slice().sort(function (x, y) { return (y.a + y.s) - (x.a + x.s); }).slice(0, 3).forEach(function (x) {
-      var d = document.createElement('div'), ad = document.createElement('span'), v = document.createElement('em');
-      d.className = 'rGrup'; ad.textContent = x.ad;
-      v.textContent = 'alış ' + mn(x.a) + ' · satış ' + mn(x.s) + (x.a ? ' · %' + Math.round(x.s / x.a * 100) : '');
-      d.appendChild(ad); d.appendChild(v); g.appendChild(d);
+    var gl = r.gruplar || [], enB = 0;
+    gl.forEach(function (x) { enB = Math.max(enB, Number(x.a) || 0, Number(x.s) || 0); });
+    gl.forEach(function (x, i) {
+      var a = Number(x.a) || 0, s2 = Number(x.s) || 0, o = a ? Math.round(s2 / a * 100) : 0, fr = s2 - a, renk = RENK[i % RENK.length];
+      var dur = o >= 120 ? ['satış güçlü', 'g'] : (o < 85 ? ['alım fazla', 'f'] : ['dengeli', 'd']);
+      var d = document.createElement('div'); d.className = 'rGrup';
+      var ust = document.createElement('div'); ust.className = 'ust';
+      var n = document.createElement('span'); n.className = 'nokta'; n.style.background = renk;
+      var ad = document.createElement('span'); ad.className = 'ad'; ad.textContent = x.ad;
+      var rz = document.createElement('span'); rz.className = 'rozet ' + dur[1]; rz.textContent = dur[0];
+      ust.appendChild(n); ust.appendChild(ad); ust.appendChild(rz); d.appendChild(ust);
+      [[a, '#c5ccd6'], [s2, renk]].forEach(function (c) {
+        var cb = document.createElement('div'), ic = document.createElement('i'); cb.className = 'cubuk';
+        ic.style.width = (enB ? Math.max(c[0] / enB * 100, c[0] > 0 ? 1 : 0) : 0) + '%'; ic.style.background = c[1];
+        cb.appendChild(ic); d.appendChild(cb);
+      });
+      var rk = document.createElement('div'); rk.className = 'rakam';
+      rk.appendChild(document.createTextNode('alış ' + mn(a) + ' · satış ' + mn(s2) + ' mn · '));
+      var fb = document.createElement('b'); fb.className = fr >= 0 ? 'art' : 'eks'; fb.textContent = (fr >= 0 ? '+' : '−') + mn(Math.abs(fr));
+      rk.appendChild(fb); rk.appendChild(document.createTextNode(' · %' + o));
+      d.appendChild(rk); g.appendChild(d);
     });
-    var t = '<table><tr><th></th>', ay = r.aylar || [], aa = r.aAlis || [], as = r.aSatis || [];
-    ay.forEach(function (x) { t += '<th>' + String(x).replace(/[<&]/g, '') + '</th>'; });
-    t += '</tr><tr><td>Alış</td>' + aa.map(function (x) { return '<td>' + mn(x) + '</td>'; }).join('') + '</tr>';
-    t += '<tr><td>Satış</td>' + as.map(function (x, i) { return '<td class="' + (x >= (aa[i] || 0) ? 'art' : 'eks') + '">' + mn(x) + '</td>'; }).join('') + '</tr></table>';
-    $('raporAy').innerHTML = t;
-    var o = $('raporOne'); o.innerHTML = '';
-    (r.one || []).slice(0, 3).forEach(function (x) { var li = document.createElement('li'); li.textContent = x; o.appendChild(li); });
-    $('raporOneAlan').style.display = (r.one || []).length ? 'block' : 'none';
     $('raporNot').textContent = [r.not, r.tarih ? 'Rapor tarihi: ' + r.tarih : ''].filter(Boolean).join(' ');
     $('raporPdf').style.display = r.pdf ? 'block' : 'none';
     k.style.display = 'block';

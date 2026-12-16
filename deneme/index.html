@@ -89,22 +89,28 @@
   .sekmeler button.secili { background:#fff; color:var(--ana); box-shadow:0 1px 3px rgba(0,0,0,.08); }
   .rAlt { font-size:12px; color:#64748b; margin:-6px 0 10px; }
   .rKpi { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .rKpi div { background:#f4f6f9; border-radius:10px; padding:10px; }
-  .rKpi span { display:block; font-size:11px; font-weight:600; color:#64748b; letter-spacing:.3px; }
-  .rKpi b { display:block; font-size:18px; margin-top:3px; color:#1c2530; }
-  .rKpi small { display:block; font-size:11px; color:#64748b; margin-top:2px; }
-  .rBas { font-size:13px; font-weight:700; color:var(--ana); margin:14px 0 6px; }
-  .rGrup { display:flex; justify-content:space-between; gap:8px; font-size:13px; padding:6px 0; border-top:1px solid var(--cizgi); }
-  .rGrup:first-of-type { border-top:none; }
-  .rGrup em { font-style:normal; color:#64748b; white-space:nowrap; }
-  .rTab { overflow-x:auto; -webkit-overflow-scrolling:touch; }
-  .rTab table { border-collapse:collapse; font-size:12px; white-space:nowrap; }
-  .rTab th, .rTab td { padding:4px 7px; text-align:right; }
-  .rTab th:first-child, .rTab td:first-child { text-align:left; position:sticky; left:0; background:#fff; font-weight:600; }
-  .rTab th { color:#64748b; font-weight:600; }
-  .rTab .art { color:#2e7d32; } .rTab .eks { color:#c62828; }
-  .rOne { font-size:13px; margin:0; padding-left:18px; }
-  .rOne li { margin:4px 0; }
+  .rKpi div { border-radius:10px; padding:10px 12px; color:#fff; }
+  .rKpi div:nth-child(1) { background:#6b7785; } .rKpi div:nth-child(2) { background:#1f3a5f; }
+  .rKpi div:nth-child(3) { background:#2e7d32; } .rKpi div:nth-child(4) { background:#2b7bbd; }
+  .rKpi div.neg { background:#c62828; }
+  .rKpi span { display:block; font-size:11px; opacity:.85; }
+  .rKpi b { display:block; font-size:20px; margin-top:2px; }
+  .rKpi small { display:block; font-size:10.5px; opacity:.85; margin-top:2px; }
+  .rBas { font-size:13px; font-weight:700; color:var(--ana); margin:16px 0 6px; padding-bottom:4px; border-bottom:2px solid var(--ana); display:flex; justify-content:space-between; align-items:center; }
+  .rLej { font-size:11px; font-weight:400; color:#64748b; display:flex; align-items:center; gap:4px; }
+  .rLej i { display:inline-block; width:14px; height:6px; border-radius:3px; margin-left:6px; }
+  .rLej .ra { background:#c5ccd6; } .rLej .rs { background:#1f3a5f; }
+  .rGrup { padding:7px 0; border-top:1px solid var(--cizgi); }
+  .rGrup:first-child { border-top:none; }
+  .rGrup .ust { display:flex; align-items:center; gap:7px; font-size:13px; }
+  .rGrup .nokta { width:10px; height:10px; border-radius:2px; flex:none; }
+  .rGrup .ad { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rGrup .rozet { font-size:10.5px; font-weight:700; color:#fff; border-radius:9px; padding:1px 7px; white-space:nowrap; }
+  .rozet.g { background:#2e7d32; } .rozet.d { background:#2b7bbd; } .rozet.f { background:#c62828; }
+  .rGrup .cubuk { height:5px; border-radius:3px; margin-top:4px; background:#eef1f5; }
+  .rGrup .cubuk i { display:block; height:100%; border-radius:3px; }
+  .rGrup .rakam { font-size:11.5px; color:#64748b; margin-top:3px; }
+  .rGrup .rakam b.art { color:#2e7d32; } .rGrup .rakam b.eks { color:#c62828; }
   .uyari { background:#fff8e1; color:#7a5200; border:1px solid #f3d98b; border-radius:12px; padding:12px 14px; margin-bottom:12px; font-size:15px; font-weight:600; }
   #kaliteUyari { display:none; background:#f59e0b; color:#1c1917; font-weight:700; font-size:14px; text-align:center; padding:9px 12px; }
 
@@ -169,11 +175,8 @@
         <p class="baslik" id="raporBaslik">2026 Alış – Satış Çatı Raporu</p>
         <div class="rAlt" id="raporAlt"></div>
         <div class="rKpi" id="raporKpi"></div>
-        <div class="rBas">Öne çıkan ürün grupları</div>
+        <div class="rBas">Ürün grubu: alış – satış <span class="rLej"><i class="ra"></i>alış <i class="rs"></i>satış</span></div>
         <div id="raporGrup"></div>
-        <div class="rBas">Aylara göre (milyon TL)</div>
-        <div class="rTab" id="raporAy"></div>
-        <div id="raporOneAlan"><div class="rBas">Öne çıkanlar</div><ul class="rOne" id="raporOne"></ul></div>
         <div class="maliAlt" id="raporNot" style="text-align:left"></div>
         <button type="button" class="btn ikincil" id="raporPdf" style="width:100%;margin-top:12px">📄 Raporun tamamı</button>
       </div>
@@ -333,7 +336,7 @@
     crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)).then(function (b) {
       var h = Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
       if (IZINLI.indexOf(h) === -1) { kapat(); return; }
-      var s = document.createElement('script'); s.src = 'app.js?v=2'; document.body.appendChild(s);
+      var s = document.createElement('script'); s.src = 'app.js?v=3'; document.body.appendChild(s);
     }).catch(kapat);
   })();
   </script>
