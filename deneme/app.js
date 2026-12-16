@@ -101,7 +101,7 @@
       var kg = r.kar, gT = (Number(kg.giderFat) || 0) + (Number(kg.giderFatsiz) || 0);
       var gk = hucre('Giderler', mn(gT) + ' mn', 'faturalı ' + mn(kg.giderFat) + ' · faturasız ' + mn(kg.giderFatsiz) + (kg.tarih ? ' · ' + kg.tarih : ''));
       gk.className = 'gider'; kp.appendChild(gk);
-      var sk = hucre('Dönem sonu stok', '—', ''); sk.className = 'stok';
+      var sk = hucre('Dönem sonu stok', '—', 'dönem başı stok girilince'); sk.className = 'stok';
       sk.querySelector('b').id = 'stokDeger'; sk.querySelector('small').id = 'stokAlt'; kp.appendChild(sk);
     } else {
       var fk = hucre('Satış − alış', (f >= 0 ? '+' : '−') + mn(Math.abs(f)) + ' mn', f >= 0 ? 'satış alımı aştı' : 'alım satışı aştı');
