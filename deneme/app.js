@@ -69,6 +69,17 @@
     $('karDeger').textContent = (kar >= 0 ? '+' : '−') + mn(Math.abs(kar)) + ' mn';
     $('karDeger').className = kar >= 0 ? 'art' : 'eks';
     $('karAlt').textContent = (k.tarih ? k.tarih + ' itibarıyla · ' : '') + 'brüt kâr ' + mn(brut) + ' − gider ' + mn(gider);
+    if (k.vergiOran != null && k.vergiOran !== '') {
+      var vo = Number(k.vergiOran) || 0, pes = Number(k.pesinVergi) || 0;
+      var hv = kar > 0 ? kar * 1e6 * vo / 100 : 0, kalan = hv - pes;
+      var tl = function (x) { return Math.round(x).toLocaleString('tr-TR') + ' TL'; };
+      $('vHesapEt').textContent = 'Hesaplanan vergi (' + (k.tur ? k.tur + ' %' : '%') + vo + ')';
+      $('vHesap').textContent = tl(hv);
+      $('vPesin').textContent = tl(pes);
+      if (kalan >= 0) { $('vSonEt').textContent = 'Ödenecek tahmini vergi'; $('vSon').textContent = tl(kalan); $('vSon').className = ''; }
+      else { $('vSonEt').textContent = 'Ödenecek tahmini vergi 0 · mahsup edilecek'; $('vSon').textContent = tl(-kalan); $('vSon').className = 'mah'; }
+      $('raporVergi').style.display = '';
+    } else { $('raporVergi').style.display = 'none'; }
     if (k.stokBas != null && k.stokBas !== '') {
       var stok = Number(k.stokBas) + (al - gF) - smm;
       $('stokDeger').textContent = (stok >= 0 ? '' : '−') + mn(Math.abs(stok)) + ' mn';
@@ -82,6 +93,7 @@
     karVeri = k || null;
     if (!karGoster.bagli) { $('karOran').addEventListener('input', karHesapla); karGoster.bagli = true; }
     $('raporKar').style.display = k ? '' : 'none';
+    if (!k) $('raporVergi').style.display = 'none';
     if (!k) return;
     $('karOran').value = k.oran != null ? k.oran : '';
     karHesapla();
