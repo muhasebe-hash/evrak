@@ -71,10 +71,15 @@
     $('karAlt').textContent = (k.tarih ? k.tarih + ' itibarıyla · ' : '') + 'brüt kâr ' + mn(brut) + ' − gider ' + mn(gider);
     if (k.vergiOran != null && k.vergiOran !== '') {
       var vo = Number(k.vergiOran) || 0, pes = Number(k.pesinVergi) || 0;
-      var hv = kar > 0 ? kar * 1e6 * vo / 100 : 0, kalan = hv - pes;
+      var kk = Number(k.kkeg) || 0, fo = k.finOran != null ? Number(k.finOran) : 10, fin = (Number(k.finGider) || 0) * fo / 100;
+      var matrah = kar * 1e6 + kk + fin;
+      var hv = matrah > 0 ? matrah * vo / 100 : 0, kalan = hv - pes;
       var tl = function (x) { return Math.round(x).toLocaleString('tr-TR') + ' TL'; };
       $('vHesapEt').textContent = 'Hesaplanan vergi (' + (k.tur ? k.tur + ' %' : '%') + vo + ')';
       $('vHesap').textContent = tl(hv);
+      $('vKkegSat').style.display = kk ? '' : 'none'; $('vKkeg').textContent = tl(kk);
+      $('vFinSat').style.display = fin ? '' : 'none'; $('vFin').textContent = tl(fin); $('vFinEt').textContent = '+ Finansman gideri %' + fo + ' (780)';
+      $('vMatrah').textContent = (matrah < 0 ? '−' : '') + tl(Math.abs(matrah)) + (matrah < 0 ? ' (zarar)' : '');
       $('vPesin').textContent = tl(pes);
       if (kalan >= 0) { $('vSonEt').textContent = 'Ödenecek tahmini vergi'; $('vSon').textContent = tl(kalan); $('vSon').className = ''; }
       else { $('vSonEt').textContent = 'Ödenecek tahmini vergi 0 · mahsup edilecek'; $('vSon').textContent = tl(-kalan); $('vSon').className = 'mah'; }

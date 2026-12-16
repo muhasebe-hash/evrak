@@ -106,6 +106,7 @@
   .rKarSat span { text-align:right; } .rKarSat b { font-size:16px; margin-left:4px; } .rKarSat b.art { color:#2e7d32; } .rKarSat b.eks { color:#c62828; }
   .rVergi { margin-top:6px; padding:6px 10px; background:#f4f6f9; border-radius:10px; font-size:12.5px; }
   .rVergi div { display:flex; justify-content:space-between; padding:2px 0; } .rVergi div b { font-weight:600; }
+  .rVergi div.mat { border-top:1px dashed var(--cizgi); margin-top:2px; padding-top:4px; }
   .rVergi div.son { border-top:1px solid var(--cizgi); margin-top:3px; padding-top:5px; font-size:13.5px; } .rVergi div.son b { color:#1f3a5f; } .rVergi div.son b.mah { color:#2e7d32; }
   .rKarSat small { display:block; font-size:10.5px; color:#64748b; }
   .rGrup { padding:7px 0; border-top:1px solid var(--cizgi); }
@@ -188,6 +189,9 @@
           <span>Tahmini kâr <b id="karDeger"></b><small id="karAlt"></small></span>
         </div>
         <div class="rVergi" id="raporVergi" style="display:none">
+          <div id="vKkegSat"><span>+ KKEG (770.99)</span><b id="vKkeg"></b></div>
+          <div id="vFinSat"><span id="vFinEt">+ Finansman gideri %10 (780)</span><b id="vFin"></b></div>
+          <div class="mat"><span>Vergi matrahı</span><b id="vMatrah"></b></div>
           <div><span id="vHesapEt">Hesaplanan vergi</span><b id="vHesap"></b></div>
           <div><span>Önceki dönemlerde ödenen geçici vergi</span><b id="vPesin"></b></div>
           <div class="son"><span id="vSonEt">Ödenecek tahmini vergi</span><b id="vSon"></b></div>
@@ -353,7 +357,7 @@
     crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)).then(function (b) {
       var h = Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
       if (IZINLI.indexOf(h) === -1) { kapat(); return; }
-      var s = document.createElement('script'); s.src = 'app.js?v=9'; document.body.appendChild(s);
+      var s = document.createElement('script'); s.src = 'app.js?v=10'; document.body.appendChild(s);
     }).catch(kapat);
   })();
   </script>
