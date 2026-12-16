@@ -35,6 +35,20 @@
   }
   try { uyarilariGoster(JSON.parse(depo('evrakUyari_' + ANAHTAR) || '[]')); } catch (e) {}
 
+  /* ---------- Mali durum (mizandan: 360 / 361 / 190) ---------- */
+  function tl(x) {
+    var n = Number(x) || 0, s = Math.abs(n).toFixed(2).split('.');
+    return (n < 0 ? '−' : '') + s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + s[1] + ' ₺';
+  }
+  function maliGoster(m) {
+    var k = $('maliKart');
+    if (!m) { k.style.display = 'none'; return; }
+    $('maliMaliye').textContent = tl(m.maliye); $('maliSgk').textContent = tl(m.sgk); $('maliKdv').textContent = tl(m.kdv);
+    $('maliTarih').textContent = m.tarih ? m.tarih + ' tarihli mizana göre' : '';
+    k.style.display = 'block';
+  }
+  try { maliGoster(JSON.parse(depo('evrakMali_' + ANAHTAR) || 'null')); } catch (e) {}
+
   /* ---------- Önceki ay soruları (kira, banka/kart, araç) ---------- */
   var soruVeri = { donem: '', sorular: [] }, aktifSoru = null;
   try { soruVeri = JSON.parse(depo('evrakSoru_' + ANAHTAR) || 'null') || soruVeri; } catch (e) {}
@@ -411,6 +425,7 @@
       $('firmaAdi').textContent = c.firmaAdi; depo('evrakFirma_' + ANAHTAR, c.firmaAdi);
       if (c.turler && c.turler.length) { turler = c.turler; depo('evrakTurler_' + ANAHTAR, JSON.stringify(turler)); turleriCiz(); }
       uyarilariGoster(c.uyarilar || []); depo('evrakUyari_' + ANAHTAR, JSON.stringify(c.uyarilar || []));
+      maliGoster(c.mali || null); depo('evrakMali_' + ANAHTAR, JSON.stringify(c.mali || null));
       soruVeri = { donem: c.donem || '', sorular: c.sorular || [] }; depo('evrakSoru_' + ANAHTAR, JSON.stringify(soruVeri)); sorulariCiz();
       talepler = c.talepler || []; depo('evrakTalep_' + ANAHTAR, JSON.stringify(talepler)); talepleriCiz();
       personelListe = c.personel || []; depo('evrakPersonel_' + ANAHTAR, JSON.stringify(personelListe)); bildirimleriCiz();

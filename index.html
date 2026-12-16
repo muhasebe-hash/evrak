@@ -79,6 +79,11 @@
   .soru { border-top:1px solid var(--cizgi); padding:12px 0 4px; }
   .soru:first-child { border-top:none; padding-top:0; }
   .soruMetin { font-weight:600; margin-bottom:10px; font-size:16px; }
+  .mali3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .mali3 div { background:#f4f6f9; border-radius:10px; padding:10px 6px; text-align:center; }
+  .mali3 span { display:block; font-size:11px; font-weight:600; color:#64748b; letter-spacing:.3px; }
+  .mali3 b { display:block; font-size:15px; margin-top:4px; color:#1c2530; white-space:nowrap; }
+  .maliAlt { font-size:12px; color:#64748b; margin-top:8px; text-align:right; }
   .uyari { background:#fff8e1; color:#7a5200; border:1px solid #f3d98b; border-radius:12px; padding:12px 14px; margin-bottom:12px; font-size:15px; font-weight:600; }
   #kaliteUyari { display:none; background:#f59e0b; color:#1c1917; font-weight:700; font-size:14px; text-align:center; padding:9px 12px; }
 
@@ -135,6 +140,14 @@
       <div id="talepler"></div>
     </div>
     <div id="uyarilar"></div>
+    <div class="kart" id="maliKart" style="display:none">
+      <div class="mali3">
+        <div><span>MALİYE BORÇ</span><b id="maliMaliye">–</b></div>
+        <div><span>SGK BORÇ</span><b id="maliSgk">–</b></div>
+        <div><span>DEVREDEN KDV</span><b id="maliKdv">–</b></div>
+      </div>
+      <div class="maliAlt" id="maliTarih"></div>
+    </div>
     <div id="ozet" class="ozet"></div>
 
     <div class="kart">
@@ -254,6 +267,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=22"></script>
+  <script src="app.js?v=23"></script>
 </body>
 </html>
