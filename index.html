@@ -84,6 +84,27 @@
   .mali3 span { display:block; font-size:11px; font-weight:600; color:#64748b; letter-spacing:.3px; }
   .mali3 b { display:block; font-size:15px; margin-top:4px; color:#1c2530; white-space:nowrap; }
   .maliAlt { font-size:12px; color:#64748b; margin-top:8px; text-align:right; }
+  .sekmeler { display:none; gap:6px; background:#e8edf4; border-radius:12px; padding:4px; margin-bottom:14px; }
+  .sekmeler button { flex:1; border:none; background:none; border-radius:9px; padding:11px 6px; font-size:14px; font-weight:700; letter-spacing:.5px; color:#64748b; font-family:inherit; }
+  .sekmeler button.secili { background:#fff; color:var(--ana); box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .rAlt { font-size:12px; color:#64748b; margin:-6px 0 10px; }
+  .rKpi { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .rKpi div { background:#f4f6f9; border-radius:10px; padding:10px; }
+  .rKpi span { display:block; font-size:11px; font-weight:600; color:#64748b; letter-spacing:.3px; }
+  .rKpi b { display:block; font-size:18px; margin-top:3px; color:#1c2530; }
+  .rKpi small { display:block; font-size:11px; color:#64748b; margin-top:2px; }
+  .rBas { font-size:13px; font-weight:700; color:var(--ana); margin:14px 0 6px; }
+  .rGrup { display:flex; justify-content:space-between; gap:8px; font-size:13px; padding:6px 0; border-top:1px solid var(--cizgi); }
+  .rGrup:first-of-type { border-top:none; }
+  .rGrup em { font-style:normal; color:#64748b; white-space:nowrap; }
+  .rTab { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .rTab table { border-collapse:collapse; font-size:12px; white-space:nowrap; }
+  .rTab th, .rTab td { padding:4px 7px; text-align:right; }
+  .rTab th:first-child, .rTab td:first-child { text-align:left; position:sticky; left:0; background:#fff; font-weight:600; }
+  .rTab th { color:#64748b; font-weight:600; }
+  .rTab .art { color:#2e7d32; } .rTab .eks { color:#c62828; }
+  .rOne { font-size:13px; margin:0; padding-left:18px; }
+  .rOne li { margin:4px 0; }
   .uyari { background:#fff8e1; color:#7a5200; border:1px solid #f3d98b; border-radius:12px; padding:12px 14px; margin-bottom:12px; font-size:15px; font-weight:600; }
   #kaliteUyari { display:none; background:#f59e0b; color:#1c1917; font-weight:700; font-size:14px; text-align:center; padding:9px 12px; }
 
@@ -130,6 +151,34 @@
   </main>
 
   <main id="ana" style="display:none">
+    <div class="sekmeler" id="sekmeler">
+      <button type="button" class="secili" data-s="sMuhasebe">MUHASEBE</button>
+      <button type="button" data-s="sRaporlama">RAPORLAMA</button>
+    </div>
+    <div id="sRaporlama" style="display:none">
+      <div class="kart" id="maliKart" style="display:none">
+        <p class="baslik">Mali durum</p>
+        <div class="mali3">
+          <div><span>MALİYE BORÇ</span><b id="maliMaliye">–</b></div>
+          <div><span>SGK BORÇ</span><b id="maliSgk">–</b></div>
+          <div><span>DEVREDEN KDV</span><b id="maliKdv">–</b></div>
+        </div>
+        <div class="maliAlt" id="maliTarih"></div>
+      </div>
+      <div class="kart" id="raporKart" style="display:none">
+        <p class="baslik" id="raporBaslik">2026 Alış – Satış Çatı Raporu</p>
+        <div class="rAlt" id="raporAlt"></div>
+        <div class="rKpi" id="raporKpi"></div>
+        <div class="rBas">Öne çıkan ürün grupları</div>
+        <div id="raporGrup"></div>
+        <div class="rBas">Aylara göre (milyon TL)</div>
+        <div class="rTab" id="raporAy"></div>
+        <div id="raporOneAlan"><div class="rBas">Öne çıkanlar</div><ul class="rOne" id="raporOne"></ul></div>
+        <div class="maliAlt" id="raporNot" style="text-align:left"></div>
+        <button type="button" class="btn ikincil" id="raporPdf" style="width:100%;margin-top:12px">📄 Raporun tamamı</button>
+      </div>
+    </div>
+    <div id="sMuhasebe">
     <div class="kart" id="bildirimKart" style="display:none;border:2px solid #1f3a5f">
       <p class="baslik">🔔 Bildirimleri açın</p>
       <div class="ipucu" id="bildirimYazi" style="margin:-4px 0 10px">Büro sizden evrak istediğinde, belgeleriniz hazır olduğunda ve son ödeme günlerinde telefonunuza bildirim gelsin.</div>
@@ -140,14 +189,6 @@
       <div id="talepler"></div>
     </div>
     <div id="uyarilar"></div>
-    <div class="kart" id="maliKart" style="display:none">
-      <div class="mali3">
-        <div><span>MALİYE BORÇ</span><b id="maliMaliye">–</b></div>
-        <div><span>SGK BORÇ</span><b id="maliSgk">–</b></div>
-        <div><span>DEVREDEN KDV</span><b id="maliKdv">–</b></div>
-      </div>
-      <div class="maliAlt" id="maliTarih"></div>
-    </div>
     <div id="ozet" class="ozet"></div>
 
     <div class="kart">
@@ -186,6 +227,7 @@
     <div class="kart">
       <button type="button" class="btn ikincil" id="dolapBtn" style="width:100%">🗄️ Belgelerim</button>
       <div class="ipucu">Vergi levhası, beyannameler ve banka için gereken belgeleriniz.</div>
+    </div>
     </div>
 
     <footer>Gönderdiğiniz evraklar yalnızca müşavirlik bürosuna iletilir.</footer>
@@ -267,6 +309,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=23"></script>
+  <script src="app.js?v=24"></script>
 </body>
 </html>

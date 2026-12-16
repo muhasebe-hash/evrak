@@ -42,12 +42,81 @@
   }
   function maliGoster(m) {
     var k = $('maliKart');
-    if (!m) { k.style.display = 'none'; return; }
+    if (!m) { k.style.display = 'none'; sekmeDurumu(); return; }
     $('maliMaliye').textContent = tl(m.maliye); $('maliSgk').textContent = tl(m.sgk); $('maliKdv').textContent = tl(m.kdv);
     $('maliTarih').textContent = m.tarih ? m.tarih + ' tarihli mizana göre' : '';
     k.style.display = 'block';
+    sekmeDurumu();
+  }
+
+  /* ---------- Raporlama: çatı raporu (haftalık, büro günceller) ---------- */
+  var raporVeri = null;
+  function mn(x) { return (Number(x) || 0).toFixed(2).replace('.', ','); }
+  function hucre(etiket, deger, alt) {
+    var d = document.createElement('div'), s = document.createElement('span'), b = document.createElement('b');
+    s.textContent = etiket; b.textContent = deger; d.appendChild(s); d.appendChild(b);
+    if (alt) { var m = document.createElement('small'); m.textContent = alt; d.appendChild(m); }
+    return d;
+  }
+  function raporGoster(r) {
+    raporVeri = r || null;
+    var k = $('raporKart');
+    if (!r) { k.style.display = 'none'; sekmeDurumu(); return; }
+    $('raporAlt').textContent = [r.baslik, r.donem, 'KDV hariç'].filter(Boolean).join(' · ');
+    var kp = $('raporKpi'); kp.innerHTML = '';
+    var f = (Number(r.satis) || 0) - (Number(r.alis) || 0);
+    kp.appendChild(hucre('ALIŞ', mn(r.alis) + ' mn', r.alisFat ? r.alisFat + ' fatura' : ''));
+    kp.appendChild(hucre('SATIŞ', mn(r.satis) + ' mn', r.satisFat ? r.satisFat + ' fatura' : ''));
+    kp.appendChild(hucre('SATIŞ − ALIŞ', (f >= 0 ? '+' : '−') + mn(Math.abs(f)) + ' mn', ''));
+    kp.appendChild(hucre('SATIŞ / ALIŞ', '%' + (r.oran || (r.alis ? Math.round(r.satis / r.alis * 100) : 0)), '100 TL alışa ' + (r.oran || '') + ' TL satış'));
+    var g = $('raporGrup'); g.innerHTML = '';
+    (r.gruplar || []).slice().sort(function (x, y) { return (y.a + y.s) - (x.a + x.s); }).slice(0, 3).forEach(function (x) {
+      var d = document.createElement('div'), ad = document.createElement('span'), v = document.createElement('em');
+      d.className = 'rGrup'; ad.textContent = x.ad;
+      v.textContent = 'alış ' + mn(x.a) + ' · satış ' + mn(x.s) + (x.a ? ' · %' + Math.round(x.s / x.a * 100) : '');
+      d.appendChild(ad); d.appendChild(v); g.appendChild(d);
+    });
+    var t = '<table><tr><th></th>', ay = r.aylar || [], aa = r.aAlis || [], as = r.aSatis || [];
+    ay.forEach(function (x) { t += '<th>' + String(x).replace(/[<&]/g, '') + '</th>'; });
+    t += '</tr><tr><td>Alış</td>' + aa.map(function (x) { return '<td>' + mn(x) + '</td>'; }).join('') + '</tr>';
+    t += '<tr><td>Satış</td>' + as.map(function (x, i) { return '<td class="' + (x >= (aa[i] || 0) ? 'art' : 'eks') + '">' + mn(x) + '</td>'; }).join('') + '</tr></table>';
+    $('raporAy').innerHTML = t;
+    var o = $('raporOne'); o.innerHTML = '';
+    (r.one || []).slice(0, 3).forEach(function (x) { var li = document.createElement('li'); li.textContent = x; o.appendChild(li); });
+    $('raporOneAlan').style.display = (r.one || []).length ? 'block' : 'none';
+    $('raporNot').textContent = [r.not, r.tarih ? 'Rapor tarihi: ' + r.tarih : ''].filter(Boolean).join(' ');
+    $('raporPdf').style.display = r.pdf ? 'block' : 'none';
+    k.style.display = 'block';
+    sekmeDurumu();
+  }
+  $('raporPdf').onclick = function () {
+    var btn = this, eski = btn.textContent; btn.textContent = 'Açılıyor…'; btn.disabled = true;
+    api({ islem: 'raporPdf', anahtar: ANAHTAR }).then(function (c) {
+      if (!c || !c.ok) throw new Error((c && c.hata) || 'Açılamadı');
+      var bin = atob(c.veri), arr = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      var url = URL.createObjectURL(new Blob([arr], { type: c.tip || 'application/pdf' }));
+      var a = document.createElement('a'); a.href = url; a.download = c.ad || 'Cati_Raporu.pdf'; a.target = '_blank';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    }).catch(function (e) { alert(e.message || 'Açılamadı, internetinizi kontrol edin.'); })
+      .then(function () { btn.textContent = eski; btn.disabled = false; });
+  };
+
+  /* ---------- Sekmeler: MUHASEBE (mevcut ekran) / RAPORLAMA ---------- */
+  var sekmeBtn = $('sekmeler').querySelectorAll('button');
+  function sekmeSec(id) {
+    ['sMuhasebe', 'sRaporlama'].forEach(function (s) { $(s).style.display = s === id ? 'block' : 'none'; });
+    for (var i = 0; i < sekmeBtn.length; i++) sekmeBtn[i].classList.toggle('secili', sekmeBtn[i].getAttribute('data-s') === id);
+  }
+  for (var si = 0; si < sekmeBtn.length; si++) sekmeBtn[si].onclick = function () { sekmeSec(this.getAttribute('data-s')); window.scrollTo(0, 0); };
+  function sekmeDurumu() {
+    var var_ = $('maliKart').style.display === 'block' || $('raporKart').style.display === 'block';
+    $('sekmeler').style.display = var_ ? 'flex' : 'none';
+    if (!var_) sekmeSec('sMuhasebe');
   }
   try { maliGoster(JSON.parse(depo('evrakMali_' + ANAHTAR) || 'null')); } catch (e) {}
+  try { raporGoster(JSON.parse(depo('evrakRapor_' + ANAHTAR) || 'null')); } catch (e) {}
 
   /* ---------- Önceki ay soruları (kira, banka/kart, araç) ---------- */
   var soruVeri = { donem: '', sorular: [] }, aktifSoru = null;
@@ -426,6 +495,7 @@
       if (c.turler && c.turler.length) { turler = c.turler; depo('evrakTurler_' + ANAHTAR, JSON.stringify(turler)); turleriCiz(); }
       uyarilariGoster(c.uyarilar || []); depo('evrakUyari_' + ANAHTAR, JSON.stringify(c.uyarilar || []));
       maliGoster(c.mali || null); depo('evrakMali_' + ANAHTAR, JSON.stringify(c.mali || null));
+      raporGoster(c.rapor || null); depo('evrakRapor_' + ANAHTAR, JSON.stringify(c.rapor || null));
       soruVeri = { donem: c.donem || '', sorular: c.sorular || [] }; depo('evrakSoru_' + ANAHTAR, JSON.stringify(soruVeri)); sorulariCiz();
       talepler = c.talepler || []; depo('evrakTalep_' + ANAHTAR, JSON.stringify(talepler)); talepleriCiz();
       personelListe = c.personel || []; depo('evrakPersonel_' + ANAHTAR, JSON.stringify(personelListe)); bildirimleriCiz();
