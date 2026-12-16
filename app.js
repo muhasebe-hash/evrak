@@ -64,7 +64,7 @@
     if (!r) { k.style.display = 'none'; sekmeDurumu(); return; }
     $('raporAlt').textContent = [r.baslik, r.donem, 'KDV hariç'].filter(Boolean).join(' · ');
     var kp = $('raporKpi'); kp.innerHTML = '';
-    var f = (Number(r.satis) || 0) - (Number(r.alis) || 0);
+    var f = (r.fark != null && r.fark !== '') ? Number(r.fark) : (Number(r.satis) || 0) - (Number(r.alis) || 0);
     kp.appendChild(hucre('ALIŞ', mn(r.alis) + ' mn', r.alisFat ? r.alisFat + ' fatura' : ''));
     kp.appendChild(hucre('SATIŞ', mn(r.satis) + ' mn', r.satisFat ? r.satisFat + ' fatura' : ''));
     kp.appendChild(hucre('SATIŞ − ALIŞ', (f >= 0 ? '+' : '−') + mn(Math.abs(f)) + ' mn', ''));
