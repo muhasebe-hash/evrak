@@ -28,6 +28,7 @@
   var turler = VARSAYILAN_TURLER;
   try { var kt = JSON.parse(depo('evrakTurler_' + ANAHTAR) || 'null'); if (kt && kt.length) turler = kt; } catch (e) {}
   $('firmaAdi').textContent = depo('evrakFirma_' + ANAHTAR) || '…';
+  if ($('firmaAdi').textContent === '…') $('firmaAdi').classList.add('iskelet');
   turleriCiz();
   function uyarilariGoster(u) {
     var k = $('uyarilar'); k.innerHTML = '';
@@ -40,11 +41,12 @@
     var n = Number(x) || 0, s = Math.abs(n).toFixed(2).split('.');
     return (n < 0 ? '−' : '') + s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + s[1] + ' ₺';
   }
+  var maliTarihi = '';
   function maliGoster(m) {
     var k = $('maliKart');
-    if (!m) { k.style.display = 'none'; sekmeDurumu(); return; }
+    if (!m) { maliTarihi = ''; k.style.display = 'none'; sekmeDurumu(); return; }
     $('maliMaliye').textContent = tl(m.maliye); $('maliSgk').textContent = tl(m.sgk); $('maliKdv').textContent = tl(m.kdv);
-    $('maliTarih').textContent = m.tarih ? m.tarih + ' tarihli mizana göre' : '';
+    maliTarihi = m.tarih || ''; $('maliTarih').style.display = 'none';
     k.style.display = 'block';
     sekmeDurumu();
   }
@@ -72,7 +74,7 @@
     if (k.vergiOran != null && k.vergiOran !== '') {
       var vo = Number(k.vergiOran) || 0, pes = Number(k.pesinVergi) || 0;
       var hv = kar > 0 ? kar * 1e6 * vo / 100 : 0, kalan = hv - pes;
-      var tl = function (x) { return Math.round(x).toLocaleString('tr-TR') + ' TL'; };
+      var tl = function (x) { return Math.round(x).toLocaleString('tr-TR') + ' ₺'; };
       $('vHesapEt').textContent = 'Hesaplanan vergi (' + (k.tur ? k.tur + ' %' : '%') + vo + ')';
       $('vHesap').textContent = tl(hv);
       $('vPesin').textContent = tl(pes);
@@ -170,12 +172,22 @@
   function sekmeSec(id) {
     ['sMuhasebe', 'sRaporlama'].forEach(function (s) { $(s).style.display = s === id ? 'block' : 'none'; });
     for (var i = 0; i < sekmeBtn.length; i++) sekmeBtn[i].classList.toggle('secili', sekmeBtn[i].getAttribute('data-s') === id);
+    veriTarihYaz();
   }
   for (var si = 0; si < sekmeBtn.length; si++) sekmeBtn[si].onclick = function () { sekmeSec(this.getAttribute('data-s')); window.scrollTo(0, 0); };
+  function veriTarihYaz() {
+    var p = [];
+    if (maliTarihi) p.push('mizan ' + maliTarihi);
+    if (raporVeri && raporVeri.tarih) p.push('çatı raporu ' + raporVeri.tarih);
+    var acik = $('sRaporlama').style.display === 'block' && p.length;
+    $('veriTarih').textContent = acik ? 'Veri tarihi: ' + p.join(' · ') : '';
+    $('veriTarih').style.display = acik ? 'block' : 'none';
+  }
   function sekmeDurumu() {
     var var_ = $('maliKart').style.display === 'block' || $('raporKart').style.display === 'block';
     $('sekmeler').style.display = var_ ? 'flex' : 'none';
     if (!var_) sekmeSec('sMuhasebe');
+    veriTarihYaz();
   }
   try { maliGoster(JSON.parse(depo('evrakMali_' + ANAHTAR) || 'null')); } catch (e) {}
   try { raporGoster(JSON.parse(depo('evrakRapor_' + ANAHTAR) || 'null')); } catch (e) {}
@@ -566,7 +578,9 @@
   }
 
   // Firma adını arka planda tazele (ekran beklemez)
+  $('yukCizgi').classList.add('acik');
   api({ islem: 'firma', anahtar: ANAHTAR }).then(function (c) {
+    $('yukCizgi').classList.remove('acik'); $('firmaAdi').classList.remove('iskelet');
     if (c && c.ok) {
       $('firmaAdi').textContent = c.firmaAdi; depo('evrakFirma_' + ANAHTAR, c.firmaAdi);
       if (c.turler && c.turler.length) { turler = c.turler; depo('evrakTurler_' + ANAHTAR, JSON.stringify(turler)); turleriCiz(); }
@@ -580,7 +594,7 @@
     } else if (c && c.ok === false) {
       depo('evrakAnahtar', ''); $('ana').style.display = 'none'; $('gecersiz').style.display = 'block'; $('firmaAdi').textContent = 'Evrak Gönderim';
     }
-  }).catch(function () { /* çevrimdışı: kayıtlı adla devam */ });
+  }).catch(function () { $('yukCizgi').classList.remove('acik'); $('firmaAdi').classList.remove('iskelet'); /* çevrimdışı: kayıtlı adla devam */ });
 
   /* ---------- Servis çalışanı (anında açılış + çevrimdışı) ---------- */
   if ('serviceWorker' in navigator) {
@@ -1088,10 +1102,10 @@
     if (!$('duyuruStil')) {
       var st = document.createElement('style'); st.id = 'duyuruStil';
       st.textContent = '#duyuruKatman{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}' +
-        '#duyuruKutu{background:#fff;border-radius:18px;max-width:440px;width:100%;max-height:80vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.25);position:relative}' +
+        '#duyuruKutu{background:var(--kart,#fff);border-radius:18px;max-width:440px;width:100%;max-height:80vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.25);position:relative}' +
         '#duyuruKutu .ust{background:var(--ana,#1f3a5f);color:#fff;padding:16px 52px 14px 18px;border-radius:18px 18px 0 0}' +
         '#duyuruKutu .ust small{display:block;font-size:11px;letter-spacing:.4px;opacity:.85}#duyuruKutu .ust b{display:block;font-size:18px;margin-top:4px;line-height:1.3}' +
-        '#duyuruKutu .govde{padding:16px 18px 20px;font-size:16px;line-height:1.55;color:#1c2530;white-space:pre-wrap}' +
+        '#duyuruKutu .govde{padding:16px 18px 20px;font-size:16px;line-height:1.55;color:var(--yazi,#1c2530);white-space:pre-wrap}' +
         '#duyuruKapat{position:absolute;top:10px;right:10px;width:36px;height:36px;border:none;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:20px;line-height:36px;cursor:pointer}';
       document.head.appendChild(st);
     }
