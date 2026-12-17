@@ -62,6 +62,11 @@
     } else {
       $('maliOdenecek').textContent = r.kdvOdenecek != null ? tl(Math.max(0, Number(r.kdvOdenecek) || 0)) : '–';
     }
+    /* İşletme defterli firmalarda KDV verisi yok (mizan/190 yok): yalnız MALİYE BORÇ kutusu görünür */
+    var kdvYok = r.kdvNet == null && r.kdvOdenecek == null && !m.tarih;
+    $('kdvKutu1').style.display = kdvYok ? 'none' : '';
+    $('kdvKutu2').style.display = kdvYok ? 'none' : '';
+    document.querySelector('.mali3').style.gridTemplateColumns = kdvYok ? '1fr' : '';
     document.querySelector('.mali3').classList.toggle('kdvVar', !!r.kdvPdf);
     var t = [];
     if (r.hattatTarih) t.push('Maliye borç: Hattat ' + r.hattatTarih);

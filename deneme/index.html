@@ -366,7 +366,7 @@
     crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)).then(function (b) {
       var h = Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
       if (IZINLI.indexOf(h) === -1) { kapat(); return; }
-      var s = document.createElement('script'); s.src = 'app.js?v=16'; document.body.appendChild(s);
+      var s = document.createElement('script'); s.src = 'app.js?v=17'; document.body.appendChild(s);
     }).catch(kapat);
   })();
   </script>
