@@ -81,37 +81,63 @@
   // Kârlılık: oran mükellef ekranda değiştirilebilir, yalnız deneme hesabıdır, hiçbir yere kaydedilmez.
   // Firma bazlı ayar (büro "Kâr Ayarları" sayfasından JSON'a yazar):
   //   firmaTuru 'Hizmet' → oran yok, kâr = gerçek gelir − gerçek gider; stok kontrolü yok
-  //   kalemler [{ad, satis, oran, stoklu}] → her kalemin kendi oranı (ör. işçilik %100, yedek parça %7)
+  //   firmaTuru 'İhracat' (ya da yontem 'Gerçek') → oran yok, kâr = satış − mal alışı − gider; stok tutulmaz
+  //   yontem 'Otomatik' → oranı sistem belirler: stoğu eksiye düşürmeyen en düşük oran
+  //   kalemler [{ad, satis, oran, stoklu, eldeki?, yontem?}] → her kalemin kendi oranı;
+  //     eldeki (mn) verilirse o kalemin stoğu ayrı hesaplanır (ör. kama: alış + demir çelik + 720 + 730)
   //   Stok kontrolü yalnız stoklu (mal) satışlara uygulanır: kalan stok eksiye düşerse uyarı + en düşük oran.
   var karVeri = null;
   function oranOku(inp) {
     var o = parseFloat(String(inp.value).replace(',', '.'));
     if (isNaN(o) || o < 0) o = 0; if (o > 100) o = 100; return o;
   }
-  function karHizmet(k) { return String(k.firmaTuru || '').toLowerCase() === 'hizmet'; }
+  function kucuk(x) { return String(x || '').toLocaleLowerCase('tr-TR'); }
+  function karHizmet(k) { return kucuk(k.firmaTuru) === 'hizmet'; }
+  function karGercek(k) { return karHizmet(k) || kucuk(k.firmaTuru) === 'ihracat' || kucuk(k.yontem) === 'gerçek'; }
+  function karOto(x) { return kucuk(x && x.yontem) === 'otomatik'; }
+  function enAzOran(eldeki, satis) { // stoğu tam sıfırlayan oran (satış üzerinden kâr payı)
+    if (!(satis > 0)) return 0;
+    var o = Math.ceil((1 - eldeki / satis) * 1000 - 1e-6) / 10;
+    return o < 0 ? 0 : (o > 100 ? 100 : o);
+  }
+  function yuzde(o) { return '%' + String(o).replace('.', ','); }
   function karHesapla() {
     var k = karVeri; if (!k) return;
     var st = Number(k.satis) || 0, al = Number(k.alis) || 0, gF = Number(k.giderFat) || 0, gS = Number(k.giderFatsiz) || 0;
-    var gider = gF + gS, hizmet = karHizmet(k), brut = 0, smm = 0, stokSatis = 0, stokAd = [];
+    var gider = gF + gS, hizmet = karHizmet(k), gercek = karGercek(k), brut = 0, smm = 0, stokSatis = 0, stokAd = [];
+    var bas = (k.stokBas != null && k.stokBas !== '') ? Number(k.stokBas) : null, genelEldeki = bas == null ? null : bas + (al - gF);
+    var gruplar = [], ins = document.querySelectorAll('#karOranlar input');
     if (hizmet) {
       brut = st;
+    } else if (gercek) {
+      brut = st - (al - gF);
     } else if (k.kalemler && k.kalemler.length) {
-      var ins = document.querySelectorAll('#karOranlar input');
       k.kalemler.forEach(function (x, i) {
-        var s = Number(x.satis) || 0, o = ins[i] ? oranOku(ins[i]) : (Number(x.oran) || 0), b = s * o / 100;
-        brut += b;
-        if (x.stoklu) { smm += s - b; stokSatis += s; stokAd.push(String(x.ad || '').toLocaleLowerCase('tr-TR')); }
+        var s = Number(x.satis) || 0, ayri = x.stoklu && x.eldeki != null && x.eldeki !== '', o;
+        if (karOto(x)) {
+          var el = ayri ? Number(x.eldeki) : genelEldeki;
+          o = el == null ? (Number(x.oran) || 0) : enAzOran(el, s);
+          if (ins[i]) ins[i].value = el == null ? '' : o;
+        } else o = ins[i] ? oranOku(ins[i]) : (Number(x.oran) || 0);
+        var b = s * o / 100; brut += b;
+        if (!x.stoklu) return;
+        if (ayri) gruplar.push({ ad: kucuk(x.ad), eldeki: Number(x.eldeki), smm: s - b, satis: s });
+        else { smm += s - b; stokSatis += s; stokAd.push(kucuk(x.ad)); }
       });
     } else {
-      var i0 = document.querySelector('#karOranlar input'), o0 = i0 ? oranOku(i0) : (Number(k.oran) || 0);
+      var i0 = ins[0], o0;
+      if (karOto(k)) { o0 = genelEldeki == null ? (Number(k.oran) || 0) : enAzOran(genelEldeki, st); if (i0) i0.value = genelEldeki == null ? '' : o0; }
+      else o0 = i0 ? oranOku(i0) : (Number(k.oran) || 0);
       brut = st * o0 / 100; smm = st - brut; stokSatis = st;
     }
     var kar = brut - gider;
-    $('karEt').textContent = hizmet ? 'Kâr' : 'Tahmini kâr';
+    $('karEt').textContent = gercek ? 'Kâr' : 'Tahmini kâr';
     $('karDeger').textContent = (kar >= 0 ? '+' : '−') + mn(Math.abs(kar)) + ' mn';
     $('karDeger').className = kar >= 0 ? 'art' : 'eks';
     $('karAlt').textContent = (k.tarih ? k.tarih + ' itibarıyla · ' : '') +
-      (hizmet ? 'gelir ' + mn(st) + ' − gider ' + mn(gider) : 'brüt kâr ' + mn(brut) + ' − gider ' + mn(gider));
+      (hizmet ? 'gelir ' + mn(st) + ' − gider ' + mn(gider)
+        : gercek ? 'satış ' + mn(st) + ' − mal alışı ' + mn(al - gF) + ' − gider ' + mn(gider)
+        : 'brüt kâr ' + mn(brut) + ' − gider ' + mn(gider));
     if (k.vergiOran != null && k.vergiOran !== '') {
       var vo = Number(k.vergiOran) || 0, pes = Number(k.pesinVergi) || 0;
       var kk = Number(k.kkeg) || 0, fo = k.finOran != null ? Number(k.finOran) : 10, fin = (Number(k.finGider) || 0) * fo / 100;
@@ -130,21 +156,30 @@
     } else { $('raporVergi').style.display = 'none'; }
     var uy = $('stokUyari'); uy.style.display = 'none';
     if (!$('stokDeger')) return;
-    if (!hizmet && k.stokBas != null && k.stokBas !== '') {
-      var eldeki = Number(k.stokBas) + (al - gF), stok = eldeki - smm;
-      $('stokDeger').textContent = (stok >= 0 ? '' : '−') + mn(Math.abs(stok)) + ' mn';
-      $('stokAlt').textContent = 'başı + mal alışı − satılan malın maliyeti';
-      if (stok < 0 && stokSatis > 0) {
-        var enAz = Math.ceil((1 - eldeki / stokSatis) * 1000) / 10;
-        if (enAz < 0) enAz = 0; if (enAz > 100) enAz = 100;
-        var kimin = stokAd.length === 1 ? stokAd[0] + ' kâr oranı' : (stokAd.length ? 'mal satışı kâr oranı' : 'kâr oranı');
-        uy.innerHTML = '⚠️ Stok kurtarmıyor, kârlılığı yükseltin.<small></small>';
-        uy.querySelector('small').textContent = 'Stoğun eksiye düşmemesi için ' + kimin + ' en az %' + String(enAz).replace('.', ',') + ' olmalı.';
-        uy.style.display = '';
-      }
-    } else {
+    if (gercek) {
       $('stokDeger').textContent = '—';
-      $('stokAlt').textContent = hizmet ? 'hizmet firması' : 'dönem başı stok girilince';
+      $('stokAlt').textContent = hizmet ? 'hizmet firması' : 'stok tutulmaz';
+      return;
+    }
+    // Stok grupları: ayrı hesaplanan kalemler + kalan stoklu satışlar (genel stok)
+    if (stokSatis > 0 && genelEldeki != null) gruplar.unshift({ ad: stokAd.length === 1 ? stokAd[0] : (stokAd.length ? 'mal satışı' : ''), eldeki: genelEldeki, smm: smm, satis: stokSatis });
+    if (!gruplar.length) {
+      $('stokDeger').textContent = '—';
+      $('stokAlt').textContent = 'dönem başı stok girilince';
+      return;
+    }
+    var top = 0, uyarilar = [];
+    gruplar.forEach(function (g) {
+      var kal = g.eldeki - g.smm; top += kal;
+      if (kal < -0.0005 && g.satis > 0) uyarilar.push((g.ad ? g.ad + ' kâr oranı' : 'kâr oranı') + ' en az ' + yuzde(enAzOran(g.eldeki, g.satis)));
+    });
+    $('stokDeger').textContent = (top >= 0 ? '' : '−') + mn(Math.abs(top)) + ' mn';
+    $('stokAlt').textContent = gruplar.length > 1 ? gruplar.map(function (g) { var v = g.eldeki - g.smm; return g.ad + ' ' + (v < 0 ? '−' : '') + mn(Math.abs(v)); }).join(' · ')
+      : 'başı + mal alışı − satılan malın maliyeti';
+    if (uyarilar.length) {
+      uy.innerHTML = '⚠️ Stok kurtarmıyor, kârlılığı yükseltin.<small></small>';
+      uy.querySelector('small').textContent = 'Stoğun eksiye düşmemesi için ' + uyarilar.join(', ') + ' olmalı.';
+      uy.style.display = '';
     }
   }
   function karGoster(k) {
@@ -152,15 +187,17 @@
     $('raporKar').style.display = k ? '' : 'none';
     if (!k) { $('raporVergi').style.display = 'none'; $('stokUyari').style.display = 'none'; return; }
     var kut = $('karOranlar'); kut.innerHTML = '';
-    var girdi = function (ad, oran) {
-      var l = document.createElement('label'); l.appendChild(document.createTextNode(ad + ' '));
+    var girdi = function (ad, oran, oto) {
+      var l = document.createElement('label'); l.appendChild(document.createTextNode(ad + (oto ? ' (stoğa göre)' : '') + ' '));
       var i = document.createElement('input'); i.type = 'number'; i.inputMode = 'decimal'; i.min = '0'; i.max = '100'; i.step = '0.5';
-      i.value = oran != null ? oran : ''; i.addEventListener('input', karHesapla);
+      i.value = oran != null ? oran : '';
+      if (oto) { i.disabled = true; i.title = 'Stoğu eksiye düşürmeyen en düşük oran, sistem hesaplar'; }
+      else i.addEventListener('input', karHesapla);
       l.appendChild(i); l.appendChild(document.createTextNode(' %')); kut.appendChild(l);
     };
-    if (karHizmet(k)) { /* hizmet: oran sunulmaz, gerçek veri */ }
-    else if (k.kalemler && k.kalemler.length) k.kalemler.forEach(function (x) { girdi(x.ad || 'Kalem', x.oran); });
-    else girdi('Kâr oranı', k.oran);
+    if (karGercek(k)) { /* hizmet / ihracat: oran sunulmaz, gerçek veri */ }
+    else if (k.kalemler && k.kalemler.length) k.kalemler.forEach(function (x) { girdi(x.ad || 'Kalem', x.oran, karOto(x)); });
+    else girdi('Kâr oranı', k.oran, karOto(k));
     karHesapla();
   }
   function raporGoster(r) {
@@ -179,7 +216,7 @@
       var kg = r.kar, gT = (Number(kg.giderFat) || 0) + (Number(kg.giderFatsiz) || 0);
       var gk = hucre('Giderler', mn(gT) + ' mn', 'faturalı ' + mn(kg.giderFat) + ' · faturasız ' + mn(kg.giderFatsiz) + (kg.tarih ? ' · ' + kg.tarih : ''));
       gk.className = 'gider'; kp.appendChild(gk);
-      if (!karHizmet(kg)) {
+      if (!karGercek(kg)) {
         var sk = hucre('Dönem sonu stok', '—', 'dönem başı stok girilince'); sk.className = 'stok';
         sk.querySelector('b').id = 'stokDeger'; sk.querySelector('small').id = 'stokAlt'; kp.appendChild(sk);
       }
