@@ -1,4 +1,4 @@
-/* Koçak Mali Müşavirlik - Evrak Gönder uygulaması (deneme) */
+/* Koçak Mali Müşavirlik - Evrak Gönder uygulaması */
 (function () {
   'use strict';
   var API = 'https://script.google.com/macros/s/AKfycbwVjPbDeO0KaHjhZ8lTm5enc4v2QafjuJsVRA-454AEM7JGPF8VFbmrvTI5JPgUqt-mOA/exec';

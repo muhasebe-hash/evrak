@@ -1,2 +1,2 @@
 # evrak
-Koçak Mali Müşavirlik - Evrak Gönder uygulaması (deneme)
+Koçak Mali Müşavirlik - Evrak Gönder uygulaması
