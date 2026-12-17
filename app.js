@@ -306,17 +306,18 @@
       .then(function () { btn.textContent = eski; btn.disabled = false; kdvMesgul = false; });
   }
 
-  /* ---------- Sekmeler: MUHASEBE (mevcut ekran) / RAPORLAMA ---------- */
-  /* Üç link: muhasebe (MUHASEBE + İK), İK (yalnız İK), yönetici (hepsi; RAPORLAMA ve TAHAKKUK yalnız onda) */
+  /* ---------- Sekmeler: MUHASEBE | TAHAKKUK | İK | RAPORLAMA ---------- */
+  /* Üç link: muhasebe (MUHASEBE + TAHAKKUK + İK), İK (yalnız İK), yönetici (hepsi; RAPORLAMA yalnız onda) */
   var ROL = depo('evrakRol_' + ANAHTAR) || 'muhasebe', TAH = null, aktifSekme = '';
   try { TAH = JSON.parse(depo('evrakTah_' + ANAHTAR) || 'null'); } catch (e) {}
-  var SEKMELER = ['sMuhasebe', 'sIK', 'sRaporlama', 'sTahakkuk'];
+  var SEKMELER = ['sMuhasebe', 'sTahakkuk', 'sIK', 'sRaporlama'];
   var sekmeBtn = $('sekmeler').querySelectorAll('button');
   function gorunurSekmeler() {
     if (ROL === 'ik') return ['sIK'];
-    var l = ['sMuhasebe', 'sIK'];
-    if ($('maliKart').style.display === 'block' || $('raporKart').style.display === 'block') l.push('sRaporlama');
+    var l = ['sMuhasebe'];
     if (TAH) l.push('sTahakkuk');
+    l.push('sIK');
+    if ($('maliKart').style.display === 'block' || $('raporKart').style.display === 'block') l.push('sRaporlama');
     return l;
   }
   function sekmeSec(id) {
@@ -719,12 +720,10 @@
     puSatir = (PU.liste || []).map(function (p) {
       var r = p.kayit || {};
       return { k: p.k, ad: p.ad, tc: p.tc, giris: p.giris, cikis: p.cikis, elle: !!p.elle, belgeVar: !!r.belge, belgeler: [],
-        eksik: !!(+r.eksikGun), eksikGun: puBos(r.eksikGun), neden: puBos(r.neden), eksikTarih: puBos(r.eksikTarih), fm: puBos(r.fm), bayram: puBos(r.bayram), resmi: puBos(r.resmi),
-        eksikSaat: puBos(r.eksikSaat), yillik: puBos(r.yillik), yillikTarih: puBos(r.yillikTarih), mazeret: puBos(r.mazeret), mazeretAck: puBos(r.mazeretAck),
-        dogum: puBos(r.dogum), dogumTarih: puBos(r.dogumTarih), not: puBos(r.not) };
+        kalemler: puKalemOku(r), not: puBos(r.not), dz: false, yeni: puYeniBos(), hata: '' };
     });
     $('puFormBaslik').textContent = '🗓️ ' + PU.ad + ' puantajı';
-    $('puFormAlt').textContent = (puSatir.length ? puSatir.length + ' personel. ' : '') + 'Eksik günü olanı "Eksik gün var" yapın. Fazla mesai ve izinler "Mesai ve izinler" altında. Son gün ' + PU.sonGun + '.';
+    $('puFormAlt').textContent = (puSatir.length ? puSatir.length + ' personel. ' : '') + 'Herkes tam ay sayılır. Rapor, gelmediği gün, izin veya mesai varsa o personelde "Ekle"ye basın, türü ve günleri seçip ekleyin; bitince "Bitir". Son gün ' + PU.sonGun + '.';
     $('puHata').style.display = 'none'; $('puGonder').style.display = ''; $('puGonder').disabled = false; $('puGonder').textContent = 'Puantajı Gönder';
     var mk = document.querySelector('#puForm .makbuz'); if (mk) mk.remove();
     puCiz(); $('puForm').classList.add('acik');
@@ -735,52 +734,199 @@
     if (tip === 'sayi') i.inputMode = 'decimal';
     i.oninput = function () { s[a] = this.value; }; l.appendChild(i); return l;
   }
+  /* Kayıt türleri: eksik gün sayılanlar (ücret kesilir), ücretli izinler (eksik gün sayılmaz), mesai (saat) */
+  var PU_AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  var PU_IZIN = { 'Yıllık izin': ['yillik', 'yillikTarih'], 'Mazeret izni': ['mazeret', 'mazeretAck'], 'Doğum izni': ['dogum', 'dogumTarih'] };
+  var PU_MESAI = { 'Fazla mesai': 'fm', 'Bayram mesaisi': 'bayram', 'Resmi tatil mesaisi': 'resmi', 'Eksik saat': 'eksikSaat' };
+  function puEksikTur() { return (PU && PU.nedenler) || ['Rapor', 'Ücretsiz izin', 'Devamsızlık', 'Kısmi çalışma', 'Diğer']; }
+  function puMesai(t) { return !!PU_MESAI[t]; }
+  function puAckIster(t) { return t === 'Mazeret izni' || t === 'Diğer'; }
+  function puYeniBos() { return { t: '', g: {}, s: '', a: '' }; }
+  function puAyBilgi() {
+    var m = /^(\d{4})-(\d{2})/.exec((PU && PU.donem) || ''), y, a;
+    if (m) { y = +m[1]; a = +m[2]; } else { var t = new Date(); y = t.getFullYear(); a = t.getMonth() + 1; }
+    return { y: y, a: a, son: new Date(y, a, 0).getDate() };
+  }
+  function puGunCoz(txt, son) {
+    var g = {}; if (!txt) return g;
+    String(txt).replace(/(\d{1,2})\s*[-–]\s*(\d{1,2})|(\d{1,2})/g, function (_, a, b, c) {
+      var x = +(a || c), z = +(b || c);
+      if (x >= 1 && z <= son && x <= z) for (var i = x; i <= z; i++) g[i] = 1;
+      return _;
+    });
+    return g;
+  }
+  function puGunListe(g) { return Object.keys(g).map(Number).sort(function (x, y) { return x - y; }); }
+  function puGunKisa(l) {
+    var p = [], i = 0;
+    while (i < l.length) { var j = i; while (j + 1 < l.length && l[j + 1] === l[j] + 1) j++; p.push(j > i ? l[i] + '-' + l[j] : String(l[i])); i = j + 1; }
+    return p.join(', ');
+  }
+  function puAyAd() { return PU_AY[puAyBilgi().a - 1]; }
+  /* Eski kayıtlarda (kalem listesi yoksa) sütunlardan kalem çıkar */
+  function puKalemOku(r) {
+    if (Array.isArray(r.kalemler)) return r.kalemler.map(function (k) { return { t: k.t, g: (k.g || []).slice(), s: puBos(k.s), a: puBos(k.a), n: +k.n || 0 }; });
+    var l = [], son = puAyBilgi().son;
+    function gl(t) { return puGunListe(puGunCoz(t, son)); }
+    if (+r.eksikGun) String(r.neden || 'Diğer').split(/\s*,\s*/).forEach(function (n, i, h) { l.push({ t: n, g: h.length === 1 ? gl(r.eksikTarih) : [], s: '', a: '', n: h.length === 1 ? +r.eksikGun : 0 }); });
+    Object.keys(PU_IZIN).forEach(function (t) { var f = PU_IZIN[t]; if (+r[f[0]]) l.push({ t: t, g: gl(r[f[1]]), s: '', a: t === 'Mazeret izni' ? puBos(r.mazeretAck) : '', n: +r[f[0]] }); });
+    Object.keys(PU_MESAI).forEach(function (t) { var f = PU_MESAI[t]; if (+r[f]) l.push({ t: t, g: [], s: puBos(r[f]), a: '', n: 0 }); });
+    return l;
+  }
+  function puKalemGun(k) { return k.g.length || k.n || 0; }
+  function puKalemYazi(k) {
+    var p = [k.t];
+    if (puMesai(k.t)) p.push(k.s + ' saat');
+    else p.push(puKalemGun(k) + ' gün');
+    if (k.g.length) p.push(puGunKisa(k.g) + ' ' + puAyAd());
+    if (k.a) p.push(k.a);
+    return p.join(' · ');
+  }
+  /* Kalemleri sunucunun sütunlarına topla */
+  function puTopla(s) {
+    var o = { eksikGun: '', neden: '', eksikTarih: '', fm: '', bayram: '', resmi: '', eksikSaat: '', yillik: '', yillikTarih: '', mazeret: '', mazeretAck: '', dogum: '', dogumTarih: '' };
+    var et = [], nd = [], eg = 0, ay = ' ' + puAyAd();
+    s.kalemler.forEach(function (k) {
+      if (puMesai(k.t)) { var f = PU_MESAI[k.t]; o[f] = String(Math.round(((tutarOku(o[f]) || 0) + (tutarOku(k.s) || 0)) * 100) / 100); return; }
+      var gn = puKalemGun(k), tar = k.g.length ? puGunKisa(k.g) : '';
+      if (PU_IZIN[k.t]) {
+        var z = PU_IZIN[k.t]; o[z[0]] = String((+o[z[0]] || 0) + gn);
+        var parca = [k.t === 'Mazeret izni' ? k.a : '', tar ? tar + ay : ''].filter(Boolean).join(', ');
+        if (parca) o[z[1]] = o[z[1]] ? o[z[1]] + '; ' + parca : parca;
+        return;
+      }
+      eg += gn; if (nd.indexOf(k.t) < 0) nd.push(k.t);
+      et.push({ t: k.t, z: tar, a: k.a });
+    });
+    if (eg) {
+      o.eksikGun = String(eg); o.neden = nd.join(', ');
+      var tekTur = nd.length === 1 && et.length === 1;
+      o.eksikTarih = et.map(function (e) { return (tekTur ? '' : e.t + (e.z ? ': ' : '')) + (e.z ? e.z + ay : '') + (e.a ? ' (' + e.a + ')' : ''); }).filter(Boolean).join('; ');
+    }
+    return o;
+  }
+  /* Çoklu gün seçmeli takvim */
+  function puTakvim(baslik, alt, secili, dolu, cb) {
+    var ay = puAyBilgi(), sec = {}; secili.forEach(function (g) { sec[g] = 1; });
+    var arka = document.createElement('div'); arka.className = 'puTak';
+    var kt = document.createElement('div'); kt.className = 'ic'; arka.appendChild(kt);
+    var bs = document.createElement('div'); bs.className = 'bas'; bs.textContent = baslik + ' · ' + PU_AY[ay.a - 1] + ' ' + ay.y; kt.appendChild(bs);
+    var al = document.createElement('div'); al.className = 'alt'; al.textContent = alt; kt.appendChild(al);
+    var iz = document.createElement('div'); iz.className = 'izgara';
+    ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'].forEach(function (h) { var e = document.createElement('div'); e.className = 'gb'; e.textContent = h; iz.appendChild(e); });
+    var bos = (new Date(ay.y, ay.a - 1, 1).getDay() + 6) % 7;
+    for (var b = 0; b < bos; b++) iz.appendChild(document.createElement('div'));
+    var say = document.createElement('div'); say.className = 'say';
+    function sayYaz() { var l = puGunListe(sec); say.textContent = l.length ? l.length + ' gün: ' + puGunKisa(l) + ' ' + PU_AY[ay.a - 1] : 'Henüz gün seçilmedi'; }
+    for (var gn = 1; gn <= ay.son; gn++) (function (gn) {
+      var e = document.createElement('button'); e.type = 'button'; e.textContent = gn;
+      e.className = 'g' + ((bos + gn - 1) % 7 >= 5 ? ' hs' : '') + (sec[gn] ? ' s' : '') + (dolu[gn] ? ' d' : '');
+      if (dolu[gn]) { e.disabled = true; e.title = dolu[gn]; }
+      e.onclick = function () { if (sec[gn]) delete sec[gn]; else sec[gn] = 1; e.classList.toggle('s', !!sec[gn]); sayYaz(); };
+      iz.appendChild(e);
+    })(gn);
+    kt.appendChild(iz); sayYaz(); kt.appendChild(say);
+    if (Object.keys(dolu).length) { var nt = document.createElement('div'); nt.className = 'ipucu'; nt.textContent = 'Üstü çizili günler bu personelde başka bir kayıtta var.'; kt.appendChild(nt); }
+    var dg = document.createElement('div'); dg.className = 'dug';
+    function kapat() { arka.remove(); }
+    dg.appendChild(dugme('Temizle', 'btn ikincil', function () { sec = {}; var l = iz.querySelectorAll('.g.s'); for (var i = 0; i < l.length; i++) l[i].classList.remove('s'); sayYaz(); }));
+    dg.appendChild(dugme('Tamam', 'btn ana', function () { kapat(); cb(sec); }));
+    kt.appendChild(dg);
+    arka.onclick = function (e) { if (e.target === arka) kapat(); };
+    document.body.appendChild(arka);
+  }
+  function puDolu(s) {
+    var d = {};
+    s.kalemler.forEach(function (k) { if (!puMesai(k.t)) k.g.forEach(function (g) { d[g] = k.t; }); });
+    return d;
+  }
+  function puYeniEkle(s) {
+    var y = s.yeni, gl = puGunListe(y.g);
+    if (!y.t) return 'Türü seçin.';
+    if (puMesai(y.t)) { if (!(tutarOku(y.s) > 0)) return y.t + ' için saati yazın.'; }
+    else if (!gl.length) return 'Takvimden günleri seçin.';
+    s.kalemler.push({ t: y.t, g: gl, s: puMesai(y.t) ? String(tutarOku(y.s)) : '', a: puAckIster(y.t) || y.t === 'Kısmi çalışma' ? (y.a || '').trim() : '', n: 0 });
+    s.yeni = puYeniBos(); return '';
+  }
   function puIki(a, b) { var d = document.createElement('div'); d.className = 'iki'; d.appendChild(a); d.appendChild(b); return d; }
   function puCiz() {
     var k = $('puSatirlar'); k.innerHTML = '';
     if (!puSatir.length) { var b = document.createElement('div'); b.className = 'ipucu'; b.style.marginBottom = '10px'; b.textContent = 'Personel listeniz boş görünüyor. Çalışanları "Listede olmayan personel" ile ekleyin; büro listeyi güncelleyecek.'; k.appendChild(b); }
     puSatir.forEach(function (s, ix) {
-      var d = document.createElement('div'); d.className = 'puK' + (s.eksik ? ' eksik' : '');
+      var d = document.createElement('div'); d.className = 'puK' + (s.dz ? ' eksik' : ' tamam');
       if (s.elle && !s.k) d.appendChild(puAlan('Ad soyad *', s, 'ad', '', 'Personelin adı soyadı'));
       else { var ad = document.createElement('div'); ad.className = 'ad'; ad.textContent = s.ad; var sm = document.createElement('small'); sm.textContent = [s.tc, s.giris ? 'giriş ' + s.giris : '', s.cikis ? 'çıkış ' + s.cikis : ''].filter(Boolean).join(' · '); ad.appendChild(sm); d.appendChild(ad); }
-      var sec = document.createElement('div'); sec.className = 'sec';
-      sec.appendChild(dugme('Tam ay', s.eksik ? '' : 'secili', function () { s.eksik = false; puCiz(); }));
-      sec.appendChild(dugme('Eksik gün var', s.eksik ? 'secili' : '', function () { s.eksik = true; puCiz(); }));
-      d.appendChild(sec);
-      if (s.eksik) {
-        var ek = document.createElement('div'); ek.className = 'ek';
-        var nl = document.createElement('label'); nl.textContent = 'Nedeni *';
-        var ns = document.createElement('select'); ns.innerHTML = '<option value="">Seçin</option>';
-        (PU.nedenler || []).forEach(function (n) { var o = document.createElement('option'); o.textContent = n; ns.appendChild(o); });
-        ns.value = s.neden; ns.onchange = function () { s.neden = this.value; }; nl.appendChild(ns);
-        ek.appendChild(puIki(puAlan('Eksik gün *', s, 'eksikGun', 'sayi', 'Örn: 3'), nl));
-        ek.appendChild(puAlan('Tarihleri', s, 'eksikTarih', '', 'Örn: 8-10 Aralık'));
-        var bl = document.createElement('div'); bl.className = 'bel';
-        bl.appendChild(dugme('📎 Belge ekle', '', function () { puBelgeHedef = s; $('puBelgeSec').click(); }));
-        bl.appendChild(document.createTextNode(s.belgeler.length ? s.belgeler.length + ' belge eklendi' : s.belgeVar ? 'Belge daha önce gönderildi' : 'Rapor vb. varsa (isteğe bağlı)'));
-        ek.appendChild(bl); d.appendChild(ek);
+      var eg = puTopla(s).eksikGun;
+      if (!s.dz) {
+        var du = document.createElement('div'); du.className = 'durum';
+        du.textContent = s.kalemler.length ? '✓ Tamam · ' + (eg ? eg + ' gün eksik' : 'eksik gün yok') : '✓ Tam ay';
+        d.appendChild(du);
       }
-      var det = document.createElement('details');
-      var dolu = ['fm', 'bayram', 'resmi', 'eksikSaat', 'yillik', 'mazeret', 'dogum', 'not'].some(function (a) { return s[a]; });
-      if (dolu) det.open = true;
-      var sum = document.createElement('summary'); sum.textContent = 'Mesai ve izinler' + (dolu ? ' ✓' : ''); det.appendChild(sum);
-      det.appendChild(puIki(puAlan('Fazla mesai (saat)', s, 'fm', 'sayi'), puAlan('Eksik saat', s, 'eksikSaat', 'sayi')));
-      det.appendChild(puIki(puAlan('Bayram mesaisi (saat)', s, 'bayram', 'sayi'), puAlan('Resmi tatil mesaisi (saat)', s, 'resmi', 'sayi')));
-      det.appendChild(puIki(puAlan('Yıllık izin (gün)', s, 'yillik', 'sayi'), puAlan('Yıllık izin tarihleri', s, 'yillikTarih')));
-      det.appendChild(puIki(puAlan('Mazeret izni (gün)', s, 'mazeret', 'sayi'), puAlan('Türü / tarihi', s, 'mazeretAck', '', 'Örn: evlilik, 5-7 Ara')));
-      det.appendChild(puIki(puAlan('Doğum izni (gün)', s, 'dogum', 'sayi'), puAlan('Doğum izni tarihleri', s, 'dogumTarih')));
-      det.appendChild(puAlan('Not', s, 'not'));
-      var ip = document.createElement('div'); ip.className = 'ipucu'; ip.textContent = 'Yıllık, mazeret ve doğum izni ücretlidir; eksik gün sayılmaz.'; det.appendChild(ip);
-      d.appendChild(det);
+      if (s.kalemler.length) {
+        var ls = document.createElement('div'); ls.className = 'kl';
+        s.kalemler.forEach(function (kl, ki) {
+          var r = document.createElement('div'); r.className = 'r' + (puMesai(kl.t) ? ' m' : PU_IZIN[kl.t] ? ' i' : ' e');
+          var y = document.createElement('span'); y.textContent = puKalemYazi(kl); r.appendChild(y);
+          if (s.dz) r.appendChild(dugme('✕', 'sil', function () { s.kalemler.splice(ki, 1); puCiz(); }));
+          ls.appendChild(r);
+        });
+        d.appendChild(ls);
+        if (s.dz) { var tp = document.createElement('div'); tp.className = 'ipucu'; tp.textContent = 'Eksik gün toplamı: ' + (eg || 0) + ' (izinler eksik gün sayılmaz)'; d.appendChild(tp); }
+      }
+      if (!s.dz) {
+        d.appendChild(dugme(s.kalemler.length ? '✏️ Düzenle / ekle' : '➕ Ekle (rapor, gelmediği gün, izin, mesai)', 'ac', function () { s.dz = true; s.hata = ''; puCiz(); }));
+      } else {
+        var kut = document.createElement('div'); kut.className = 'ekle';
+        var tl = document.createElement('label'); tl.textContent = 'Ne oldu?';
+        var ts = document.createElement('select'), h = '<option value="">Seçin</option>';
+        h += '<optgroup label="Eksik gün (ücret kesilir)">' + puEksikTur().map(function (t) { return '<option>' + t + '</option>'; }).join('') + '</optgroup>';
+        h += '<optgroup label="İzin (eksik gün sayılmaz)">' + Object.keys(PU_IZIN).map(function (t) { return '<option>' + t + '</option>'; }).join('') + '</optgroup>';
+        h += '<optgroup label="Mesai (saat)">' + Object.keys(PU_MESAI).map(function (t) { return '<option>' + t + '</option>'; }).join('') + '</optgroup>';
+        ts.innerHTML = h; ts.value = s.yeni.t;
+        ts.onchange = function () { var ilk = !s.yeni.t; s.yeni.t = this.value; s.hata = ''; puCiz(); if (ilk && this.value && !puMesai(this.value) && !puGunListe(s.yeni.g).length) puTakvimAc(s); };
+        tl.appendChild(ts); kut.appendChild(tl);
+        if (s.yeni.t) {
+          var gl = puGunListe(s.yeni.g);
+          var tb = document.createElement('label'); tb.textContent = puMesai(s.yeni.t) ? 'Günleri (isteğe bağlı)' : 'Günleri *';
+          var tbb = document.createElement('button'); tbb.type = 'button'; tbb.className = 'puTarih' + (gl.length ? '' : ' bos');
+          tbb.textContent = gl.length ? '📅 ' + gl.length + ' gün: ' + puGunKisa(gl) + ' ' + puAyAd() : '📅 Takvimden seçin';
+          tbb.onclick = function () { puTakvimAc(s); }; tb.appendChild(tbb); kut.appendChild(tb);
+          if (puMesai(s.yeni.t)) kut.appendChild(puAlan('Toplam saat *', s.yeni, 's', 'sayi', 'Örn: 6'));
+          if (puAckIster(s.yeni.t) || s.yeni.t === 'Kısmi çalışma') kut.appendChild(puAlan('Açıklama', s.yeni, 'a', '', s.yeni.t === 'Mazeret izni' ? 'Örn: evlilik, cenaze' : 'Kısa açıklama'));
+          if (s.yeni.t === 'Rapor') {
+            var bl = document.createElement('div'); bl.className = 'bel';
+            bl.appendChild(dugme('📎 Rapor ekle', '', function () { puBelgeHedef = s; $('puBelgeSec').click(); }));
+            bl.appendChild(document.createTextNode(s.belgeler.length ? s.belgeler.length + ' belge eklendi' : s.belgeVar ? 'Belge daha önce gönderildi' : 'İsteğe bağlı'));
+            kut.appendChild(bl);
+          }
+        }
+        if (s.hata) { var he = document.createElement('div'); he.className = 'hataK'; he.textContent = s.hata; kut.appendChild(he); }
+        var dg = document.createElement('div'); dg.className = 'dug';
+        dg.appendChild(dugme('➕ Ekle', 'btn ikincil', function () { s.hata = puYeniEkle(s); puCiz(); }));
+        dg.appendChild(dugme('✓ Bitir', 'btn ana', function () {
+          if (s.yeni.t) { var e = puYeniEkle(s); if (e) { s.hata = e; puCiz(); return; } }
+          s.dz = false; s.hata = ''; puCiz();
+        }));
+        kut.appendChild(dg);
+        kut.appendChild(puAlan('Not (isteğe bağlı)', s, 'not'));
+        d.appendChild(kut);
+      }
       if (s.elle && !s.k) d.appendChild(dugme('Bu satırı sil', 'btn ikincil', function () { puSatir.splice(ix, 1); puCiz(); }));
       k.appendChild(d);
     });
   }
+  function puTakvimAc(s) {
+    var t = s.yeni.t, dolu = puMesai(t) ? {} : puDolu(s);
+    puTakvim(t, (s.ad || 'Personel') + ' · günlere dokunarak işaretleyin', puGunListe(s.yeni.g), dolu, function (sec) { s.yeni.g = sec; s.hata = ''; puCiz(); });
+  }
   $('puAc').onclick = puFormAc;
   $('puKapat').onclick = function () { $('puForm').classList.remove('acik'); };
-  $('puTamAy').onclick = function () { puSatir.forEach(function (s) { s.eksik = false; }); puCiz(); };
+  $('puTamAy').onclick = function () {
+    if (puSatir.some(function (s) { return s.kalemler.length; }) && !confirm('Girilen rapor, izin ve mesai kayıtları silinsin, herkes tam ay olsun mu?')) return;
+    puSatir.forEach(function (s) { s.kalemler = []; s.dz = false; s.yeni = puYeniBos(); s.hata = ''; }); puCiz();
+  };
   $('puEkle').onclick = function () {
-    puSatir.push({ k: '', ad: '', tc: '', elle: true, belgeler: [], eksik: false, eksikGun: '', neden: '', eksikTarih: '', fm: '', bayram: '', resmi: '', eksikSaat: '', yillik: '', yillikTarih: '', mazeret: '', mazeretAck: '', dogum: '', dogumTarih: '', not: '' });
+    puSatir.push({ k: '', ad: '', tc: '', elle: true, belgeler: [], kalemler: [], not: '', dz: true, yeni: puYeniBos(), hata: '' });
     puCiz(); var l = $('puSatirlar').lastChild; if (l) l.scrollIntoView({ behavior: 'smooth' });
   };
   $('puBelgeSec').onchange = function (e) {
@@ -795,18 +941,19 @@
     puSatir.forEach(function (s) {
       if (hata) return;
       var ad = (s.ad || '').trim() || 'Personel';
-      if (!s.k && ad.length < 3) hata = 'Eklediğiniz personelin adını yazın.';
-      else if (s.eksik && !(tutarOku(s.eksikGun) > 0)) hata = ad + ': eksik gün sayısını yazın.';
-      else if (s.eksik && !s.neden) hata = ad + ': eksik gün nedenini seçin.';
+      if (!s.k && ad.length < 3) { hata = 'Eklediğiniz personelin adını yazın.'; return; }
+      if (s.dz && s.yeni.t) { var e = puYeniEkle(s); if (e) { s.hata = e; hata = ad + ': ' + e + ' Ya da türü "Seçin"e geri alın.'; return; } }
+      s.dz = false;
     });
     if (!puSatir.length) hata = 'Puantajda personel yok. "Listede olmayan personel" ile ekleyin.';
+    puCiz();
     if (hata) { h.textContent = hata; h.style.display = 'block'; return; }
     if (!navigator.onLine) { h.textContent = 'İnternet bağlantısı yok. Puantaj için internet gerekli.'; h.style.display = 'block'; return; }
     var b = $('puGonder'); b.disabled = true; b.textContent = 'Gönderiliyor…';
     var satirlar = puSatir.map(function (s) {
-      var o = { k: s.k, ad: s.ad, fm: s.fm, bayram: s.bayram, resmi: s.resmi, eksikSaat: s.eksikSaat, yillik: s.yillik, yillikTarih: s.yillikTarih,
-        mazeret: s.mazeret, mazeretAck: s.mazeretAck, dogum: s.dogum, dogumTarih: s.dogumTarih, not: s.not, belgeler: s.eksik ? s.belgeler : [] };
-      if (s.eksik) { o.eksikGun = s.eksikGun; o.neden = s.neden; o.eksikTarih = s.eksikTarih; }
+      var o = puTopla(s);
+      o.k = s.k; o.ad = s.ad; o.not = s.not; o.belgeler = s.belgeler;
+      o.kalemler = s.kalemler.map(function (k) { return { t: k.t, g: k.g, s: k.s, a: k.a, n: k.n || 0 }; });
       return o;
     });
     api({ islem: 'puantajKaydet', anahtar: ANAHTAR, donem: PU.donem, satirlar: satirlar }).then(function (c) {

@@ -163,6 +163,30 @@
   .puK label { display:block; font-size:13px; font-weight:600; color:#334155; margin-top:8px; }
   .puK input, .puK select { display:block; width:100%; margin-top:4px; border:1.5px solid var(--cizgi); border-radius:9px; padding:9px 8px; font-size:16px; font-family:inherit; background:#fff; box-sizing:border-box; }
   .puK .iki { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .puK.tamam { border-left:4px solid #16a34a; }
+  .puK .durum { color:#15803d; font-weight:700; font-size:14px; margin-top:6px; }
+  .puK .kl { margin-top:8px; display:flex; flex-direction:column; gap:5px; }
+  .puK .kl .r { display:flex; align-items:center; justify-content:space-between; gap:8px; border-radius:9px; padding:8px 10px; font-size:14px; background:#fef3c7; color:#78350f; }
+  .puK .kl .r.i { background:#dcfce7; color:#14532d; } .puK .kl .r.m { background:#e0e7ff; color:#1e3a8a; }
+  .puK .kl .sil { border:none; background:rgba(0,0,0,.08); color:inherit; border-radius:7px; padding:4px 9px; font-size:14px; font-family:inherit; }
+  .puK button.ac { display:block; width:100%; margin-top:8px; border:1.5px dashed var(--ana); background:#f8fafc; color:var(--ana); border-radius:9px; padding:10px; font-size:14px; font-weight:600; font-family:inherit; }
+  .puK .ekle { margin-top:8px; border-top:1px dashed var(--cizgi); padding-top:4px; }
+  .puK .ekle .dug { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .puK .ekle .dug .btn { padding:12px 8px; font-size:15px; }
+  .puK .hataK { color:#b91c1c; font-size:13px; font-weight:600; margin-top:8px; }
+  .puTarih { display:block; width:100%; text-align:left; border:1.5px solid var(--cizgi); background:#fff; border-radius:9px; padding:10px; font-size:15px; font-family:inherit; color:#0f172a; margin-top:4px; }
+  .puTarih.bos { color:#64748b; border-style:dashed; }
+  .puTak { position:fixed; inset:0; background:rgba(15,23,42,.55); z-index:13; display:flex; align-items:flex-end; justify-content:center; }
+  .puTak .ic { background:#fff; width:100%; max-width:440px; border-radius:16px 16px 0 0; padding:16px 14px calc(16px + env(safe-area-inset-bottom)); box-sizing:border-box; }
+  .puTak .bas { font-weight:700; font-size:17px; } .puTak .alt { color:#64748b; font-size:13px; margin:2px 0 10px; }
+  .puTak .izgara { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
+  .puTak .gb { text-align:center; font-size:12px; color:#64748b; font-weight:600; padding-bottom:2px; }
+  .puTak .g { border:1.5px solid var(--cizgi); background:#fff; border-radius:9px; padding:10px 0; font-size:15px; font-weight:600; font-family:inherit; color:#0f172a; }
+  .puTak .g.hs { background:#f1f5f9; }
+  .puTak .g.s { background:var(--ana); border-color:var(--ana); color:#fff; }
+  .puTak .g.d { opacity:.35; text-decoration:line-through; }
+  .puTak .say { margin:10px 0 4px; font-size:14px; font-weight:600; color:#0f172a; }
+  .puTak .dug { display:grid; grid-template-columns:1fr 2fr; gap:8px; margin-top:10px; }
   .puK details { margin-top:8px; } .puK summary { cursor:pointer; font-size:14px; font-weight:600; color:var(--ana); padding:4px 0; }
   .puK .bel { font-size:13px; color:#1b5e20; margin-top:6px; }
   .puK .bel button { border:none; background:#e8edf4; color:var(--ana); border-radius:8px; padding:8px 10px; font-size:13px; font-weight:600; font-family:inherit; margin-right:6px; }
@@ -227,9 +251,9 @@
     <div id="ozet" class="ozet"></div>
     <div class="sekmeler" id="sekmeler">
       <button type="button" class="secili" data-s="sMuhasebe">MUHASEBE</button>
+      <button type="button" data-s="sTahakkuk" style="display:none">TAHAKKUK</button>
       <button type="button" data-s="sIK">İK</button>
       <button type="button" data-s="sRaporlama" style="display:none">RAPORLAMA</button>
-      <button type="button" data-s="sTahakkuk" style="display:none">TAHAKKUK</button>
     </div>
     <div id="sTahakkuk" style="display:none">
       <div class="kart" id="tahKart">
@@ -448,6 +472,6 @@
   </div>
 
   <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla</script>
-  <script src="app.js?v=30"></script>
+  <script src="app.js?v=31"></script>
 </body>
 </html>
