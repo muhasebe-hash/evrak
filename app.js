@@ -6,6 +6,11 @@
   var MAKS = 2600;          // en uzun kenar (netlik öncelikli)
   var KALITE = 0.92;        // JPEG kalitesi
   var AYNI_ANDA = 3;        // aynı anda gönderilen evrak
+  // Hızlı gönderim (Cloudflare ara sunucu): evrakı hemen alır, arka planda Apps Script'e iletir.
+  // Şimdilik yalnız ofis linklerinde; ara sunucuya ulaşılamazsa doğrudan Apps Script'e gönderilir.
+  var HIZLI = 'https://kocak-evrak.muhasebe-790.workers.dev/?i=yukle';
+  var HIZLI_OZETLER = ['a32186f7d9fc3acc', '71baba492e4944e9', '5bf5a88b12dc2ff0'];   // ofis anahtarlarının SHA-256 özeti (anahtarın kendisi burada yazmaz)
+  var hizliAcik = false;
 
   function $(id) { return document.getElementById(id); }
   function depo(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
@@ -24,6 +29,12 @@
   };
   if (!ANAHTAR) { $('gecersiz').style.display = 'block'; $('firmaAdi').textContent = 'Evrak Gönderim'; return; }
   $('ana').style.display = 'block';
+  try {
+    crypto.subtle.digest('SHA-256', new TextEncoder().encode(ANAHTAR)).then(function (b) {
+      var h = Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('').slice(0, 16);
+      hizliAcik = HIZLI_OZETLER.indexOf(h) >= 0;
+    }).catch(function () {});
+  } catch (e) {}
 
   var turler = VARSAYILAN_TURLER;
   try { var kt = JSON.parse(depo('evrakTurler_' + ANAHTAR) || 'null'); if (kt && kt.length) turler = kt; } catch (e) {}
@@ -1173,6 +1184,13 @@
     return fetch(API, { method: 'POST', body: JSON.stringify(govde), redirect: 'follow' })
       .then(function (r) { return r.json(); });
   }
+  function yukleApi(govde) {
+    if (!hizliAcik) return api(govde);
+    return fetch(HIZLI, { method: 'POST', body: JSON.stringify(govde) })
+      .then(function (r) { if (!r.ok) throw new Error('ara sunucu ' + r.status); return r.json(); })
+      .then(function (c) { if (!c || !c.ok) throw new Error('ara sunucu'); return c; })
+      .catch(function () { return api(govde); });
+  }
 
   /* ---------- Verileri tazele ----------
      Açılışta, ↻ düğmesiyle, sayfayı en üstten aşağı çekince, uygulamaya geri dönünce (30 sn'den eskiyse)
@@ -1751,7 +1769,7 @@
     liste.forEach(function (o) {
       if (aktif >= AYNI_ANDA || o.durum !== 'bekle') return;
       o.durum = 'gidiyor'; aktif++; ciz();
-      api({ islem: 'yukle', anahtar: o.anahtar, tur: o.tur, soru: o.soru || '', talep: o.talep || '', not: o.not, dosya: { veri: o.veri, tip: o.tip, sira: o.sira } })
+      yukleApi({ islem: 'yukle', anahtar: o.anahtar, tur: o.tur, soru: o.soru || '', talep: o.talep || '', not: o.not, dosya: { veri: o.veri, tip: o.tip, sira: o.sira } })
         .then(function (c) {
           if (c && c.ok) { o.durum = 'tamam'; o.veri = null; dbSil(o.id); }
           else { o.durum = 'hata'; o.hata = (c && c.hata) || 'Gönderilemedi'; if (/geçersiz/i.test(o.hata)) { dbSil(o.id); } else { o.durum = 'bekle'; planla(); } }
