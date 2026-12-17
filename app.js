@@ -265,26 +265,29 @@
     k.style.display = 'block';
     sekmeDurumu();
   }
-  /* Ofis linkinde Raporlama'yı başka firmanın raporuyla önizleme (sunucu yalnız ofis anahtarına ornekler gönderir) */
+  /* Ofis firma seçici: yalnız AA- OFİS yönetici linkinde sunucu "ornekler" gönderir. Seçilen firma adına
+     bütün işlemler (evrak, fatura talebi, puantaj, personel, belge...) yapılır; sunucu başka hiçbir anahtara izin vermez. */
   var ORNEK = depo('evrakOrnek_' + ANAHTAR) || '';
   function ornekleriCiz(liste) {
-    var sel = $('ornekSec');
-    if (!liste || !liste.length) { sel.style.display = 'none'; return; }
+    var sel = $('ornekSec'), kart = $('ofisKart');
+    if (!liste || !liste.length) { kart.style.display = 'none'; return; }
     sel.innerHTML = '';
     liste.forEach(function (o) {
-      var op = document.createElement('option'); op.value = o.ad || ''; op.textContent = 'Örnek: ' + (o.baslik || o.ad || 'Ofis');
+      var op = document.createElement('option'); op.value = o.ad || ''; op.textContent = o.baslik || o.ad || 'AA- OFİS (kendi ofisim)';
       if ((o.ad || '') === ORNEK) op.selected = true; sel.appendChild(op);
     });
-    sel.style.display = '';
+    kart.style.display = 'block';
+    $('ofisNot').style.display = ORNEK ? 'block' : 'none';
+    kart.style.borderColor = ORNEK ? '#c0392b' : '#1f3a5f';
   }
   $('ornekSec').onchange = function () {
-    ORNEK = this.value; depo('evrakOrnek_' + ANAHTAR, ORNEK); this.disabled = true; var sel = this;
-    api({ islem: 'firma', anahtar: ANAHTAR, ornek: ORNEK }).then(function (c) {
-      sel.disabled = false;
-      if (!c || !c.ok) return;
-      maliGoster(c.mali || null); depo('evrakMali_' + ANAHTAR, JSON.stringify(c.mali || null));
-      raporGoster(c.rapor || null); depo('evrakRapor_' + ANAHTAR, JSON.stringify(c.rapor || null));
-    }).catch(function () { sel.disabled = false; });
+    ORNEK = this.value; depo('evrakOrnek_' + ANAHTAR, ORNEK);
+    $('ofisNot').style.display = ORNEK ? 'block' : 'none';
+    $('ofisKart').style.borderColor = ORNEK ? '#c0392b' : '#1f3a5f';
+    var sel = this; sel.disabled = true;
+    $('puForm').classList.remove('acik');   // açık puantaj formu eski firmanın personeliyle kalmasın
+    (tazeleniyor || Promise.resolve()).then(function () { return tazele(true); })
+      .then(function () { sel.disabled = false; }, function () { sel.disabled = false; });
   };
   $('raporPdf').onclick = function () { pdfIndir(this, '', 'Cati_Raporu.pdf'); };
   /* DEVREDEN / ÖDENECEK KDV kutusu: KDV Durum Raporu PDF'i (Rapor Özet G sütunu) */
@@ -1173,11 +1176,17 @@
   };
   $('yukleKapat').onclick = function () { depo('evrakYukleKapat', '1'); $('yukleKart').style.display = 'none'; };
 
+  function ornekEkle(govde) {
+    if (ORNEK && govde && govde.anahtar === ANAHTAR && !('ornek' in govde) && govde.islem !== 'abone' && govde.islem !== 'bildirimAl') govde.ornek = ORNEK;
+    return govde;
+  }
   function api(govde) {
+    ornekEkle(govde);
     return fetch(API, { method: 'POST', body: JSON.stringify(govde), redirect: 'follow' })
       .then(function (r) { return r.json(); });
   }
   function yukleApi(govde) {
+    ornekEkle(govde);
     if (!hizliAcik) return api(govde);
     return fetch(HIZLI, { method: 'POST', body: JSON.stringify(govde) })
       .then(function (r) { if (!r.ok) throw new Error('ara sunucu ' + r.status); return r.json(); })
@@ -1749,7 +1758,7 @@
   function evrakEkle(e) {
     var o = {
       id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-      anahtar: ANAHTAR, tur: e.tur, soru: e.soru || '', talep: e.talep || '',
+      anahtar: ANAHTAR, ornek: ORNEK, tur: e.tur, soru: e.soru || '', talep: e.talep || '',
       not: [e.talepYazi ? 'Talep: ' + e.talepYazi : '', $('not').value.trim()].filter(Boolean).join(' | '), veri: e.veri, tip: e.tip,
       onizleme: e.onizleme, sira: ++sira, durum: 'bekle'
     };
@@ -1762,7 +1771,7 @@
     liste.forEach(function (o) {
       if (aktif >= AYNI_ANDA || o.durum !== 'bekle') return;
       o.durum = 'gidiyor'; aktif++; ciz();
-      yukleApi({ islem: 'yukle', anahtar: o.anahtar, tur: o.tur, soru: o.soru || '', talep: o.talep || '', not: o.not, dosya: { veri: o.veri, tip: o.tip, sira: o.sira } })
+      yukleApi({ islem: 'yukle', anahtar: o.anahtar, ornek: o.ornek || '', tur: o.tur, soru: o.soru || '', talep: o.talep || '', not: o.not, dosya: { veri: o.veri, tip: o.tip, sira: o.sira } })
         .then(function (c) {
           if (c && c.ok) { o.durum = 'tamam'; o.veri = null; dbSil(o.id); }
           else { o.durum = 'hata'; o.hata = (c && c.hata) || 'Gönderilemedi'; if (/geçersiz/i.test(o.hata)) { dbSil(o.id); } else { o.durum = 'bekle'; planla(); } }

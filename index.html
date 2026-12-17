@@ -265,6 +265,11 @@
       <div class="ipucu" id="bildirimYazi" style="margin:-4px 0 10px">Büro sizden evrak istediğinde, belgeleriniz hazır olduğunda ve son ödeme günlerinde telefonunuza bildirim gelsin.</div>
       <button type="button" class="btn ana" id="bildirimAc">🔔 Bildirimleri Aç</button>
     </div>
+    <div class="kart" id="ofisKart" style="display:none;padding:10px 12px;border:2px solid #1f3a5f">
+      <div class="ipucu" style="margin:0 0 6px">Ofis: hangi firma adına çalışıyorsunuz?</div>
+      <select id="ornekSec" style="width:100%;padding:8px;font-size:15px;border:1px solid var(--cizgi);border-radius:8px"></select>
+      <div class="ipucu" id="ofisNot" style="margin:6px 0 0;display:none">Bu ekranda yaptığınız her işlem seçili firma adına büroya gider (kaynak: Ofis).</div>
+    </div>
     <div id="ozet" class="ozet"></div>
     <div class="sekmeler" id="sekmeler">
       <button type="button" class="secili" data-s="sMuhasebe">MUHASEBE</button>
@@ -309,7 +314,6 @@
       </div>
       <div class="kart" id="raporKart" style="display:none">
         <p class="baslik" id="raporBaslik">2026 Alış – Satış Çatı Raporu</p>
-        <select id="ornekSec" style="display:none;width:100%;margin:2px 0 6px;padding:6px 8px;font-size:14px;border:1px solid var(--cizgi);border-radius:8px"></select>
         <div class="rAlt" id="raporAlt"></div>
         <div class="rKpi" id="raporKpi"></div>
         <div class="rKarSat" id="raporKar" style="display:none">
@@ -489,6 +493,6 @@
   </div>
 
   <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla</script>
-  <script src="app.js?v=34"></script>
+  <script src="app.js?v=35"></script>
 </body>
 </html>
