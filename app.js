@@ -40,13 +40,33 @@
     var n = Number(x) || 0, s = Math.abs(n).toFixed(2).split('.');
     return (n < 0 ? '−' : '') + s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + s[1] + ' ₺';
   }
+  /* MALİYE BORÇ: en güncel Hattat borç sorgusu (Mali Özet C). DEVREDEN KDV: mizan 190.
+     ÖDENECEK KDV: mizan 391 − 191 − 190, eksiyse 0 (Rapor Özet JSON: kdvOdenecek). */
+  var maliVeri = null;
   function maliGoster(m) {
+    maliVeri = m || null;
     var k = $('maliKart');
     if (!m) { k.style.display = 'none'; sekmeDurumu(); return; }
-    $('maliMaliye').textContent = tl(m.maliye); $('maliKdv').textContent = tl(m.kdv);
-    $('maliTarih').textContent = m.tarih ? m.tarih + ' tarihli mizana göre' : '';
+    $('maliMaliye').textContent = tl(m.maliye); $('maliKdv').textContent = tl(m.kdv);   // rapor gelince maliEkGoster net KDV'ye göre düzeltir
+    maliEkGoster();
     k.style.display = 'block';
     sekmeDurumu();
+  }
+  function maliEkGoster() {
+    var r = raporVeri || {}, m = maliVeri || {};
+    /* Net KDV = 391 − 191 − 190: artıysa ödenecek (devreden 0), eksiyse devreden (ödenecek 0); ikisi aynı anda dolu olmaz */
+    if (r.kdvNet != null) {
+      var net = Number(r.kdvNet) || 0;
+      $('maliOdenecek').textContent = tl(Math.max(0, net));
+      $('maliKdv').textContent = tl(Math.max(0, -net));
+    } else {
+      $('maliOdenecek').textContent = r.kdvOdenecek != null ? tl(Math.max(0, Number(r.kdvOdenecek) || 0)) : '–';
+    }
+    document.querySelector('.mali3').classList.toggle('kdvVar', !!r.kdvPdf);
+    var t = [];
+    if (r.hattatTarih) t.push('Maliye borç: Hattat ' + r.hattatTarih);
+    if (m.tarih) t.push('KDV: ' + m.tarih + ' mizanı');
+    $('maliTarih').textContent = t.join(' · ');
   }
 
   /* ---------- Raporlama: çatı raporu (haftalık, büro günceller) ---------- */
@@ -58,50 +78,228 @@
     if (alt) { var m = document.createElement('small'); m.textContent = alt; d.appendChild(m); }
     return d;
   }
+  // Kârlılık: oran mükellef ekranda değiştirilebilir, yalnız tahmini hesaptır, hiçbir yere kaydedilmez.
+  // Firma bazlı ayar (büro "Kâr Ayarları" sayfasından JSON'a yazar):
+  //   firmaTuru 'Hizmet' → oran yok, kâr = gerçek gelir − gerçek gider; stok kontrolü yok
+  //   firmaTuru 'İhracat' (ya da yontem 'Gerçek') → oran yok, kâr = satış − mal alışı − gider; stok tutulmaz
+  //   yontem 'Otomatik' → oranı sistem belirler: stoğu eksiye düşürmeyen en düşük oran
+  //   kalemler [{ad, satis, oran, stoklu, eldeki?, yontem?}] → her kalemin kendi oranı;
+  //     eldeki (mn) verilirse o kalemin stoğu ayrı hesaplanır (ör. kama: alış + demir çelik + 720 + 730)
+  //   Stok kontrolü yalnız stoklu (mal) satışlara uygulanır: kalan stok eksiye düşerse uyarı + en düşük oran.
+  var karVeri = null;
+  function oranOku(inp) {
+    var o = parseFloat(String(inp.value).replace(',', '.'));
+    if (isNaN(o) || o < 0) o = 0; if (o > 100) o = 100; return o;
+  }
+  function kucuk(x) { return String(x || '').toLocaleLowerCase('tr-TR'); }
+  function karHizmet(k) { return kucuk(k.firmaTuru) === 'hizmet'; }
+  function karGercek(k) { return karHizmet(k) || kucuk(k.firmaTuru) === 'ihracat' || kucuk(k.yontem) === 'gerçek'; }
+  function karOto(x) { return kucuk(x && x.yontem) === 'otomatik'; }
+  function enAzOran(eldeki, satis) { // stoğu tam sıfırlayan oran (satış üzerinden kâr payı)
+    if (!(satis > 0)) return 0;
+    var o = Math.ceil((1 - eldeki / satis) * 1000 - 1e-6) / 10;
+    return o < 0 ? 0 : (o > 100 ? 100 : o);
+  }
+  function yuzde(o) { return '%' + String(o).replace('.', ','); }
+  function karHesapla() {
+    var k = karVeri; if (!k) return;
+    var st = Number(k.satis) || 0, al = Number(k.alis) || 0, gF = Number(k.giderFat) || 0, gS = Number(k.giderFatsiz) || 0;
+    var gider = gF + gS, hizmet = karHizmet(k), gercek = karGercek(k), brut = 0, smm = 0, stokSatis = 0, stokAd = [];
+    var bas = (k.stokBas != null && k.stokBas !== '') ? Number(k.stokBas) : null, genelEldeki = bas == null ? null : bas + (al - gF);
+    var gruplar = [], ins = document.querySelectorAll('#karOranlar input');
+    if (hizmet) {
+      brut = st;
+    } else if (gercek) {
+      brut = st - (al - gF);
+    } else if (k.kalemler && k.kalemler.length) {
+      k.kalemler.forEach(function (x, i) {
+        var s = Number(x.satis) || 0, ayri = x.stoklu && x.eldeki != null && x.eldeki !== '', o;
+        if (karOto(x)) {
+          var el = ayri ? Number(x.eldeki) : genelEldeki;
+          o = el == null ? (Number(x.oran) || 0) : enAzOran(el, s);
+          if (ins[i]) ins[i].value = el == null ? '' : o;
+        } else o = ins[i] ? oranOku(ins[i]) : (Number(x.oran) || 0);
+        var b = s * o / 100; brut += b;
+        if (!x.stoklu) return;
+        if (ayri) gruplar.push({ ad: kucuk(x.ad), eldeki: Number(x.eldeki), smm: s - b, satis: s });
+        else { smm += s - b; stokSatis += s; stokAd.push(kucuk(x.ad)); }
+      });
+    } else {
+      var i0 = ins[0], o0;
+      if (karOto(k)) { o0 = genelEldeki == null ? (Number(k.oran) || 0) : enAzOran(genelEldeki, st); if (i0) i0.value = genelEldeki == null ? '' : o0; }
+      else o0 = i0 ? oranOku(i0) : (Number(k.oran) || 0);
+      brut = st * o0 / 100; smm = st - brut; stokSatis = st;
+    }
+    var kar = brut - gider;
+    $('karEt').textContent = gercek ? 'Kâr' : 'Tahmini kâr';
+    $('karDeger').textContent = (kar >= 0 ? '+' : '−') + mn(Math.abs(kar)) + ' mn';
+    $('karDeger').className = kar >= 0 ? 'art' : 'eks';
+    $('karAlt').textContent = (k.tarih ? k.tarih + ' itibarıyla · ' : '') +
+      (hizmet ? 'gelir ' + mn(st) + ' − gider ' + mn(gider)
+        : gercek ? 'satış ' + mn(st) + ' − mal alışı ' + mn(al - gF) + ' − gider ' + mn(gider)
+        : 'brüt kâr ' + mn(brut) + ' − gider ' + mn(gider));
+    if (k.vergiOran != null && k.vergiOran !== '') {
+      var vo = Number(k.vergiOran) || 0, pes = Number(k.pesinVergi) || 0;
+      var kk = Number(k.kkeg) || 0, fo = k.finOran != null ? Number(k.finOran) : 10, fin = (Number(k.finGider) || 0) * fo / 100;
+      var matrah = kar * 1e6 + kk + fin;
+      var hv = matrah > 0 ? matrah * vo / 100 : 0, kalan = hv - pes;
+      var tl = function (x) { return Math.round(x).toLocaleString('tr-TR') + ' TL'; };
+      $('vHesapEt').textContent = 'Hesaplanan vergi (' + (k.tur ? k.tur + ' %' : '%') + vo + ')';
+      $('vHesap').textContent = tl(hv);
+      $('vKkegSat').style.display = kk ? '' : 'none'; $('vKkeg').textContent = tl(kk);
+      $('vFinSat').style.display = fin ? '' : 'none'; $('vFin').textContent = tl(fin); $('vFinEt').textContent = '+ Finansman gideri %' + fo + ' (780)';
+      $('vMatrah').textContent = (matrah < 0 ? '−' : '') + tl(Math.abs(matrah)) + (matrah < 0 ? ' (zarar)' : '');
+      $('vPesin').textContent = tl(pes);
+      if (kalan >= 0) { $('vSonEt').textContent = 'Ödenecek tahmini vergi'; $('vSon').textContent = tl(kalan); $('vSon').className = ''; }
+      else { $('vSonEt').textContent = 'Ödenecek tahmini vergi 0 · mahsup edilecek'; $('vSon').textContent = tl(-kalan); $('vSon').className = 'mah'; }
+      $('raporVergi').style.display = '';
+    } else { $('raporVergi').style.display = 'none'; }
+    var uy = $('stokUyari'); uy.style.display = 'none';
+    if (!$('stokDeger')) return;
+    if (gercek) {
+      $('stokDeger').textContent = '—';
+      $('stokAlt').textContent = hizmet ? 'hizmet firması' : 'stok tutulmaz';
+      return;
+    }
+    // Stok grupları: ayrı hesaplanan kalemler + kalan stoklu satışlar (genel stok)
+    if (stokSatis > 0 && genelEldeki != null) gruplar.unshift({ ad: stokAd.length === 1 ? stokAd[0] : (stokAd.length ? 'mal satışı' : ''), eldeki: genelEldeki, smm: smm, satis: stokSatis });
+    if (!gruplar.length) {
+      $('stokDeger').textContent = '—';
+      $('stokAlt').textContent = 'dönem başı stok girilince';
+      return;
+    }
+    var top = 0, uyarilar = [];
+    gruplar.forEach(function (g) {
+      var kal = g.eldeki - g.smm; top += kal;
+      if (kal < -0.0005 && g.satis > 0) uyarilar.push((g.ad ? g.ad + ' kâr oranı' : 'kâr oranı') + ' en az ' + yuzde(enAzOran(g.eldeki, g.satis)));
+    });
+    $('stokDeger').textContent = (top >= 0 ? '' : '−') + mn(Math.abs(top)) + ' mn';
+    $('stokAlt').textContent = gruplar.length > 1 ? gruplar.map(function (g) { var v = g.eldeki - g.smm; return g.ad + ' ' + (v < 0 ? '−' : '') + mn(Math.abs(v)); }).join(' · ')
+      : 'başı + mal alışı − satılan malın maliyeti';
+    if (uyarilar.length) {
+      uy.innerHTML = '⚠️ Stok kurtarmıyor, kârlılığı yükseltin.<small></small>';
+      uy.querySelector('small').textContent = 'Stoğun eksiye düşmemesi için ' + uyarilar.join(', ') + ' olmalı.';
+      uy.style.display = '';
+    }
+  }
+  function karGoster(k) {
+    karVeri = k || null;
+    $('raporKar').style.display = k ? '' : 'none';
+    if (!k) { $('raporVergi').style.display = 'none'; $('stokUyari').style.display = 'none'; return; }
+    var kut = $('karOranlar'); kut.innerHTML = '';
+    var girdi = function (ad, oran, oto) {
+      var l = document.createElement('label'); l.appendChild(document.createTextNode(ad + (oto ? ' (stoğa göre)' : '') + ' '));
+      var i = document.createElement('input'); i.type = 'number'; i.inputMode = 'decimal'; i.min = '0'; i.max = '100'; i.step = '0.5';
+      i.value = oran != null ? oran : '';
+      if (oto) { i.disabled = true; i.title = 'Stoğu eksiye düşürmeyen en düşük oran, sistem hesaplar'; }
+      else i.addEventListener('input', karHesapla);
+      l.appendChild(i); l.appendChild(document.createTextNode(' %')); kut.appendChild(l);
+    };
+    if (karGercek(k)) { /* hizmet / ihracat: oran sunulmaz, gerçek veri */ }
+    else if (k.kalemler && k.kalemler.length) k.kalemler.forEach(function (x) { girdi(x.ad || 'Kalem', x.oran, karOto(x)); });
+    else girdi('Kâr oranı', k.oran, karOto(k));
+    karHesapla();
+  }
   function raporGoster(r) {
     raporVeri = r || null;
+    if (maliVeri) maliEkGoster();
     var k = $('raporKart');
     if (!r) { k.style.display = 'none'; sekmeDurumu(); return; }
     $('raporAlt').textContent = [r.baslik, r.donem, 'KDV hariç'].filter(Boolean).join(' · ');
     var kp = $('raporKpi'); kp.innerHTML = '';
-    var f = (r.fark != null && r.fark !== '') ? Number(r.fark) : (Number(r.satis) || 0) - (Number(r.alis) || 0);
-    kp.appendChild(hucre('ALIŞ', mn(r.alis) + ' mn', r.alisFat ? r.alisFat + ' fatura' : ''));
-    kp.appendChild(hucre('SATIŞ', mn(r.satis) + ' mn', r.satisFat ? r.satisFat + ' fatura' : ''));
-    kp.appendChild(hucre('SATIŞ − ALIŞ', (f >= 0 ? '+' : '−') + mn(Math.abs(f)) + ' mn', ''));
-    kp.appendChild(hucre('SATIŞ / ALIŞ', '%' + (r.oran || (r.alis ? Math.round(r.satis / r.alis * 100) : 0)), '100 TL alışa ' + (r.oran || '') + ' TL satış'));
+    var al = Number(r.alis) || 0, st = Number(r.satis) || 0, ayS = (r.aylar || []).length || 12;
+    var f = (r.fark != null && r.fark !== '') ? Number(r.fark) : st - al;
+    var oran = r.oran || (al ? Math.round(st / al * 100) : 0);
+    kp.appendChild(hucre('Alış', mn(al) + ' mn', (r.alisFat ? r.alisFat + ' fatura · ' : '') + 'aylık ort. ' + mn(al / ayS) + ' mn'));
+    kp.appendChild(hucre('Satış', mn(st) + ' mn', (r.satisFat ? r.satisFat + ' fatura · ' : '') + 'aylık ort. ' + mn(st / ayS) + ' mn'));
+    if (r.kar) {
+      var kg = r.kar, gT = (Number(kg.giderFat) || 0) + (Number(kg.giderFatsiz) || 0);
+      var gk = hucre('Giderler', mn(gT) + ' mn', 'faturalı ' + mn(kg.giderFat) + ' · faturasız ' + mn(kg.giderFatsiz) + (kg.tarih ? ' · ' + kg.tarih : ''));
+      gk.className = 'gider'; kp.appendChild(gk);
+      if (!karGercek(kg)) {
+        var sk = hucre('Dönem sonu stok', '—', 'dönem başı stok girilince'); sk.className = 'stok';
+        sk.querySelector('b').id = 'stokDeger'; sk.querySelector('small').id = 'stokAlt'; kp.appendChild(sk);
+      }
+    } else {
+      var fk = hucre('Satış − alış', (f >= 0 ? '+' : '−') + mn(Math.abs(f)) + ' mn', f >= 0 ? 'satış alımı aştı' : 'alım satışı aştı');
+      if (f < 0) fk.className = 'neg';
+      kp.appendChild(fk);
+      kp.appendChild(hucre('Satış / alış', '%' + oran, '100 TL alışa ' + oran + ' TL satış'));
+    }
+    karGoster(r.kar);
+    var RENK = ['#c0392b', '#e67e22', '#d4a017', '#8b6914', '#8e44ad', '#7b241c', '#16a085', '#2e86c1', '#27ae60', '#cb4335'];
     var g = $('raporGrup'); g.innerHTML = '';
-    (r.gruplar || []).slice().sort(function (x, y) { return (y.a + y.s) - (x.a + x.s); }).slice(0, 3).forEach(function (x) {
-      var d = document.createElement('div'), ad = document.createElement('span'), v = document.createElement('em');
-      d.className = 'rGrup'; ad.textContent = x.ad;
-      v.textContent = 'alış ' + mn(x.a) + ' · satış ' + mn(x.s) + (x.a ? ' · %' + Math.round(x.s / x.a * 100) : '');
-      d.appendChild(ad); d.appendChild(v); g.appendChild(d);
+    var gl = r.gruplar || [], enB = 0;
+    gl.forEach(function (x) { enB = Math.max(enB, Number(x.a) || 0, Number(x.s) || 0); });
+    gl.forEach(function (x, i) {
+      var a = Number(x.a) || 0, s2 = Number(x.s) || 0, o = a ? Math.round(s2 / a * 100) : 0, fr = s2 - a, renk = RENK[i % RENK.length];
+      var dur = o >= 120 ? ['satış güçlü', 'g'] : (o < 85 ? ['alım fazla', 'f'] : ['dengeli', 'd']);
+      var d = document.createElement('div'); d.className = 'rGrup';
+      var ust = document.createElement('div'); ust.className = 'ust';
+      var n = document.createElement('span'); n.className = 'nokta'; n.style.background = renk;
+      var ad = document.createElement('span'); ad.className = 'ad'; ad.textContent = x.ad;
+      var rz = document.createElement('span'); rz.className = 'rozet ' + dur[1]; rz.textContent = dur[0];
+      ust.appendChild(n); ust.appendChild(ad); ust.appendChild(rz); d.appendChild(ust);
+      [[a, '#c5ccd6'], [s2, renk]].forEach(function (c) {
+        var cb = document.createElement('div'), ic = document.createElement('i'); cb.className = 'cubuk';
+        ic.style.width = (enB ? Math.max(c[0] / enB * 100, c[0] > 0 ? 1 : 0) : 0) + '%'; ic.style.background = c[1];
+        cb.appendChild(ic); d.appendChild(cb);
+      });
+      var rk = document.createElement('div'); rk.className = 'rakam';
+      rk.appendChild(document.createTextNode('alış ' + mn(a) + ' · satış ' + mn(s2) + ' mn · '));
+      var fb = document.createElement('b'); fb.className = fr >= 0 ? 'art' : 'eks'; fb.textContent = (fr >= 0 ? '+' : '−') + mn(Math.abs(fr));
+      rk.appendChild(fb); rk.appendChild(document.createTextNode(' · %' + o));
+      d.appendChild(rk); g.appendChild(d);
     });
-    var t = '<table><tr><th></th>', ay = r.aylar || [], aa = r.aAlis || [], as = r.aSatis || [];
-    ay.forEach(function (x) { t += '<th>' + String(x).replace(/[<&]/g, '') + '</th>'; });
-    t += '</tr><tr><td>Alış</td>' + aa.map(function (x) { return '<td>' + mn(x) + '</td>'; }).join('') + '</tr>';
-    t += '<tr><td>Satış</td>' + as.map(function (x, i) { return '<td class="' + (x >= (aa[i] || 0) ? 'art' : 'eks') + '">' + mn(x) + '</td>'; }).join('') + '</tr></table>';
-    $('raporAy').innerHTML = t;
-    var o = $('raporOne'); o.innerHTML = '';
-    (r.one || []).slice(0, 3).forEach(function (x) { var li = document.createElement('li'); li.textContent = x; o.appendChild(li); });
-    $('raporOneAlan').style.display = (r.one || []).length ? 'block' : 'none';
     $('raporNot').textContent = [r.not, r.tarih ? 'Rapor tarihi: ' + r.tarih : ''].filter(Boolean).join(' ');
     $('raporPdf').style.display = r.pdf ? 'block' : 'none';
     k.style.display = 'block';
     sekmeDurumu();
   }
-  $('raporPdf').onclick = function () {
-    var btn = this, eski = btn.textContent; btn.textContent = 'Açılıyor…'; btn.disabled = true;
-    api({ islem: 'raporPdf', anahtar: ANAHTAR }).then(function (c) {
+  /* Ofis linkinde Raporlama'yı başka firmanın raporuyla önizleme (sunucu yalnız ofis anahtarına ornekler gönderir) */
+  var ORNEK = depo('evrakOrnek_' + ANAHTAR) || '';
+  function ornekleriCiz(liste) {
+    var sel = $('ornekSec');
+    if (!liste || !liste.length) { sel.style.display = 'none'; return; }
+    sel.innerHTML = '';
+    liste.forEach(function (o) {
+      var op = document.createElement('option'); op.value = o.ad || ''; op.textContent = 'Örnek: ' + (o.baslik || o.ad || 'Ofis');
+      if ((o.ad || '') === ORNEK) op.selected = true; sel.appendChild(op);
+    });
+    sel.style.display = '';
+  }
+  $('ornekSec').onchange = function () {
+    ORNEK = this.value; depo('evrakOrnek_' + ANAHTAR, ORNEK); this.disabled = true; var sel = this;
+    api({ islem: 'firma', anahtar: ANAHTAR, ornek: ORNEK }).then(function (c) {
+      sel.disabled = false;
+      if (!c || !c.ok) return;
+      maliGoster(c.mali || null); depo('evrakMali_' + ANAHTAR, JSON.stringify(c.mali || null));
+      raporGoster(c.rapor || null); depo('evrakRapor_' + ANAHTAR, JSON.stringify(c.rapor || null));
+    }).catch(function () { sel.disabled = false; });
+  };
+  $('raporPdf').onclick = function () { pdfIndir(this, '', 'Cati_Raporu.pdf'); };
+  /* DEVREDEN / ÖDENECEK KDV kutusu: KDV Durum Raporu PDF'i (Rapor Özet G sütunu) */
+  var kdvMesgul = false;
+  [$('kdvKutu1'), $('kdvKutu2')].forEach(function (el) {
+    el.onclick = function () {
+      if (!raporVeri || !raporVeri.kdvPdf || kdvMesgul) return;
+      var lk = el.querySelector('.kdvLink');
+      pdfIndir(lk, 'kdv', 'KDV_Durum_Raporu.pdf');
+    };
+  });
+  function pdfIndir(btn, tur, varsayilan) {
+    var eski = btn.textContent; btn.textContent = 'Açılıyor…'; btn.disabled = true; kdvMesgul = true;
+    api({ islem: 'raporPdf', anahtar: ANAHTAR, tur: tur, ornek: ORNEK }).then(function (c) {
       if (!c || !c.ok) throw new Error((c && c.hata) || 'Açılamadı');
       var bin = atob(c.veri), arr = new Uint8Array(bin.length);
       for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
       var url = URL.createObjectURL(new Blob([arr], { type: c.tip || 'application/pdf' }));
-      var a = document.createElement('a'); a.href = url; a.download = c.ad || 'Cati_Raporu.pdf'; a.target = '_blank';
+      var a = document.createElement('a'); a.href = url; a.download = c.ad || varsayilan; a.target = '_blank';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
     }).catch(function (e) { alert(e.message || 'Açılamadı, internetinizi kontrol edin.'); })
-      .then(function () { btn.textContent = eski; btn.disabled = false; });
-  };
+      .then(function () { btn.textContent = eski; btn.disabled = false; kdvMesgul = false; });
+  }
 
   /* ---------- Sekmeler: MUHASEBE (mevcut ekran) / RAPORLAMA ---------- */
   var sekmeBtn = $('sekmeler').querySelectorAll('button');
@@ -483,19 +681,35 @@
   };
   bildirimKartiCiz();
 
+  /* ---------- Telefona yükle (Android / Chrome): tarayıcı izin verince düğme çıkar ---------- */
+  var yukleOlay = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); yukleOlay = e;
+    if (!anaEkranda && !depo('evrakYukleKapat')) $('yukleKart').style.display = 'block';
+  });
+  if (window.__yukleOlay) { yukleOlay = window.__yukleOlay; if (!anaEkranda && !depo('evrakYukleKapat')) $('yukleKart').style.display = 'block'; }
+  window.addEventListener('appinstalled', function () { yukleOlay = null; $('yukleKart').style.display = 'none'; });
+  $('yukleAc').onclick = function () {
+    if (!yukleOlay) { $('yukleKart').style.display = 'none'; return; }
+    yukleOlay.prompt();
+    yukleOlay.userChoice.then(function () { yukleOlay = null; $('yukleKart').style.display = 'none'; });
+  };
+  $('yukleKapat').onclick = function () { depo('evrakYukleKapat', '1'); $('yukleKart').style.display = 'none'; };
+
   function api(govde) {
     return fetch(API, { method: 'POST', body: JSON.stringify(govde), redirect: 'follow' })
       .then(function (r) { return r.json(); });
   }
 
   // Firma adını arka planda tazele (ekran beklemez)
-  api({ islem: 'firma', anahtar: ANAHTAR }).then(function (c) {
+  api({ islem: 'firma', anahtar: ANAHTAR, ornek: ORNEK }).then(function (c) {
     if (c && c.ok) {
       $('firmaAdi').textContent = c.firmaAdi; depo('evrakFirma_' + ANAHTAR, c.firmaAdi);
       if (c.turler && c.turler.length) { turler = c.turler; depo('evrakTurler_' + ANAHTAR, JSON.stringify(turler)); turleriCiz(); }
       uyarilariGoster(c.uyarilar || []); depo('evrakUyari_' + ANAHTAR, JSON.stringify(c.uyarilar || []));
       maliGoster(c.mali || null); depo('evrakMali_' + ANAHTAR, JSON.stringify(c.mali || null));
       raporGoster(c.rapor || null); depo('evrakRapor_' + ANAHTAR, JSON.stringify(c.rapor || null));
+      ornekleriCiz(c.ornekler || null);
       soruVeri = { donem: c.donem || '', sorular: c.sorular || [] }; depo('evrakSoru_' + ANAHTAR, JSON.stringify(soruVeri)); sorulariCiz();
       talepler = c.talepler || []; depo('evrakTalep_' + ANAHTAR, JSON.stringify(talepler)); talepleriCiz();
       personelListe = c.personel || []; depo('evrakPersonel_' + ANAHTAR, JSON.stringify(personelListe)); bildirimleriCiz();
