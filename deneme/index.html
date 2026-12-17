@@ -312,7 +312,7 @@
       <input type="file" id="kamera" accept="image/*" capture="environment">
       <input type="file" id="dosya" accept="image/*,application/pdf" multiple>
       <div class="onizleme" id="onizleme"></div>
-      <div class="ipucu">Her fotoğraftan sonra evrakın türünü seçin. Evrakı koyu bir zemine koyun; kamera evrakı görünce kendisi çeker. Evrak eklendiği anda gönderilir.</div>
+      <div class="ipucu">Her fotoğraftan sonra evrakın türünü seçin. Evrakı koyu bir zemine koyun; çerçeve yeşil olunca ortadaki tuşa basarak çekin. Evrak eklendiği anda gönderilir.</div>
     </div>
 
     <div class="kart" id="soruKart" style="display:none">
@@ -465,7 +465,7 @@
     crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)).then(function (b) {
       var h = Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
       if (IZINLI.indexOf(h) === -1) { kapat(); return; }
-      var s = document.createElement('script'); s.src = 'app.js?v=20'; document.body.appendChild(s);
+      var s = document.createElement('script'); s.src = 'app.js?v=21'; document.body.appendChild(s);
     }).catch(kapat);
   })();
   </script>

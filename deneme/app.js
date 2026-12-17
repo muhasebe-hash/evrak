@@ -1394,7 +1394,7 @@
   };
 
 
-  /* ---------- Canlı kamera: evrakı görünce kendisi çeker ---------- */
+  /* ---------- Canlı kamera: yeşil çerçeve kılavuz, çekimi mükellef tuşla yapar ---------- */
   var CK = { akis: null, acik: false, dongu: null, mesgul: false, son: null, sabit: 0, kilit: false, kilitKose: null, bos: 0, sayi: 0 };
   var vid = $('canliVideo'), cciz = $('canliCiz'), cctx = cciz.getContext('2d');
 
@@ -1418,7 +1418,7 @@
     if (!CK.acik) return;
     CK.son = null; CK.sabit = 0; CK.mesgul = false;
     $('canli').classList.remove('dondu');
-    canliYazi(CK.kilit ? 'Sıradaki evrakı koyun' : 'Evrakı çerçeveye alın', CK.sayi ? CK.sayi + ' evrak eklendi' : 'Görünce kendisi çeker');
+    canliYazi(CK.sayi ? 'Sıradaki evrakı koyun' : 'Evrakı çerçeveye alın', CK.sayi ? CK.sayi + ' evrak eklendi' : 'Yeşil olunca ortadaki tuşa basın');
     clearTimeout(CK.dongu); CK.dongu = setTimeout(canliBak, 150);
   }
   function canliYazi(ust, alt) { $('canliUst').textContent = ust; $('canliAlt').textContent = alt; }
@@ -1462,12 +1462,13 @@
     }
     if (q && CK.son && fark(q, CK.son) < 0.015) CK.sabit++; else CK.sabit = q ? 1 : 0;
     CK.son = q;
-    cerceveCiz(q, CK.sabit >= 2 ? '#22c55e' : '#facc15');
+    var uzak = q && alan(q) < vw * vh * 0.28;              // evrak ekranın küçük bir kısmındaysa yaklaştır
+    var hazir = q && !uzak && CK.sabit >= 2;               // kendiliğinden çekmez; yeşil = tuşa basmaya hazır
+    cerceveCiz(q, hazir ? '#22c55e' : '#facc15');
     if (!q) canliYazi('Evrakı çerçeveye alın', CK.sayi ? CK.sayi + ' evrak eklendi' : 'Koyu bir zemin üzerinde daha kolay bulur');
-    else if (CK.sabit < 4) canliYazi('Evrak bulundu, sabit tutun…', '');
-    var uzak = q && alan(q) < vw * vh * 0.28;              // evrak ekranın küçük bir kısmındaysa çekme
-    if (uzak) { CK.sabit = 0; cerceveCiz(q, '#facc15'); canliYazi('Biraz yaklaştırın', 'Evrak ekranı daha çok doldursun'); }
-    if (q && !uzak && CK.sabit >= 4) { cek(q); return; }
+    else if (uzak) canliYazi('Biraz yaklaştırın', 'Evrak ekranı daha çok doldursun');
+    else if (hazir) canliYazi('Hazır, ortadaki tuşa basın', CK.sayi ? CK.sayi + ' evrak eklendi' : '');
+    else canliYazi('Evrak bulundu, sabit tutun…', '');
     CK.dongu = setTimeout(canliBak, 200);
   }
 
@@ -1477,7 +1478,7 @@
     var c = document.createElement('canvas'); c.width = vid.videoWidth; c.height = vid.videoHeight;
     c.getContext('2d').drawImage(vid, 0, 0);
     c.naturalWidth = c.width; c.naturalHeight = c.height;   // düzenleyici resim gibi kullanır
-    CK.kilit = true; CK.kilitKose = q || CK.son; CK.bos = 0; CK.sayi++;
+    CK.kilit = false; CK.kilitKose = null; CK.bos = 0; CK.sayi++;
     $('canli').classList.add('dondu');
     try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
     tik();
