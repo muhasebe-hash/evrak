@@ -1202,7 +1202,7 @@
     if (tazeleniyor) return tazeleniyor;
     sonTazele = Date.now();
     var d = $('yenileBtn'); if (d) d.classList.add('donuyor');
-    tazeleniyor = api({ islem: 'firma', anahtar: ANAHTAR, ornek: ORNEK, fatura: true, tahakkuk: true, puantaj: true }).then(function (c) {
+    tazeleniyor = api({ islem: 'firma', anahtar: ANAHTAR, ornek: ORNEK, fatura: true, tahakkuk: true, puantaj: true, taze: !!elle }).then(function (c) {
       verileriYaz(c);
       if (elle && c && c.ok) yenileBildir('✓ Güncellendi');
     }).catch(function () { if (elle) yenileBildir('İnternet yok, güncellenemedi'); })
