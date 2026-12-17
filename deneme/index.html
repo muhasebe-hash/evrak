@@ -68,6 +68,17 @@
   #pForm label { display:block; font-weight:600; font-size:15px; margin-bottom:12px; }
   #pForm input, #pForm select, #pForm textarea { display:block; width:100%; margin-top:6px; border:1.5px solid var(--cizgi); border-radius:10px; padding:11px 10px; font-size:16px; font-family:inherit; background:#fff; box-sizing:border-box; }
   #pForm input[type=file] { display:none; }
+  #fForm { position:fixed; inset:0; background:var(--zemin); z-index:11; display:none; flex-direction:column; }
+  #fForm.acik { display:flex; }
+  #fForm .pUst { background:var(--ana); color:#fff; padding:calc(14px + env(safe-area-inset-top)) 18px 14px; display:flex; justify-content:space-between; align-items:center; font-size:18px; }
+  #fForm .pUst button { background:none; border:none; color:#fff; font-size:22px; }
+  #fForm .pIc { flex:1; overflow:auto; padding:16px; padding-bottom:calc(30px + env(safe-area-inset-bottom)); max-width:520px; width:100%; margin:0 auto; box-sizing:border-box; }
+  #fForm label { display:block; font-weight:600; font-size:15px; margin-bottom:12px; }
+  #fForm input, #fForm select, #fForm textarea { display:block; width:100%; margin-top:6px; border:1.5px solid var(--cizgi); border-radius:10px; padding:11px 10px; font-size:16px; font-family:inherit; background:#fff; box-sizing:border-box; }
+  #fForm input[type=file] { display:none; }
+  #fForm .tik { display:flex; align-items:center; gap:12px; background:#fff; border:1.5px solid var(--cizgi); border-radius:10px; padding:14px 12px; font-size:16px; margin-bottom:6px; cursor:pointer; }
+  #fForm .tik input { display:inline-block; width:24px; height:24px; margin:0; padding:0; flex:none; accent-color:var(--ana); }
+  #fAlici { font-size:14px; color:#2e7d32; font-weight:600; margin:-6px 0 10px; min-height:0; }
   .pEkBaslik { font-weight:600; font-size:15px; margin:6px 0 8px; }
   .bld { border-top:1px solid var(--cizgi); padding:10px 0; font-size:14px; }
   .bld:first-child { margin-top:12px; }
@@ -263,6 +274,13 @@
       <div id="bildirimler"></div>
     </div>
 
+    <div class="kart" id="faturaKart">
+      <p class="baslik">🧾 Fatura talebi</p>
+      <button type="button" class="btn ikincil" id="faturaBtn" style="width:100%">➕ Fatura kesilsin</button>
+      <div class="ipucu">Kesilmesini istediğiniz faturayı büroya bildirin. Fatura kesilince PDF'ini buradan indirirsiniz.</div>
+      <div id="faturalar"></div>
+    </div>
+
     <div class="kart">
       <button type="button" class="btn ikincil" id="dolapBtn" style="width:100%">🗄️ Belgelerim</button>
       <div class="ipucu">Vergi levhası, beyannameler ve banka için gereken belgeleriniz.</div>
@@ -299,6 +317,28 @@
       <div class="onizleme" id="pEkler"></div>
       <div id="pHata" class="ozet hata" style="display:none"></div>
       <button type="button" class="btn ana" id="pGonder" style="margin-top:14px">Bildirimi Gönder</button>
+    </div>
+  </div>
+
+  <div id="fForm">
+    <div class="pUst"><b>🧾 Fatura talebi</b><button type="button" id="fKapat" aria-label="Kapat">✕</button></div>
+    <div class="pIc">
+      <label>Alıcının vergi no / TC kimlik no *<input id="fVkn" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="10 haneli vergi no veya 11 haneli TC"></label>
+      <div id="fAlici"></div>
+      <label>Alıcının adı / unvanı<input id="fAd" autocomplete="off" placeholder="Biliyorsanız yazın"></label>
+      <label>Fatura tutarı (TL) *<input id="fTutar" inputmode="decimal" autocomplete="off" placeholder="Örn: 12.500,00"></label>
+      <label class="tik"><input type="checkbox" id="fDahil"> KDV dahil</label>
+      <div class="ipucu" style="margin:0 0 14px">İşaretliyse yazdığınız tutar KDV dahildir. İşaretli değilse tutara KDV eklenir.</div>
+      <div class="pEkBaslik">Fatura kartı ekle <span style="font-weight:400;color:#64748b">(isteğe bağlı)</span></div>
+      <div class="btnler">
+        <button type="button" class="btn ikincil" id="fEkKamera">📷 Fotoğraf Çek</button>
+        <button type="button" class="btn ikincil" id="fEkGaleri">🖼️ Galeriden</button>
+      </div>
+      <input type="file" id="fEkK" accept="image/*" capture="environment">
+      <input type="file" id="fEkG" accept="image/*,application/pdf" multiple>
+      <div class="onizleme" id="fEkler"></div>
+      <div id="fHata" class="ozet hata" style="display:none"></div>
+      <button type="button" class="btn ana" id="fGonder" style="margin-top:14px">Talebi Gönder</button>
     </div>
   </div>
 
@@ -366,7 +406,7 @@
     crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)).then(function (b) {
       var h = Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
       if (IZINLI.indexOf(h) === -1) { kapat(); return; }
-      var s = document.createElement('script'); s.src = 'app.js?v=18'; document.body.appendChild(s);
+      var s = document.createElement('script'); s.src = 'app.js?v=19'; document.body.appendChild(s);
     }).catch(kapat);
   })();
   </script>
