@@ -286,8 +286,19 @@
     $('ofisKart').style.borderColor = ORNEK ? '#c0392b' : '#1f3a5f';
     var sel = this; sel.disabled = true;
     $('puForm').classList.remove('acik');   // açık puantaj formu eski firmanın personeliyle kalmasın
+    // Yeni firmanın verisi gelene kadar eski firmanın bilgileri (belgeler, mali, talepler...) ekranda kalmasın
+    $('firmaAdi').textContent = (ORNEK || 'AA- OFİS') + ' · yükleniyor…';
+    try {
+      belgeVeri = { liste: [], istekler: [] }; belgeOnbellek = {}; $('dolap').classList.remove('acik'); dolapDugmesi();
+      maliGoster(null); raporGoster(null);
+      talepler = []; talepleriCiz(); soruVeri = { donem: '', sorular: [] }; sorulariCiz();
+      personelListe = []; bildirimleriCiz(); faturaVeri = { liste: [], alicilar: [] }; faturalariCiz();
+    } catch (e) {}
     (tazeleniyor || Promise.resolve()).then(function () { return tazele(true); })
-      .then(function () { sel.disabled = false; }, function () { sel.disabled = false; });
+      .then(function () {
+        sel.disabled = false;
+        if (/yükleniyor/.test($('firmaAdi').textContent)) $('firmaAdi').textContent = (ORNEK || 'AA- OFİS') + ' · bağlantı yok, ↻ ile tekrar deneyin';
+      }, function () { sel.disabled = false; });
   };
   $('raporPdf').onclick = function () { pdfIndir(this, '', 'Cati_Raporu.pdf'); };
   /* DEVREDEN / ÖDENECEK KDV kutusu: KDV Durum Raporu PDF'i (Rapor Özet G sütunu) */
