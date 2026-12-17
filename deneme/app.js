@@ -723,8 +723,44 @@
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (r) { r.update(); }).catch(function () {});
     var yenilendi = false;   // yeni sürüm gelince sayfayı bir kez kendiliğinden yenile
-    navigator.serviceWorker.addEventListener('controllerchange', function () { if (yenilendi || document.getElementById('duzen').classList.contains('acik') || liste.some(function (o) { return o.durum === 'gidiyor'; })) return; yenilendi = true; location.reload(); });
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (yenilendi) return; if (mesgulMu()) { yeniSurumBekliyor = true; return; } yenilendi = true; location.reload(); });
   }
+
+  /* ---------- Kendiliğinden güncelleme ----------
+     Yeni sürüm yayınlanınca mükellef hiçbir şey yapmadan yeni sürüme geçer:
+     açılışta, uygulamaya her geri dönüşte ve açık kaldıkça 15 dakikada bir surum.txt'ye bakılır;
+     yazan sürüm bu sayfanınkinden farklıysa (gönderim ya da düzenleme sürmüyorsa) sayfa bir kez yenilenir. */
+  var BU_SURUM = (function () { var c = document.currentScript, m = c && /[?&]v=([^&]+)/.exec(c.src); return m ? m[1] : ''; })();
+  var yeniSurumBekliyor = false;
+  function mesgulMu() {
+    var a = document.activeElement;
+    return document.getElementById('duzen').classList.contains('acik')
+      || (liste || []).some(function (o) { return o.durum === 'gidiyor'; })
+      || (typeof CK !== 'undefined' && CK && CK.acik)
+      || !!(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && a.type !== 'file' && a.value);
+  }
+  function surumYenile(s) {
+    var son = (depo('surumDenendi') || '').split('|');            // aynı sürüm için 5 dakikada bir kereden fazla yenileme (döngü koruması)
+    if (son[0] === s && Date.now() - (+son[1] || 0) < 300000) return;
+    depo('surumDenendi', s + '|' + Date.now());
+    location.reload();
+  }
+  function guncellemeKontrol() {
+    if (document.hidden || !navigator.onLine) return;
+    if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update(); }).catch(function () {});
+    if (mesgulMu()) return;
+    if (yeniSurumBekliyor) { yeniSurumBekliyor = false; yenilendi = true; location.reload(); return; }
+    if (!BU_SURUM) return;
+    fetch('surum.txt', { cache: 'no-store' }).then(function (y) { return y.ok ? y.text() : ''; }).then(function (t) {
+      t = (t || '').trim();
+      if (t && /^[\w.-]{1,20}$/.test(t) && t !== BU_SURUM && !mesgulMu()) surumYenile(t);
+    }).catch(function () {});
+  }
+  setTimeout(guncellemeKontrol, 4000);
+  setInterval(guncellemeKontrol, 15 * 60 * 1000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) guncellemeKontrol(); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) guncellemeKontrol(); });
+  window.addEventListener('online', guncellemeKontrol);
 
   /* ---------- OpenCV (köşe bulma) arka planda yüklenir ---------- */
   var cvHazir = false;
