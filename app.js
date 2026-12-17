@@ -1174,12 +1174,31 @@
       .then(function (r) { return r.json(); });
   }
 
-  // Firma adını arka planda tazele (ekran beklemez)
-  api({ islem: 'firma', anahtar: ANAHTAR, ornek: ORNEK, fatura: true, tahakkuk: true, puantaj: true }).then(function (c) {
+  /* ---------- Verileri tazele ----------
+     Açılışta, ↻ düğmesiyle, sayfayı en üstten aşağı çekince, uygulamaya geri dönünce (30 sn'den eskiyse)
+     ve bildirim gelince sunucudan güncel veriler alınır; kapatıp açmaya gerek kalmaz. */
+  var tazeleniyor = null, sonTazele = 0;
+  function tazele(elle) {
+    if (tazeleniyor) return tazeleniyor;
+    sonTazele = Date.now();
+    var d = $('yenileBtn'); if (d) d.classList.add('donuyor');
+    tazeleniyor = api({ islem: 'firma', anahtar: ANAHTAR, ornek: ORNEK, fatura: true, tahakkuk: true, puantaj: true }).then(function (c) {
+      verileriYaz(c);
+      if (elle && c && c.ok) yenileBildir('✓ Güncellendi');
+    }).catch(function () { if (elle) yenileBildir('İnternet yok, güncellenemedi'); })
+      .then(function () { tazeleniyor = null; if (d) d.classList.remove('donuyor'); });
+    return tazeleniyor;
+  }
+  function yenileBildir(m) {
+    var y = $('yenileYazi'); if (!y) return;
+    y.textContent = m; y.classList.add('acik');
+    clearTimeout(yenileBildir.t); yenileBildir.t = setTimeout(function () { y.classList.remove('acik'); }, 1800);
+  }
+  function verileriYaz(c) {
     if (c && c.ok) {
       ROL = c.rol || 'muhasebe'; depo('evrakRol_' + ANAHTAR, ROL);
       TAH = c.tahakkuk || null; depo('evrakTah_' + ANAHTAR, JSON.stringify(TAH)); tahakkukCiz();
-      PU = c.puantaj || null; depo('evrakPu_' + ANAHTAR, JSON.stringify(PU)); puKartCiz();
+      if (!$('puForm').classList.contains('acik')) { PU = c.puantaj || null; depo('evrakPu_' + ANAHTAR, JSON.stringify(PU)); puKartCiz(); }
       $('firmaAdi').textContent = c.firmaAdi; depo('evrakFirma_' + ANAHTAR, c.firmaAdi);
       if (c.turler && c.turler.length) { turler = c.turler; depo('evrakTurler_' + ANAHTAR, JSON.stringify(turler)); turleriCiz(); }
       uyarilariGoster(c.uyarilar || []); depo('evrakUyari_' + ANAHTAR, JSON.stringify(c.uyarilar || []));
@@ -1195,7 +1214,46 @@
     } else if (c && c.ok === false) {
       depo('evrakAnahtar', ''); $('ana').style.display = 'none'; $('gecersiz').style.display = 'block'; $('firmaAdi').textContent = 'Evrak Gönderim';
     }
-  }).catch(function () { /* çevrimdışı: kayıtlı adla devam */ });
+  }
+  tazele(false);   // açılışta arka planda (ekran beklemez; çevrimdışıysa kayıtlı verilerle devam)
+  if ($('yenileBtn')) $('yenileBtn').onclick = function () { tazele(true); };
+  function kendiliginden() { if (!document.hidden && navigator.onLine && Date.now() - sonTazele > 30000 && !mesgulMu()) tazele(false); }
+  document.addEventListener('visibilitychange', kendiliginden);
+  window.addEventListener('focus', kendiliginden);
+  window.addEventListener('online', kendiliginden);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) {
+    if (ev.data && ev.data.tip === 'tazele' && !mesgulMu()) tazele(false);
+  });
+  /* Sayfa en üstteyken aşağı çekince yenile */
+  (function () {
+    var bas = null, fark = 0, g = $('cekYenile');
+    function ustte() { return (window.scrollY || document.documentElement.scrollTop || 0) <= 0; }
+    function engel() { return $('duzen').classList.contains('acik') || (typeof CK !== 'undefined' && CK && CK.acik) || !!$('duyuruKatman'); }
+    function goster(y) {
+      if (!g) return;
+      var h = Math.min(y, 110);
+      g.style.transform = 'translate(-50%,' + (h - 50) + 'px) rotate(' + (h * 3) + 'deg)';
+      g.style.opacity = Math.min(1, h / 70);
+      g.classList.toggle('hazir', y > 75);
+    }
+    function sifirla() { if (g) { g.style.transition = 'transform .2s, opacity .2s'; goster(0); g.style.opacity = 0; setTimeout(function () { g.style.transition = ''; }, 220); } }
+    document.addEventListener('touchstart', function (e) {
+      bas = (e.touches.length === 1 && ustte() && !engel()) ? e.touches[0].clientY : null; fark = 0;
+    }, { passive: true });
+    document.addEventListener('touchmove', function (e) {
+      if (bas === null) return;
+      fark = (e.touches[0].clientY - bas) * 0.55;
+      if (fark <= 0 || !ustte()) { if (fark < 0) bas = null; goster(0); return; }
+      goster(fark);
+    }, { passive: true });
+    document.addEventListener('touchend', function () {
+      if (bas === null) return;
+      bas = null;
+      if (fark > 75) { tazele(true).then(sifirla); if (g) g.classList.add('donuyor'); setTimeout(function () { if (g) g.classList.remove('donuyor'); }, 600); }
+      else sifirla();
+      fark = 0;
+    }, { passive: true });
+  })();
 
   /* ---------- Servis çalışanı (anında açılış + çevrimdışı) ---------- */
   if ('serviceWorker' in navigator) {

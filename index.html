@@ -20,6 +20,18 @@
   header { background:var(--ana); color:#fff; padding:calc(16px + env(safe-area-inset-top)) 18px 16px; }
   header .buro { font-size:13px; opacity:.8; letter-spacing:.3px; }
   header .firma { font-size:20px; font-weight:600; margin-top:4px; line-height:1.25; min-height:25px; }
+  html, body { overscroll-behavior-y:contain; }
+  header { display:flex; align-items:center; gap:12px; }
+  header .yazilar { flex:1; min-width:0; }
+  #yenileBtn { flex:none; width:42px; height:42px; border:none; border-radius:50%; background:rgba(255,255,255,.16); color:#fff; font-size:22px; line-height:42px; padding:0; cursor:pointer; font-family:inherit; }
+  #yenileBtn:active { background:rgba(255,255,255,.3); }
+  .donuyor { animation:donus .8s linear infinite; }
+  @keyframes donus { to { transform:rotate(360deg); } }
+  #cekYenile { position:fixed; top:calc(env(safe-area-inset-top) + 6px); left:50%; width:40px; height:40px; margin-left:0; border-radius:50%; background:#fff; color:var(--ana); box-shadow:0 2px 10px rgba(0,0,0,.25); font-size:22px; line-height:40px; text-align:center; z-index:50; opacity:0; transform:translate(-50%,-50px); pointer-events:none; }
+  #cekYenile.hazir { background:var(--ana); color:#fff; }
+  #cekYenile.donuyor { animation:none; }
+  #yenileYazi { position:fixed; left:50%; top:calc(env(safe-area-inset-top) + 12px); transform:translate(-50%,-80px); background:#1c2530; color:#fff; font-size:14px; padding:8px 14px; border-radius:20px; z-index:60; transition:transform .25s; pointer-events:none; white-space:nowrap; }
+  #yenileYazi.acik { transform:translate(-50%,0); }
   main { padding:16px; max-width:520px; margin:0 auto; padding-bottom:calc(30px + env(safe-area-inset-bottom)); }
   .kart { background:#fff; border:1px solid var(--cizgi); border-radius:14px; padding:16px; margin-bottom:14px; }
   .baslik { font-weight:600; margin:0 0 10px; font-size:16px; }
@@ -222,9 +234,14 @@
 </head>
 <body>
   <header>
-    <div class="buro">KOÇAK MALİ MÜŞAVİRLİK · EVRAK GÖNDER</div>
-    <div class="firma" id="firmaAdi"></div>
+    <button type="button" id="yenileBtn" aria-label="Yenile" title="Yenile">↻</button>
+    <div class="yazilar">
+      <div class="buro">KOÇAK MALİ MÜŞAVİRLİK · EVRAK GÖNDER</div>
+      <div class="firma" id="firmaAdi"></div>
+    </div>
   </header>
+  <div id="cekYenile" aria-hidden="true">↻</div>
+  <div id="yenileYazi" role="status"></div>
 
   <main id="gecersiz" style="display:none">
     <div class="kart">
@@ -472,6 +489,6 @@
   </div>
 
   <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla</script>
-  <script src="app.js?v=31"></script>
+  <script src="app.js?v=32"></script>
 </body>
 </html>
