@@ -99,7 +99,7 @@
   .mali3 b { display:block; font-size:15px; margin-top:4px; color:#1c2530; white-space:nowrap; }
   .maliAlt { font-size:12px; color:#64748b; margin-top:8px; text-align:right; }
   .sekmeler { display:none; gap:6px; background:#e8edf4; border-radius:12px; padding:4px; margin-bottom:14px; }
-  .sekmeler button { flex:1; border:none; background:none; border-radius:9px; padding:11px 6px; font-size:14px; font-weight:700; letter-spacing:.5px; color:#64748b; font-family:inherit; }
+  .sekmeler button { flex:1; border:none; background:none; border-radius:9px; padding:11px 2px; font-size:12.5px; font-weight:700; letter-spacing:.2px; color:#64748b; font-family:inherit; }
   .sekmeler button.secili { background:#fff; color:var(--ana); box-shadow:0 1px 3px rgba(0,0,0,.08); }
   .rAlt { font-size:12px; color:#64748b; margin:-6px 0 10px; }
   .rKpi { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
@@ -138,6 +138,35 @@
   .rGrup .cubuk i { display:block; height:100%; border-radius:3px; }
   .rGrup .rakam { font-size:11.5px; color:#64748b; margin-top:3px; }
   .rGrup .rakam b.art { color:#2e7d32; } .rGrup .rakam b.eks { color:#c62828; }
+  .th { border-top:1px solid var(--cizgi); padding:11px 0; }
+  .th:first-of-type { border-top:none; }
+  .th .ust { display:flex; justify-content:space-between; gap:10px; font-size:15px; }
+  .th .ust b { font-weight:700; white-space:nowrap; }
+  .th .alt { font-size:13px; color:#64748b; margin-top:3px; }
+  .th .alt.yakin { color:#b45309; font-weight:600; } .th .alt.gecti { color:var(--hata); font-weight:600; } .th .alt.odendi { color:#1b5e20; font-weight:600; }
+  .th .dg { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+  .th .dg .btn { padding:10px 6px; font-size:14px; }
+  .thAy { font-size:13px; font-weight:700; color:var(--ana); margin:14px 0 2px; padding-bottom:4px; border-bottom:2px solid var(--ana); }
+  .thAy:first-child { margin-top:0; }
+  #puForm { position:fixed; inset:0; background:var(--zemin); z-index:11; display:none; flex-direction:column; }
+  #puForm.acik { display:flex; }
+  #puForm .pUst { background:var(--ana); color:#fff; padding:calc(14px + env(safe-area-inset-top)) 18px 14px; display:flex; justify-content:space-between; align-items:center; font-size:18px; }
+  #puForm .pUst button { background:none; border:none; color:#fff; font-size:22px; }
+  #puForm .pIc { flex:1; overflow:auto; padding:16px; padding-bottom:calc(30px + env(safe-area-inset-bottom)); max-width:520px; width:100%; margin:0 auto; box-sizing:border-box; }
+  .puK { background:#fff; border:1px solid var(--cizgi); border-radius:12px; padding:12px; margin-bottom:10px; }
+  .puK.eksik { border:2px solid #b45309; }
+  .puK .ad { font-weight:700; font-size:15px; } .puK .ad small { font-weight:400; color:#64748b; font-size:12px; margin-left:6px; }
+  .puK .sec { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }
+  .puK .sec button { border:1.5px solid var(--cizgi); background:#fff; border-radius:9px; padding:9px 4px; font-size:14px; font-weight:600; font-family:inherit; color:#475569; }
+  .puK .sec button.secili { background:var(--ana); border-color:var(--ana); color:#fff; }
+  .puK .ek { margin-top:8px; }
+  .puK label { display:block; font-size:13px; font-weight:600; color:#334155; margin-top:8px; }
+  .puK input, .puK select { display:block; width:100%; margin-top:4px; border:1.5px solid var(--cizgi); border-radius:9px; padding:9px 8px; font-size:16px; font-family:inherit; background:#fff; box-sizing:border-box; }
+  .puK .iki { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .puK details { margin-top:8px; } .puK summary { cursor:pointer; font-size:14px; font-weight:600; color:var(--ana); padding:4px 0; }
+  .puK .bel { font-size:13px; color:#1b5e20; margin-top:6px; }
+  .puK .bel button { border:none; background:#e8edf4; color:var(--ana); border-radius:8px; padding:8px 10px; font-size:13px; font-weight:600; font-family:inherit; margin-right:6px; }
+  .puDurum { font-size:14px; margin:-4px 0 10px; } .puDurum.ok { color:#1b5e20; font-weight:600; } .puDurum.bekle { color:#9a6700; font-weight:600; }
   .uyari { background:#fff8e1; color:#7a5200; border:1px solid #f3d98b; border-radius:12px; padding:12px 14px; margin-bottom:12px; font-size:15px; font-weight:600; }
   #kaliteUyari { display:none; background:#f59e0b; color:#1c1917; font-weight:700; font-size:14px; text-align:center; padding:9px 12px; }
 
@@ -184,9 +213,48 @@
   </main>
 
   <main id="ana" style="display:none">
+    <div class="kart" id="yukleKart" style="display:none;border:2px solid #1f3a5f">
+      <p class="baslik">📲 Uygulamayı telefona yükleyin</p>
+      <div class="ipucu" style="margin:-4px 0 10px">Ana ekranınıza Koçak Evrak simgesi eklenir; tek dokunuşla açılır, linki aramanız gerekmez.</div>
+      <button type="button" class="btn ana" id="yukleAc">📲 Telefona Yükle</button>
+      <button type="button" class="btn ikincil" id="yukleKapat" style="margin-top:8px">Şimdi değil</button>
+    </div>
+    <div class="kart" id="bildirimKart" style="display:none;border:2px solid #1f3a5f">
+      <p class="baslik">🔔 Bildirimleri açın</p>
+      <div class="ipucu" id="bildirimYazi" style="margin:-4px 0 10px">Büro sizden evrak istediğinde, belgeleriniz hazır olduğunda ve son ödeme günlerinde telefonunuza bildirim gelsin.</div>
+      <button type="button" class="btn ana" id="bildirimAc">🔔 Bildirimleri Aç</button>
+    </div>
+    <div id="ozet" class="ozet"></div>
     <div class="sekmeler" id="sekmeler">
       <button type="button" class="secili" data-s="sMuhasebe">MUHASEBE</button>
-      <button type="button" data-s="sRaporlama">RAPORLAMA</button>
+      <button type="button" data-s="sIK">İK</button>
+      <button type="button" data-s="sRaporlama" style="display:none">RAPORLAMA</button>
+      <button type="button" data-s="sTahakkuk" style="display:none">TAHAKKUK</button>
+    </div>
+    <div id="sTahakkuk" style="display:none">
+      <div class="kart" id="tahKart">
+        <p class="baslik" id="tahBaslik">Ödemeleriniz</p>
+        <div class="ipucu" style="margin:-6px 0 8px">Ödemeyi yapınca dekontu buradan yükleyin. Son günden 2 gün önce hatırlatma gelir.</div>
+        <div id="tahListe"></div>
+        <input type="file" id="dekontSec" accept="image/*,application/pdf">
+      </div>
+    </div>
+    <div id="sIK" style="display:none">
+      <div class="kart" id="puKart">
+        <p class="baslik" id="puBaslik">🗓️ Puantaj</p>
+        <div class="puDurum" id="puDurum"></div>
+        <button type="button" class="btn ana" id="puAc">Puantajı doldur</button>
+        <div class="ipucu">Eksik gün, fazla mesai ve izinleri her ay 26'sına kadar gönderin. Eksik gün yoksa "Herkes tam ay" demeniz yeterli.</div>
+      </div>
+      <div class="kart" id="personelKart">
+        <p class="baslik">👤 Personel bildirimi</p>
+        <div class="btnler">
+          <button type="button" class="btn ikincil" id="girisBtn">➕ İşe giriş</button>
+          <button type="button" class="btn ikincil" id="cikisBtn">➖ İşten çıkış</button>
+        </div>
+        <div class="ipucu">İşe giriş bildirimini personel başlamadan önce yapın. Her bildirimin gönderilme saati kayıt altına alınır.</div>
+        <div id="bildirimler"></div>
+      </div>
     </div>
     <div id="sRaporlama" style="display:none">
       <div class="kart" id="maliKart" style="display:none">
@@ -223,23 +291,11 @@
       </div>
     </div>
     <div id="sMuhasebe">
-    <div class="kart" id="yukleKart" style="display:none;border:2px solid #1f3a5f">
-      <p class="baslik">📲 Uygulamayı telefona yükleyin</p>
-      <div class="ipucu" style="margin:-4px 0 10px">Ana ekranınıza Koçak Evrak simgesi eklenir; tek dokunuşla açılır, linki aramanız gerekmez.</div>
-      <button type="button" class="btn ana" id="yukleAc">📲 Telefona Yükle</button>
-      <button type="button" class="btn ikincil" id="yukleKapat" style="margin-top:8px">Şimdi değil</button>
-    </div>
-    <div class="kart" id="bildirimKart" style="display:none;border:2px solid #1f3a5f">
-      <p class="baslik">🔔 Bildirimleri açın</p>
-      <div class="ipucu" id="bildirimYazi" style="margin:-4px 0 10px">Büro sizden evrak istediğinde, belgeleriniz hazır olduğunda ve son ödeme günlerinde telefonunuza bildirim gelsin.</div>
-      <button type="button" class="btn ana" id="bildirimAc">🔔 Bildirimleri Aç</button>
-    </div>
     <div class="kart talep" id="talepKart" style="display:none">
       <p class="baslik">📌 Büro sizden istiyor</p>
       <div id="talepler"></div>
     </div>
     <div id="uyarilar"></div>
-    <div id="ozet" class="ozet"></div>
 
     <div class="kart">
       <p class="baslik">1. Not <span style="font-weight:400;color:#64748b">(isteğe bağlı)</span></p>
@@ -262,16 +318,6 @@
     <div class="kart" id="soruKart" style="display:none">
       <p class="baslik" id="soruBaslik">3. Önceki ay</p>
       <div id="sorular"></div>
-    </div>
-
-    <div class="kart">
-      <p class="baslik">👤 Personel bildirimi</p>
-      <div class="btnler">
-        <button type="button" class="btn ikincil" id="girisBtn">➕ İşe giriş</button>
-        <button type="button" class="btn ikincil" id="cikisBtn">➖ İşten çıkış</button>
-      </div>
-      <div class="ipucu">İşe giriş bildirimini personel başlamadan önce yapın. Her bildirimin gönderilme saati kayıt altına alınır.</div>
-      <div id="bildirimler"></div>
     </div>
 
     <div class="kart" id="faturaKart">
@@ -317,6 +363,19 @@
       <div class="onizleme" id="pEkler"></div>
       <div id="pHata" class="ozet hata" style="display:none"></div>
       <button type="button" class="btn ana" id="pGonder" style="margin-top:14px">Bildirimi Gönder</button>
+    </div>
+  </div>
+
+  <div id="puForm">
+    <div class="pUst"><b id="puFormBaslik">🗓️ Puantaj</b><button type="button" id="puKapat" aria-label="Kapat">✕</button></div>
+    <div class="pIc">
+      <div class="ipucu" id="puFormAlt" style="margin:0 0 12px"></div>
+      <button type="button" class="btn ikincil" id="puTamAy" style="width:100%;margin-bottom:12px">✓ Herkes tam ay</button>
+      <div id="puSatirlar"></div>
+      <button type="button" class="btn ikincil" id="puEkle" style="width:100%;margin-top:4px">➕ Listede olmayan personel</button>
+      <input type="file" id="puBelgeSec" accept="image/*,application/pdf" multiple>
+      <div id="puHata" class="ozet hata" style="display:none"></div>
+      <button type="button" class="btn ana" id="puGonder" style="margin-top:14px">Puantajı Gönder</button>
     </div>
   </div>
 
@@ -392,7 +451,7 @@
   /* Deneme sayfası: yalnız ofis anahtarıyla açılır. Anahtarın kendisi burada yazmaz, yalnız özeti. */
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla
   (function () {
-    var IZINLI = ['a32186f7d9fc3acca6820919bedae5b9481fd0062534e9a7caf4b5f315a2ba2f', '71baba492e4944e91e70ef4da84527865bb9108c13407b3274161f9be54277f0'];
+    var IZINLI = ['a32186f7d9fc3acca6820919bedae5b9481fd0062534e9a7caf4b5f315a2ba2f', '71baba492e4944e91e70ef4da84527865bb9108c13407b3274161f9be54277f0', '5bf5a88b12dc2ff0a6d9af726bbef752452cbb615358595b76f910a647d17331'];
     var k = (new URLSearchParams(location.search).get('f') || '').trim();
     if (!k) { try { k = localStorage.getItem('deneme_evrakAnahtar') || ''; } catch (e) {} }
     function kapat() {
@@ -406,7 +465,7 @@
     crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)).then(function (b) {
       var h = Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
       if (IZINLI.indexOf(h) === -1) { kapat(); return; }
-      var s = document.createElement('script'); s.src = 'app.js?v=19'; document.body.appendChild(s);
+      var s = document.createElement('script'); s.src = 'app.js?v=20'; document.body.appendChild(s);
     }).catch(kapat);
   })();
   </script>

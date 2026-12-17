@@ -307,16 +307,30 @@
   }
 
   /* ---------- Sekmeler: MUHASEBE (mevcut ekran) / RAPORLAMA ---------- */
+  /* Üç link: muhasebe (MUHASEBE + İK), İK (yalnız İK), yönetici (hepsi; RAPORLAMA ve TAHAKKUK yalnız onda) */
+  var ROL = depo('evrakRol_' + ANAHTAR) || 'muhasebe', TAH = null, aktifSekme = '';
+  try { TAH = JSON.parse(depo('evrakTah_' + ANAHTAR) || 'null'); } catch (e) {}
+  var SEKMELER = ['sMuhasebe', 'sIK', 'sRaporlama', 'sTahakkuk'];
   var sekmeBtn = $('sekmeler').querySelectorAll('button');
+  function gorunurSekmeler() {
+    if (ROL === 'ik') return ['sIK'];
+    var l = ['sMuhasebe', 'sIK'];
+    if ($('maliKart').style.display === 'block' || $('raporKart').style.display === 'block') l.push('sRaporlama');
+    if (TAH) l.push('sTahakkuk');
+    return l;
+  }
   function sekmeSec(id) {
-    ['sMuhasebe', 'sRaporlama'].forEach(function (s) { $(s).style.display = s === id ? 'block' : 'none'; });
+    var g = gorunurSekmeler(); if (g.indexOf(id) < 0) id = g[0];
+    aktifSekme = id;
+    SEKMELER.forEach(function (s) { $(s).style.display = s === id ? 'block' : 'none'; });
     for (var i = 0; i < sekmeBtn.length; i++) sekmeBtn[i].classList.toggle('secili', sekmeBtn[i].getAttribute('data-s') === id);
   }
   for (var si = 0; si < sekmeBtn.length; si++) sekmeBtn[si].onclick = function () { sekmeSec(this.getAttribute('data-s')); window.scrollTo(0, 0); };
   function sekmeDurumu() {
-    var var_ = $('maliKart').style.display === 'block' || $('raporKart').style.display === 'block';
-    $('sekmeler').style.display = var_ ? 'flex' : 'none';
-    if (!var_) sekmeSec('sMuhasebe');
+    var g = gorunurSekmeler();
+    for (var i = 0; i < sekmeBtn.length; i++) sekmeBtn[i].style.display = g.indexOf(sekmeBtn[i].getAttribute('data-s')) >= 0 ? '' : 'none';
+    $('sekmeler').style.display = g.length > 1 ? 'flex' : 'none';
+    sekmeSec(aktifSekme || g[0]);
   }
   try { maliGoster(JSON.parse(depo('evrakMali_' + ANAHTAR) || 'null')); } catch (e) {}
   try { raporGoster(JSON.parse(depo('evrakRapor_' + ANAHTAR) || 'null')); } catch (e) {}
@@ -605,6 +619,209 @@
   };
   faturalariCiz();
 
+  /* ---------- TAHAKKUK (yalnız yönetici linki): ayın ödemeleri, tahakkuk PDF, dekont yükle ---------- */
+  var AY_AD = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  var dekontNo = '', dekontGidiyor = false;
+  function b64Indir(c, varsayilan) {
+    var bin = atob(c.veri), arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([arr], { type: c.tip || 'application/pdf' }));
+    var a = document.createElement('a'); a.href = url; a.download = c.ad || varsayilan; a.target = '_blank';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  }
+  function tahakkukCiz() {
+    var k = $('tahListe'); k.innerHTML = '';
+    if (!TAH) { sekmeDurumu(); return; }
+    if (!TAH.length) { var b = document.createElement('div'); b.className = 'ipucu'; b.textContent = 'Şu an bekleyen tahakkuk yok. Büro tahakkukları ekleyince burada görünür.'; k.appendChild(b); }
+    var ay = -1, bekleyen = 0;
+    TAH.forEach(function (t) {
+      if (t.ay && t.ay !== ay) { ay = t.ay; var h = document.createElement('div'); h.className = 'thAy'; h.textContent = AY_AD[ay - 1] + ' ödemeleriniz'; k.appendChild(h); }
+      var odendi = t.durum === 'Ödendi'; if (!odendi) bekleyen++;
+      var d = document.createElement('div'); d.className = 'th';
+      var u = document.createElement('div'); u.className = 'ust';
+      var sol = document.createElement('span'); sol.textContent = t.tur + (t.donem ? ' · ' + t.donem : '');
+      var sag = document.createElement('b'); sag.textContent = tl(t.tutar);
+      u.appendChild(sol); u.appendChild(sag); d.appendChild(u);
+      var a = document.createElement('div'), kal = t.kalan;
+      if (odendi) { a.className = 'alt odendi'; a.textContent = '✓ Ödendi · dekont ' + (t.dekontZaman || 'yüklendi'); }
+      else {
+        a.className = 'alt' + (kal !== null && kal < 0 ? ' gecti' : kal !== null && kal <= 3 ? ' yakin' : '');
+        a.textContent = 'Son gün ' + t.sonGun + (kal === null ? '' : kal < 0 ? ' · ' + (-kal) + ' gün geçti' : kal === 0 ? ' · bugün' : ' · ' + kal + ' gün kaldı');
+      }
+      d.appendChild(a);
+      var dg = document.createElement('div'); dg.className = 'dg';
+      if (t.pdf) dg.appendChild(dugme('📄 Tahakkuk', 'btn ikincil', function () { tahakkukIndir(t.no, this); }));
+      if (!odendi) dg.appendChild(dugme('📤 Dekont yükle', 'btn ana', function () { dekontNo = t.no; $('dekontSec').click(); }));
+      if (dg.childNodes.length) { if (dg.childNodes.length === 1) dg.style.gridTemplateColumns = '1fr'; d.appendChild(dg); }
+      k.appendChild(d);
+    });
+    $('tahBaslik').textContent = bekleyen ? 'Ödemeleriniz (' + bekleyen + ' bekliyor)' : 'Ödemeleriniz';
+    sekmeDurumu();
+  }
+  function tahakkukIndir(no, btn) {
+    var eski = btn.textContent; btn.textContent = 'Açılıyor…'; btn.disabled = true;
+    api({ islem: 'tahakkukPdf', anahtar: ANAHTAR, no: no }).then(function (c) {
+      if (!c || !c.ok) throw new Error((c && c.hata) || 'Açılamadı');
+      b64Indir(c, no + '.pdf');
+    }).catch(function (e) { alert(e.message || 'Açılamadı, internetinizi kontrol edin.'); })
+      .then(function () { btn.textContent = eski; btn.disabled = false; });
+  }
+  function dosyaOku(f, maks) {   // resim → küçültülmüş JPEG, PDF → olduğu gibi (base64)
+    return new Promise(function (ok, red) {
+      if (f.type === 'application/pdf') { var r = new FileReader(); r.onload = function () { ok({ veri: String(r.result).split(',')[1], tip: 'application/pdf' }); }; r.onerror = red; r.readAsDataURL(f); return; }
+      var img = new Image();
+      img.onload = function () {
+        var o = Math.min(1, (maks || 2000) / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * o); c.height = Math.round(img.naturalHeight * o);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        ok({ veri: c.toDataURL('image/jpeg', 0.88).split(',')[1], tip: 'image/jpeg' });
+      };
+      img.onerror = function () { red(new Error('Dosya okunamadı')); };
+      img.src = URL.createObjectURL(f);
+    });
+  }
+  $('dekontSec').onchange = function (e) {
+    var f = e.target.files && e.target.files[0], no = dekontNo; e.target.value = '';
+    if (!f || !no) return;
+    if (!navigator.onLine) { alert('İnternet bağlantısı yok. Dekont için internet gerekli.'); return; }
+    dekontGidiyor = true; ozet('bekle', 'Dekont gönderiliyor…');
+    dosyaOku(f).then(function (d) { return api({ islem: 'dekontYukle', anahtar: ANAHTAR, no: no, dosya: d }); })
+      .then(function (c) {
+        if (!c || !c.ok) throw new Error((c && c.hata) || 'Gönderilemedi');
+        (TAH || []).forEach(function (t) { if (t.no === no) { t.durum = 'Ödendi'; t.dekont = true; t.dekontZaman = c.zaman; } });
+        depo('evrakTah_' + ANAHTAR, JSON.stringify(TAH)); tahakkukCiz();
+        ozet('ok', '✓ Dekont ' + c.zaman + '\'de büroya ulaştı.');
+      })
+      .catch(function (er) { ozet('hata', er.message || 'Dekont gönderilemedi, tekrar deneyin.'); })
+      .then(function () { dekontGidiyor = false; });
+  };
+  tahakkukCiz();
+
+  /* ---------- PUANTAJ (İK bölümü) ---------- */
+  var PU = null, puSatir = [], puBelgeHedef = null;
+  try { PU = JSON.parse(depo('evrakPu_' + ANAHTAR) || 'null'); } catch (e) {}
+  function puKartCiz() {
+    $('puKart').style.display = PU ? 'block' : 'none';
+    if (!PU) return;
+    $('puBaslik').textContent = '🗓️ ' + PU.ad + ' puantajı';
+    var d = $('puDurum');
+    if (PU.gonderim) { d.className = 'puDurum ok'; d.textContent = '✓ ' + PU.gonderim + '\'de gönderildi. Değişiklik varsa yeniden gönderebilirsiniz.'; $('puAc').textContent = 'Puantajı düzenle'; }
+    else {
+      d.className = 'puDurum bekle';
+      d.textContent = 'Son gün ' + PU.sonGun + (PU.kalan < 0 ? ' · ' + (-PU.kalan) + ' gün geçti' : PU.kalan === 0 ? ' · bugün' : ' · ' + PU.kalan + ' gün kaldı');
+      $('puAc').textContent = 'Puantajı doldur';
+    }
+  }
+  function puBos(x) { return x === '' || x == null ? '' : String(x); }
+  function puFormAc() {
+    if (!PU) return;
+    puSatir = (PU.liste || []).map(function (p) {
+      var r = p.kayit || {};
+      return { k: p.k, ad: p.ad, tc: p.tc, giris: p.giris, cikis: p.cikis, elle: !!p.elle, belgeVar: !!r.belge, belgeler: [],
+        eksik: !!(+r.eksikGun), eksikGun: puBos(r.eksikGun), neden: puBos(r.neden), eksikTarih: puBos(r.eksikTarih), fm: puBos(r.fm), bayram: puBos(r.bayram), resmi: puBos(r.resmi),
+        eksikSaat: puBos(r.eksikSaat), yillik: puBos(r.yillik), yillikTarih: puBos(r.yillikTarih), mazeret: puBos(r.mazeret), mazeretAck: puBos(r.mazeretAck),
+        dogum: puBos(r.dogum), dogumTarih: puBos(r.dogumTarih), not: puBos(r.not) };
+    });
+    $('puFormBaslik').textContent = '🗓️ ' + PU.ad + ' puantajı';
+    $('puFormAlt').textContent = (puSatir.length ? puSatir.length + ' personel. ' : '') + 'Eksik günü olanı "Eksik gün var" yapın. Fazla mesai ve izinler "Mesai ve izinler" altında. Son gün ' + PU.sonGun + '.';
+    $('puHata').style.display = 'none'; $('puGonder').style.display = ''; $('puGonder').disabled = false; $('puGonder').textContent = 'Puantajı Gönder';
+    var mk = document.querySelector('#puForm .makbuz'); if (mk) mk.remove();
+    puCiz(); $('puForm').classList.add('acik');
+  }
+  function puAlan(et, s, a, tip, ph) {
+    var l = document.createElement('label'); l.textContent = et;
+    var i = document.createElement('input'); i.value = s[a]; if (ph) i.placeholder = ph;
+    if (tip === 'sayi') i.inputMode = 'decimal';
+    i.oninput = function () { s[a] = this.value; }; l.appendChild(i); return l;
+  }
+  function puIki(a, b) { var d = document.createElement('div'); d.className = 'iki'; d.appendChild(a); d.appendChild(b); return d; }
+  function puCiz() {
+    var k = $('puSatirlar'); k.innerHTML = '';
+    if (!puSatir.length) { var b = document.createElement('div'); b.className = 'ipucu'; b.style.marginBottom = '10px'; b.textContent = 'Personel listeniz boş görünüyor. Çalışanları "Listede olmayan personel" ile ekleyin; büro listeyi güncelleyecek.'; k.appendChild(b); }
+    puSatir.forEach(function (s, ix) {
+      var d = document.createElement('div'); d.className = 'puK' + (s.eksik ? ' eksik' : '');
+      if (s.elle && !s.k) d.appendChild(puAlan('Ad soyad *', s, 'ad', '', 'Personelin adı soyadı'));
+      else { var ad = document.createElement('div'); ad.className = 'ad'; ad.textContent = s.ad; var sm = document.createElement('small'); sm.textContent = [s.tc, s.giris ? 'giriş ' + s.giris : '', s.cikis ? 'çıkış ' + s.cikis : ''].filter(Boolean).join(' · '); ad.appendChild(sm); d.appendChild(ad); }
+      var sec = document.createElement('div'); sec.className = 'sec';
+      sec.appendChild(dugme('Tam ay', s.eksik ? '' : 'secili', function () { s.eksik = false; puCiz(); }));
+      sec.appendChild(dugme('Eksik gün var', s.eksik ? 'secili' : '', function () { s.eksik = true; puCiz(); }));
+      d.appendChild(sec);
+      if (s.eksik) {
+        var ek = document.createElement('div'); ek.className = 'ek';
+        var nl = document.createElement('label'); nl.textContent = 'Nedeni *';
+        var ns = document.createElement('select'); ns.innerHTML = '<option value="">Seçin</option>';
+        (PU.nedenler || []).forEach(function (n) { var o = document.createElement('option'); o.textContent = n; ns.appendChild(o); });
+        ns.value = s.neden; ns.onchange = function () { s.neden = this.value; }; nl.appendChild(ns);
+        ek.appendChild(puIki(puAlan('Eksik gün *', s, 'eksikGun', 'sayi', 'Örn: 3'), nl));
+        ek.appendChild(puAlan('Tarihleri', s, 'eksikTarih', '', 'Örn: 8-10 Aralık'));
+        var bl = document.createElement('div'); bl.className = 'bel';
+        bl.appendChild(dugme('📎 Belge ekle', '', function () { puBelgeHedef = s; $('puBelgeSec').click(); }));
+        bl.appendChild(document.createTextNode(s.belgeler.length ? s.belgeler.length + ' belge eklendi' : s.belgeVar ? 'Belge daha önce gönderildi' : 'Rapor vb. varsa (isteğe bağlı)'));
+        ek.appendChild(bl); d.appendChild(ek);
+      }
+      var det = document.createElement('details');
+      var dolu = ['fm', 'bayram', 'resmi', 'eksikSaat', 'yillik', 'mazeret', 'dogum', 'not'].some(function (a) { return s[a]; });
+      if (dolu) det.open = true;
+      var sum = document.createElement('summary'); sum.textContent = 'Mesai ve izinler' + (dolu ? ' ✓' : ''); det.appendChild(sum);
+      det.appendChild(puIki(puAlan('Fazla mesai (saat)', s, 'fm', 'sayi'), puAlan('Eksik saat', s, 'eksikSaat', 'sayi')));
+      det.appendChild(puIki(puAlan('Bayram mesaisi (saat)', s, 'bayram', 'sayi'), puAlan('Resmi tatil mesaisi (saat)', s, 'resmi', 'sayi')));
+      det.appendChild(puIki(puAlan('Yıllık izin (gün)', s, 'yillik', 'sayi'), puAlan('Yıllık izin tarihleri', s, 'yillikTarih')));
+      det.appendChild(puIki(puAlan('Mazeret izni (gün)', s, 'mazeret', 'sayi'), puAlan('Türü / tarihi', s, 'mazeretAck', '', 'Örn: evlilik, 5-7 Ara')));
+      det.appendChild(puIki(puAlan('Doğum izni (gün)', s, 'dogum', 'sayi'), puAlan('Doğum izni tarihleri', s, 'dogumTarih')));
+      det.appendChild(puAlan('Not', s, 'not'));
+      var ip = document.createElement('div'); ip.className = 'ipucu'; ip.textContent = 'Yıllık, mazeret ve doğum izni ücretlidir; eksik gün sayılmaz.'; det.appendChild(ip);
+      d.appendChild(det);
+      if (s.elle && !s.k) d.appendChild(dugme('Bu satırı sil', 'btn ikincil', function () { puSatir.splice(ix, 1); puCiz(); }));
+      k.appendChild(d);
+    });
+  }
+  $('puAc').onclick = puFormAc;
+  $('puKapat').onclick = function () { $('puForm').classList.remove('acik'); };
+  $('puTamAy').onclick = function () { puSatir.forEach(function (s) { s.eksik = false; }); puCiz(); };
+  $('puEkle').onclick = function () {
+    puSatir.push({ k: '', ad: '', tc: '', elle: true, belgeler: [], eksik: false, eksikGun: '', neden: '', eksikTarih: '', fm: '', bayram: '', resmi: '', eksikSaat: '', yillik: '', yillikTarih: '', mazeret: '', mazeretAck: '', dogum: '', dogumTarih: '', not: '' });
+    puCiz(); var l = $('puSatirlar').lastChild; if (l) l.scrollIntoView({ behavior: 'smooth' });
+  };
+  $('puBelgeSec').onchange = function (e) {
+    var h = puBelgeHedef, fl = Array.prototype.slice.call(e.target.files || []); e.target.value = '';
+    if (!h) return;
+    Promise.all(fl.slice(0, 3 - h.belgeler.length).map(function (f) { return dosyaOku(f, 1800); }))
+      .then(function (l) { h.belgeler = h.belgeler.concat(l); puCiz(); }).catch(function () { alert('Belge okunamadı.'); });
+  };
+  $('puGonder').onclick = function () {
+    var h = $('puHata'); h.style.display = 'none';
+    var hata = '';
+    puSatir.forEach(function (s) {
+      if (hata) return;
+      var ad = (s.ad || '').trim() || 'Personel';
+      if (!s.k && ad.length < 3) hata = 'Eklediğiniz personelin adını yazın.';
+      else if (s.eksik && !(tutarOku(s.eksikGun) > 0)) hata = ad + ': eksik gün sayısını yazın.';
+      else if (s.eksik && !s.neden) hata = ad + ': eksik gün nedenini seçin.';
+    });
+    if (!puSatir.length) hata = 'Puantajda personel yok. "Listede olmayan personel" ile ekleyin.';
+    if (hata) { h.textContent = hata; h.style.display = 'block'; return; }
+    if (!navigator.onLine) { h.textContent = 'İnternet bağlantısı yok. Puantaj için internet gerekli.'; h.style.display = 'block'; return; }
+    var b = $('puGonder'); b.disabled = true; b.textContent = 'Gönderiliyor…';
+    var satirlar = puSatir.map(function (s) {
+      var o = { k: s.k, ad: s.ad, fm: s.fm, bayram: s.bayram, resmi: s.resmi, eksikSaat: s.eksikSaat, yillik: s.yillik, yillikTarih: s.yillikTarih,
+        mazeret: s.mazeret, mazeretAck: s.mazeretAck, dogum: s.dogum, dogumTarih: s.dogumTarih, not: s.not, belgeler: s.eksik ? s.belgeler : [] };
+      if (s.eksik) { o.eksikGun = s.eksikGun; o.neden = s.neden; o.eksikTarih = s.eksikTarih; }
+      return o;
+    });
+    api({ islem: 'puantajKaydet', anahtar: ANAHTAR, donem: PU.donem, satirlar: satirlar }).then(function (c) {
+      if (!c || !c.ok) throw new Error((c && c.hata) || 'Gönderilemedi');
+      b.style.display = 'none';
+      var m = document.createElement('div'); m.className = 'makbuz';
+      m.innerHTML = '✓ <b></b> puantajı <b></b>\'de büroya ulaştı.';
+      var bb = m.getElementsByTagName('b'); bb[0].textContent = c.donem; bb[1].textContent = c.zaman;
+      b.parentNode.appendChild(m);
+      PU.gonderim = c.zaman; depo('evrakPu_' + ANAHTAR, JSON.stringify(PU)); puKartCiz();
+      api({ islem: 'firma', anahtar: ANAHTAR, puantaj: true }).then(function (y) { if (y && y.ok && y.puantaj) { PU = y.puantaj; depo('evrakPu_' + ANAHTAR, JSON.stringify(PU)); puKartCiz(); } }).catch(function () {});
+    }).catch(function (e) { h.textContent = e.message || 'Gönderilemedi, tekrar deneyin.'; h.style.display = 'block'; b.disabled = false; b.textContent = 'Puantajı Gönder'; });
+  };
+  puKartCiz();
+
   /* ---------- Belge dolabı (büronun yüklediği kalıcı belgeler) ---------- */
   var belgeVeri = { liste: [], istekler: [] }, belgeOnbellek = {};
   try { belgeVeri = JSON.parse(depo('evrakBelge_' + ANAHTAR) || 'null') || belgeVeri; } catch (e) {}
@@ -753,9 +970,9 @@
   var pushVar = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   function abonelikGonder(sub) {
     var k = sub.endpoint + '|' + ANAHTAR;
-    if (depo('evrakAbone') === k) return Promise.resolve();
+    if (depo('evrakAbone2') === k) return Promise.resolve();
     return api({ islem: 'abone', anahtar: ANAHTAR, abonelik: sub.toJSON(), cihaz: navigator.userAgent.slice(0, 120) })
-      .then(function (c) { if (c && c.ok) depo('evrakAbone', k); });
+      .then(function (c) { if (c && c.ok) depo('evrakAbone2', k); });
   }
   function bildirimKartiCiz() {
     var kart = $('bildirimKart');
@@ -780,7 +997,7 @@
       if (izin !== 'granted') throw new Error('izin');
       return navigator.serviceWorker.ready;
     }).then(function (r) { return r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBayt(VAPID) }); })
-      .then(function (sub) { depo('evrakAbone', ''); return abonelikGonder(sub); })
+      .then(function (sub) { depo('evrakAbone2', ''); return abonelikGonder(sub); })
       .then(function () { $('bildirimKart').style.display = 'none'; ozet('ok', '🔔 Bildirimler açıldı. Önemli gelişmelerde telefonunuza haber vereceğiz.'); })
       .catch(function (e) {
         b.disabled = false; b.textContent = '🔔 Bildirimleri Aç';
@@ -811,8 +1028,11 @@
   }
 
   // Firma adını arka planda tazele (ekran beklemez)
-  api({ islem: 'firma', anahtar: ANAHTAR, ornek: ORNEK, fatura: true }).then(function (c) {
+  api({ islem: 'firma', anahtar: ANAHTAR, ornek: ORNEK, fatura: true, tahakkuk: true, puantaj: true }).then(function (c) {
     if (c && c.ok) {
+      ROL = c.rol || 'muhasebe'; depo('evrakRol_' + ANAHTAR, ROL);
+      TAH = c.tahakkuk || null; depo('evrakTah_' + ANAHTAR, JSON.stringify(TAH)); tahakkukCiz();
+      PU = c.puantaj || null; depo('evrakPu_' + ANAHTAR, JSON.stringify(PU)); puKartCiz();
       $('firmaAdi').textContent = c.firmaAdi; depo('evrakFirma_' + ANAHTAR, c.firmaAdi);
       if (c.turler && c.turler.length) { turler = c.turler; depo('evrakTurler_' + ANAHTAR, JSON.stringify(turler)); turleriCiz(); }
       uyarilariGoster(c.uyarilar || []); depo('evrakUyari_' + ANAHTAR, JSON.stringify(c.uyarilar || []));
@@ -824,6 +1044,7 @@
       personelListe = c.personel || []; depo('evrakPersonel_' + ANAHTAR, JSON.stringify(personelListe)); bildirimleriCiz();
       if (c.faturalar) { faturaVeri = c.faturalar; depo('evrakFatura_' + ANAHTAR, JSON.stringify(faturaVeri)); faturalariCiz(); }
       if (c.belgeler) { belgeVeri = c.belgeler; depo('evrakBelge_' + ANAHTAR, JSON.stringify(belgeVeri)); if ($('dolap').classList.contains('acik')) dolapCiz(); else dolapDugmesi(); }
+      sekmeDurumu();
     } else if (c && c.ok === false) {
       depo('evrakAnahtar', ''); $('ana').style.display = 'none'; $('gecersiz').style.display = 'block'; $('firmaAdi').textContent = 'Evrak Gönderim';
     }
@@ -845,6 +1066,7 @@
   function mesgulMu() {
     var a = document.activeElement;
     return document.getElementById('duzen').classList.contains('acik')
+      || ['pForm', 'fForm', 'puForm'].some(function (id) { return $(id).classList.contains('acik'); }) || dekontGidiyor
       || (liste || []).some(function (o) { return o.durum === 'gidiyor'; })
       || (typeof CK !== 'undefined' && CK && CK.acik)
       || !!(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && a.type !== 'file' && a.value);
