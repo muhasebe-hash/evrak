@@ -9,8 +9,7 @@
   // Hızlı gönderim (Cloudflare ara sunucu): evrakı hemen alır, arka planda Apps Script'e iletir.
   // Şimdilik yalnız ofis linklerinde; ara sunucuya ulaşılamazsa doğrudan Apps Script'e gönderilir.
   var HIZLI = 'https://kocak-evrak.muhasebe-790.workers.dev/?i=yukle';
-  var HIZLI_OZETLER = ['a32186f7d9fc3acc', '71baba492e4944e9', '5bf5a88b12dc2ff0'];   // ofis anahtarlarının SHA-256 özeti (anahtarın kendisi burada yazmaz)
-  var hizliAcik = false;
+  var hizliAcik = true;   // Cloudflare ara sunucu tüm firmalarda açık; hata olursa doğrudan Apps Script'e gider
 
   function $(id) { return document.getElementById(id); }
   function depo(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
@@ -29,12 +28,6 @@
   };
   if (!ANAHTAR) { $('gecersiz').style.display = 'block'; $('firmaAdi').textContent = 'Evrak Gönderim'; return; }
   $('ana').style.display = 'block';
-  try {
-    crypto.subtle.digest('SHA-256', new TextEncoder().encode(ANAHTAR)).then(function (b) {
-      var h = Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('').slice(0, 16);
-      hizliAcik = HIZLI_OZETLER.indexOf(h) >= 0;
-    }).catch(function () {});
-  } catch (e) {}
 
   var turler = VARSAYILAN_TURLER;
   try { var kt = JSON.parse(depo('evrakTurler_' + ANAHTAR) || 'null'); if (kt && kt.length) turler = kt; } catch (e) {}
