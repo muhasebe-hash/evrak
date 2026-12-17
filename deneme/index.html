@@ -352,7 +352,7 @@
   /* Deneme sayfası: yalnız ofis anahtarıyla açılır. Anahtarın kendisi burada yazmaz, yalnız özeti. */
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla
   (function () {
-    var IZINLI = ['a32186f7d9fc3acca6820919bedae5b9481fd0062534e9a7caf4b5f315a2ba2f'];
+    var IZINLI = ['a32186f7d9fc3acca6820919bedae5b9481fd0062534e9a7caf4b5f315a2ba2f', '71baba492e4944e91e70ef4da84527865bb9108c13407b3274161f9be54277f0'];
     var k = (new URLSearchParams(location.search).get('f') || '').trim();
     if (!k) { try { k = localStorage.getItem('deneme_evrakAnahtar') || ''; } catch (e) {} }
     function kapat() {
@@ -366,7 +366,7 @@
     crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)).then(function (b) {
       var h = Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
       if (IZINLI.indexOf(h) === -1) { kapat(); return; }
-      var s = document.createElement('script'); s.src = 'app.js?v=17'; document.body.appendChild(s);
+      var s = document.createElement('script'); s.src = 'app.js?v=18'; document.body.appendChild(s);
     }).catch(kapat);
   })();
   </script>
