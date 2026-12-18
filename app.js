@@ -536,6 +536,8 @@
 
   /* ---------- İş kazası (mükellef bildirir, büro SGK'ya bildirir) ---------- */
   var kazaListe = [], kEkler = [];
+  var ISYERI = null; try { ISYERI = JSON.parse(depo('evrakIsyeri_' + ANAHTAR) || 'null'); } catch (e) {}
+  function isyeriSatiri() { if (!ISYERI || !ISYERI.unvan) return ''; return 'İşveren: ' + ISYERI.unvan + (ISYERI.sicil ? ' · SGK işyeri sicil no: ' + ISYERI.sicil : ''); }
   try { kazaListe = JSON.parse(depo('evrakKaza_' + ANAHTAR) || '[]'); } catch (e) {}
   function kazalariCiz() {
     var k = $('kazalar'); if (!k) return; k.innerHTML = '';
@@ -560,6 +562,7 @@
     ['kAd', 'kSaat', 'kYer', 'kNasil', 'kHadi', 'kRapor', 'kTanik'].forEach(function (id) { $(id).value = ''; });
     $('kUzuv').value = ''; $('kHastane').value = ''; $('kHadiAlan').style.display = 'none';
     $('kTarih').value = kBugun(); $('kTarih').max = kBugun();
+    var ki = isyeriSatiri(); $('kIsyeri').textContent = ki; $('kIsyeri').style.display = ki ? '' : 'none';
     var sel = $('kKisi'); sel.innerHTML = '';
     var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Seçin'; sel.appendChild(o0);
     ((PU && PU.liste) || []).forEach(function (p) {
@@ -1095,7 +1098,7 @@
     }
     var harf = (s.ad || '').trim().split(/\s+/).map(function (w) { return w.charAt(0); }).join('').toLocaleUpperCase('tr').slice(0, 3);
     function iki(n) { return (n < 10 ? '0' : '') + n; }
-    return { firma: ($('firmaAdi').textContent || '').replace(/\s·.*$/, ''), sicil: '', formNo: ay.y + '/' + iki(ay.a) + iki(g[0]) + (harf ? '-' + harf : ''), tarih: tarihYaz(new Date()),
+    return { firma: (ISYERI && ISYERI.unvan) || ($('firmaAdi').textContent || '').replace(/\s·.*$/, ''), sicil: (ISYERI && ISYERI.sicil) || '', formNo: ay.y + '/' + iki(ay.a) + iki(g[0]) + (harf ? '-' + harf : ''), tarih: tarihYaz(new Date()),
       ad: (s.ad || '').trim(), tc: /^\d{11}$/.test(s.tc || '') ? s.tc : '', bolum: s.bolum || '', gorev: s.gorev || '', giris: giris, kidem: kidem, toplam: !!gc,
       tur: k.t, yil: ay.y, hak: hak, once: once, bu: bu, kalan: kalan,
       ilk: tarihYaz(ilk), son: tarihYaz(son), gunler: bitisik ? '' : puGunKisa(g) + ' ' + puAyAd() + ' ' + ay.y,
@@ -1538,6 +1541,7 @@
       talepler = c.talepler || []; depo('evrakTalep_' + ANAHTAR, JSON.stringify(talepler)); talepleriCiz();
       personelListe = c.personel || []; depo('evrakPersonel_' + ANAHTAR, JSON.stringify(personelListe)); bildirimleriCiz();
       kazaListe = c.kazalar || []; depo('evrakKaza_' + ANAHTAR, JSON.stringify(kazaListe)); kazalariCiz();
+      ISYERI = c.isyeri || null; depo('evrakIsyeri_' + ANAHTAR, JSON.stringify(ISYERI));
       if (c.faturalar) { faturaVeri = c.faturalar; depo('evrakFatura_' + ANAHTAR, JSON.stringify(faturaVeri)); faturalariCiz(); }
       if (c.belgeler) { belgeVeri = c.belgeler; depo('evrakBelge_' + ANAHTAR, JSON.stringify(belgeVeri)); if ($('dolap').classList.contains('acik')) dolapCiz(); else dolapDugmesi(); }
       sekmeDurumu();

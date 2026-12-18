@@ -93,6 +93,7 @@
   #fAlici { font-size:14px; color:#2e7d32; font-weight:600; margin:-6px 0 10px; min-height:0; }
   #kForm { position:fixed; inset:0; background:var(--zemin); z-index:11; display:none; flex-direction:column; }
   #kForm.acik { display:flex; }
+  .kIsyeri { font-size:13px; color:var(--soluk,#64748b); margin:-4px 0 12px; line-height:1.4; }
   #kForm .pUst { background:var(--ana); color:#fff; padding:calc(14px + env(safe-area-inset-top)) 18px 14px; display:flex; justify-content:space-between; align-items:center; font-size:18px; }
   #kForm .pUst button { background:none; border:none; color:#fff; font-size:22px; }
   #kForm .pIc { flex:1; overflow:auto; padding:16px; padding-bottom:calc(30px + env(safe-area-inset-bottom)); max-width:520px; width:100%; margin:0 auto; box-sizing:border-box; }
@@ -438,6 +439,7 @@
     <div class="pUst"><b>🚑 İş kazası bildirimi</b><button type="button" id="kKapat" aria-label="Kapat">✕</button></div>
     <div class="pIc">
       <div class="kUyari"><b>⚠️ SGK bildirimi kazadan sonra 3 iş günü içinde yapılmalı.</b>Kazayı hemen bildirin, büro SGK'ya bildirir.</div>
+      <div class="kIsyeri" id="kIsyeri" style="display:none"></div>
       <label>Personel *<select id="kKisi"></select></label>
       <label id="kAdAlan" style="display:none">Ad Soyad *<input id="kAd" autocomplete="off"></label>
       <div class="kIki">
@@ -552,6 +554,6 @@
   </div>
 
   <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla</script>
-  <script src="app.js?v=50"></script>
+  <script src="app.js?v=51"></script>
 </body>
 </html>
