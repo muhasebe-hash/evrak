@@ -992,7 +992,7 @@
   try { belgeVeri = JSON.parse(depo('evrakBelge_' + ANAHTAR) || 'null') || belgeVeri; } catch (e) {}
   function dolapDugmesi() {
     var g = belgeVeri.liste.filter(function (b) { return b.guncel; }), y = g.some(function (b) { return b.yeni; });
-    var n = (belgeVeri.liste || []).length;
+    var n = g.length + gecmisBelgeler().length;
     var d = $('dolapBtn'); d.textContent = '🗄️ Belgelerim' + (n ? ' (' + n + ')' : '');
     if (y) { var s = document.createElement('span'); s.className = 'yeniEt'; s.textContent = 'YENİ'; d.appendChild(s); }
   }
@@ -1017,8 +1017,8 @@
       if (!arr.length) { var p = document.createElement('div'); p.className = 'ipucu'; p.textContent = bos; k.appendChild(p); return; }
       arr.forEach(function (b) { k.appendChild(belgeSatiri(b)); });
     }
-    // Banka dosyası sabit sıra: son dönem beyanname → mizan → vergi levhası (yoksa yeri boş görünür), sonra diğerleri
-    var SIRA = [{ kod: 'GECICI_BEYAN', ad: 'Son dönem beyannamesi' }, { kod: 'DONEM_MIZAN', ad: 'Dönem mizanı' }, { kod: 'VERGI_LEVHASI', ad: 'Vergi levhası' }];
+    // Banka dosyası sabit sıra: vergi levhası (en son hali) → son dönem beyanname → mizan (yoksa yeri boş görünür), sonra diğerleri
+    var SIRA = [{ kod: 'VERGI_LEVHASI', ad: 'Vergi levhası' }, { kod: 'GECICI_BEYAN', ad: 'Son dönem beyannamesi' }, { kod: 'DONEM_MIZAN', ad: 'Dönem mizanı' }];
     var bk = $('bankaListe'); bk.innerHTML = '';
     SIRA.forEach(function (t) {
       var x = banka.filter(function (b) { return b.kod === t.kod; })[0];
@@ -1030,7 +1030,7 @@
     banka.filter(function (b) { return !SIRA.some(function (t) { return t.kod === b.kod; }); }).forEach(function (b) { bk.appendChild(belgeSatiri(b)); });
     digerSecimCiz(diger);
     // Önceki yıllara ait belgeler (her türün en yenisi yukarıda; eskiler burada, kaybolmasın)
-    var gecmis = L.filter(function (b) { return !b.guncel; }), gk = $('gecmisListe'); gk.innerHTML = '';
+    var gecmis = gecmisBelgeler(), gk = $('gecmisListe'); gk.innerHTML = '';
     gecmis.forEach(function (b) { gk.appendChild(belgeSatiri(b)); });
     $('gecmisKart').style.display = gecmis.length ? '' : 'none';
     $('gecmisBaslik').textContent = '🗂️ Önceki yıllara ait belgeler (' + gecmis.length + ')';
@@ -1045,6 +1045,12 @@
       d.textContent = '⏳ İstediniz: ' + i.metin + ' (' + i.zaman + ')'; ik.appendChild(d);
     });
     dolapDugmesi();
+  }
+  // Önceki yıllar: yukarıda gösterilen belgenin aynı dönemli eski kopyası tekrar çıkmasın (ör. 2025 levhası iki kez yüklenmişse)
+  function gecmisBelgeler() {
+    var L = belgeVeri.liste || [], ust = {};
+    L.forEach(function (b) { if (b.guncel && b.donem) ust[b.kod + '|' + b.donem] = 1; });
+    return L.filter(function (b) { return !b.guncel && !(b.donem && ust[b.kod + '|' + b.donem]); });
   }
   var digerSecenek = [];
   function digerSecimCiz(diger) {   // açılır liste: sadece dolapta olan belgeler
@@ -1121,7 +1127,7 @@
       }).catch(function (e) { btn.disabled = false; btn.textContent = eski; alert(e.message || 'Hazırlanamadı, tekrar deneyin.'); });
   }
   $('hepsiniPaylas').onclick = function () { topluPaylas(this, (belgeVeri.liste || []).filter(function (b) { return b.guncel && b.banka; })); };
-  $('gecmisPaylas').onclick = function () { topluPaylas(this, (belgeVeri.liste || []).filter(function (b) { return !b.guncel; })); };
+  $('gecmisPaylas').onclick = function () { topluPaylas(this, gecmisBelgeler()); };
   $('gecmisKart').addEventListener('toggle', function () { $('gecmisOk').textContent = this.open ? '▴ Kapat' : '▾ Aç'; });
   $('dolapBtn').onclick = function () { $('gecmisKart').open = false; dolapCiz(); $('dolap').classList.add('acik'); };
   $('dolapKapat').onclick = function () { $('dolap').classList.remove('acik'); dolapDugmesi(); };
