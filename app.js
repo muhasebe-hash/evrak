@@ -737,7 +737,7 @@
     if (!PU) return;
     puSatir = (PU.liste || []).map(function (p) {
       var r = p.kayit || {};
-      return { k: p.k, ad: p.ad, tc: p.tc, giris: p.giris, cikis: p.cikis, bolum: p.bolum || '', yillikOnce: +p.yillikOnce || 0, elle: !!p.elle, belgeVar: !!r.belge, belgeler: [],
+      return { k: p.k, ad: p.ad, tc: p.tc, giris: p.giris, cikis: p.cikis, bolum: p.bolum || '', yillikOnce: +p.yillikOnce || 0, gecmis: p.gecmis || null, elle: !!p.elle, belgeVar: !!r.belge, belgeler: [],
         kalemler: puKalemOku(r), not: puBos(r.not), dz: false, yeni: puYeniBos(), hata: '' };
     });
     $('puFormBaslik').textContent = '🗓️ ' + PU.ad + ' puantajı';
@@ -909,7 +909,7 @@
       { text: '4857 sayılı İş Kanunu md. ' + (f.hak ? '53–60' : o.tur === 'Doğum izni' ? '74' : 'Ek md. 2'), fontSize: 9, alignment: 'center', color: '#555', margin: [0, 0, 0, 14] },
       bolum('PERSONEL BİLGİLERİ', [['Adı soyadı', o.ad, true], ['T.C. kimlik no', o.tc], ['Görevi / bölümü', o.bolum], ['İşe giriş tarihi', o.giris], ['Kıdem', o.kidem]])
     ];
-    if (f.hak) icerik.push(bolum('İZİN HAKKI (' + o.yil + ')', [['Hak edilen izin', o.hak], ['Daha önce kullanılan', o.once], ['Bu izinde kullanılan', o.bu + ' gün'], ['Kalan izin', o.kalan, true]]));
+    if (f.hak) icerik.push(bolum(o.toplam ? 'İZİN HAKKI (işe girişten bu yana)' : 'İZİN HAKKI (' + o.yil + ')', [[o.toplam ? 'Toplam hak edilen izin' : 'Hak edilen izin', o.hak], ['Daha önce kullanılan', o.once], ['Bu izinde kullanılan', o.bu + ' gün'], ['Kalan izin', o.kalan, true]]));
     var donem = [['İzin türü', o.tur], ['İzne başlama tarihi', o.ilk], ['İzin bitiş tarihi', o.son]];
     if (o.gunler) donem.push(['İzin günleri', o.gunler]);
     if (!f.hak) donem.push(['İzin süresi', o.bu + ' gün']);
@@ -946,23 +946,42 @@
     var ilk = new Date(ay.y, ay.a - 1, g[0]), son = new Date(ay.y, ay.a - 1, g[g.length - 1]);
     var donus = new Date(son.getTime()); do { donus.setDate(donus.getDate() + 1); } while (donus.getDay() === 0);
     var bitisik = g[g.length - 1] - g[0] + 1 === g.length;
-    // Kıdem ve yıllık izin hakkı (4857 md. 53: 1-5 yıl 14, 5-15 yıl 20, 15+ yıl 26 gün)
-    var gr = trTarih(s.giris), kidem = '', hak = '', hakSayi = null;
+    // Kıdem ve yıllık izin hakkı (4857 md. 53: 1-5 yıl dahil 14, 6-14 yıl 20, 15+ yıl 26 gün)
+    function hakYil(n) { return n <= 5 ? 14 : n < 15 ? 20 : 26; }
+    var gc = k.t === 'Yıllık izin' && s.gecmis ? s.gecmis : null;   // büronun eski izin tablosu (İzin Geçmişi)
+    var giris = (gc && gc.giris) || s.giris || '';
+    var gr = trTarih(giris), kidem = '', hak = '', hakSayi = null;
     if (gr && gr <= ilk) {
       var aySay = (ilk.getFullYear() - gr.getFullYear()) * 12 + ilk.getMonth() - gr.getMonth() - (ilk.getDate() < gr.getDate() ? 1 : 0);
       var yl = Math.floor(aySay / 12), am = aySay % 12;
       kidem = (yl ? yl + ' yıl ' : '') + (am ? am + ' ay' : (yl ? '' : '1 aydan az'));
       if (yl < 1) hak = '1 yıllık çalışma dolmadı';
-      else { hakSayi = yl < 5 ? 14 : yl < 15 ? 20 : 26; hak = hakSayi + ' gün'; }
+      else { hakSayi = hakYil(yl); hak = hakSayi + ' gün'; }
     }
-    // Daha önce kullanılan: bu yılın önceki aylarındaki puantajlardaki yıllık izinler
-    var once = +s.yillikOnce || 0;
-    var bu = g.length, kalan = hakSayi != null ? Math.max(0, hakSayi - once - bu) + ' gün' : '';
+    var bu = g.length, once, kalan;
+    if (gc) {
+      // Tablo tarihindeki toplam hak / kullanılan / kalan + sonra dolan yıllar - sonra kullanılanlar
+      var gt = trTarih(gc.tarih) || new Date(0), ek = 0;
+      if (gr) for (var n = 1; n < 80; n++) {
+        var yd = new Date(gr.getFullYear() + n, gr.getMonth(), gr.getDate());
+        if (yd > ilk) break;
+        if (yd > gt) ek += hakYil(n);
+      }
+      var buSonra = g.filter(function (d) { return new Date(ay.y, ay.a - 1, d) > gt; }).length;
+      hak = (gc.hak + ek) + ' gün';
+      once = (gc.kul + gc.sonra) + ' gün';
+      kalan = Math.max(0, gc.kalan + ek - gc.sonra - buSonra) + ' gün';
+    } else {
+      // Daha önce kullanılan: bu yılın önceki aylarındaki puantajlardaki yıllık izinler
+      var o1 = +s.yillikOnce || 0;
+      once = o1 + ' gün';
+      kalan = hakSayi != null ? Math.max(0, hakSayi - o1 - bu) + ' gün' : '';
+    }
     var harf = (s.ad || '').trim().split(/\s+/).map(function (w) { return w.charAt(0); }).join('').toLocaleUpperCase('tr').slice(0, 3);
     function iki(n) { return (n < 10 ? '0' : '') + n; }
     return { firma: ($('firmaAdi').textContent || '').replace(/\s·.*$/, ''), sicil: '', formNo: ay.y + '/' + iki(ay.a) + iki(g[0]) + (harf ? '-' + harf : ''), tarih: tarihYaz(new Date()),
-      ad: (s.ad || '').trim(), tc: /^\d{11}$/.test(s.tc || '') ? s.tc : '', bolum: s.bolum || '', giris: s.giris || '', kidem: kidem,
-      tur: k.t, yil: ay.y, hak: hak, once: once + ' gün', bu: bu, kalan: kalan,
+      ad: (s.ad || '').trim(), tc: /^\d{11}$/.test(s.tc || '') ? s.tc : '', bolum: s.bolum || '', giris: giris, kidem: kidem, toplam: !!gc,
+      tur: k.t, yil: ay.y, hak: hak, once: once, bu: bu, kalan: kalan,
       ilk: tarihYaz(ilk), son: tarihYaz(son), gunler: bitisik ? '' : puGunKisa(g) + ' ' + puAyAd() + ' ' + ay.y,
       donus: tarihYaz(donus), aciklama: k.t === 'Mazeret izni' ? (k.a || '') : '' };
   }
