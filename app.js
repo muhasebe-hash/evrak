@@ -555,8 +555,83 @@
       du.textContent = ok ? '✓ SGK\'ya bildirildi' : '⏳ Büroya ulaştı · SGK son günü ' + b.sonGun;
       d.appendChild(du);
       if (b.bildirge) d.appendChild(dugme('📄 Bildirgeyi indir', 'btn ana', function () { bildirgeIndir(b.no, this, 'kazaBildirge'); }));
+      var tu = document.createElement('div'); tu.className = 'ipucu'; tu.style.margin = '6px 0 2px';
+      tu.textContent = b.tutanak ? '✓ İmzalı tutanak büroya ulaştı' + (b.tutanakZaman ? ': ' + b.tutanakZaman : '') : 'Tespit tutanağını indirip imzalatın, imzalı halini yükleyin.';
+      if (b.tutanak) tu.style.color = '#1a7f37';
+      d.appendChild(tu);
+      d.appendChild(dugme('📄 Tutanak PDF indir', 'btn ikincil', function () { kazaTutanakIndir(b, this); }));
+      d.appendChild(dugme(b.tutanak ? '📎 Tutanağı yeniden yükle' : '📎 İmzalı tutanağı yükle', 'btn ' + (b.tutanak ? 'ikincil' : 'ana'), function () { kazaTutanakYukle(b, this); }));
       k.appendChild(d);
     });
+  }
+  /* İş kazası tespit tutanağı (devamsızlık tutanağı düzeninde; T.C. kimlik no yazılmaz) */
+  function kazaPersonel(ad) { var r = null; ((PU && PU.liste) || []).forEach(function (p) { if (!r && p.ad === ad) r = p; }); return r || {}; }
+  function kazaTutanakTanim(b) {
+    var C = '#1f3a5f', bos = ' ', p = kazaPersonel(b.ad);
+    var cizgi = { hLineWidth: function () { return 0.6; }, vLineWidth: function () { return 0.6; }, hLineColor: function () { return '#8a99ab'; }, vLineColor: function () { return '#8a99ab'; } };
+    function bolum(baslik, satirlar) {
+      var body = [[{ text: baslik, colSpan: 2, bold: true, color: '#fff', fillColor: C, fontSize: 10.5, margin: [2, 3, 0, 3] }, {}]];
+      satirlar.forEach(function (r) {
+        body.push([{ text: r[0], fontSize: 10, color: '#333', margin: [2, 4, 0, 4] },
+          { text: r[1] === '' || r[1] == null ? bos : String(r[1]), fontSize: 10.5, bold: !!r[2], margin: [2, 4, 0, 4], fillColor: r[2] ? '#eef3f9' : null }]);
+      });
+      return { table: { widths: [165, '*'], body: body }, layout: cizgi, margin: [0, 0, 0, 10] };
+    }
+    function kutu(baslik, satirlar, yuk) {
+      return { table: { widths: ['*'], heights: [18, yuk || 64], body: [[{ text: baslik, bold: true, fontSize: 10, color: '#fff', fillColor: C, margin: [2, 3, 0, 3] }], [{ stack: satirlar, margin: [4, 6, 4, 4] }]] }, layout: cizgi };
+    }
+    function imza(baslik, ad, alt) { return kutu(baslik, [{ text: 'Adı soyadı: ' + (ad || ''), fontSize: 10 }, { text: alt || 'İmza:', fontSize: 10, margin: [0, 22, 0, 0] }]); }
+    var firma = (ISYERI && ISYERI.unvan) || ($('firmaAdi').textContent || '').replace(/\s·.*$/, ''), sicil = (ISYERI && ISYERI.sicil) || '';
+    var hst = b.hastane === 'Evet' ? 'Evet' + (b.hadi ? ' · ' + b.hadi : '') : (b.hastane || '');
+    var kz = [['Kaza tarihi', b.tarih, true], ['Kaza saati', b.saat], ['Kazanın olduğu yer', b.yer], ['Kazanın nasıl olduğu', b.nasil],
+      ['Yaralanan yer (vücut)', b.uzuv], ['Sevk edildiği hastane', hst]];
+    if (b.rapor) kz.push(['İstirahat raporu', b.rapor + ' gün']);
+    var taniklar = String(b.tanik || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+    var icerik = [
+      { columns: [
+        { width: '*', stack: [{ text: firma, bold: true, fontSize: 12 }, { text: 'SGK işyeri sicil no: ' + (sicil || '..........................................'), fontSize: 9.5, color: '#444', margin: [0, 4, 0, 0] }] },
+        { width: 170, table: { widths: [60, '*'], body: [[{ text: 'Kaza no', fontSize: 9.5, color: '#444' }, { text: b.no, fontSize: 9.5, bold: true }], [{ text: 'Tarih', fontSize: 9.5, color: '#444' }, { text: tarihYaz(new Date()), fontSize: 9.5, bold: true }]] }, layout: cizgi }
+      ] },
+      { canvas: [{ type: 'line', x1: 0, y1: 8, x2: 483, y2: 8, lineWidth: 1.2, lineColor: C }] },
+      { text: 'İŞ KAZASI TESPİT TUTANAĞI', fontSize: 16, bold: true, alignment: 'center', color: C, margin: [0, 12, 0, 2] },
+      { text: '5510 sayılı Kanun md. 13 ve 6331 sayılı İş Sağlığı ve Güvenliği Kanunu md. 14', fontSize: 9, alignment: 'center', color: '#555', margin: [0, 0, 0, 12] },
+      bolum('KAZALI PERSONEL', [['Adı soyadı', b.ad, true], ['Görevi', p.gorev || ''], ['İşe giriş tarihi', p.giris || '']]),
+      bolum('KAZA BİLGİLERİ', kz),
+      { text: 'Yukarıda bilgileri yazılı personel, belirtilen tarih ve saatte işyerinde yukarıda anlatıldığı şekilde iş kazası geçirmiştir. Olay yerinde durum tespit edilerek işbu tutanak tanıkların huzurunda birlikte düzenlenmiş ve imza altına alınmıştır.', fontSize: 10.5, margin: [0, 2, 0, 10], lineHeight: 1.25 }
+    ];
+    if (!taniklar.length) taniklar = ['', ''];
+    for (var i = 0; i < taniklar.length; i += 2) {
+      var sat = [imza('TANIK ' + (i + 1), taniklar[i])];
+      sat.push(i + 1 < taniklar.length ? imza('TANIK ' + (i + 2), taniklar[i + 1]) : { text: '' });
+      icerik.push({ columns: sat, columnGap: 12, margin: [0, 0, 0, 8], unbreakable: true });
+    }
+    icerik.push({ columns: [imza('KAZALI PERSONEL', b.ad), imza('İŞVEREN / VEKİLİ', '', 'Kaşe, imza:')], columnGap: 12, margin: [0, 4, 0, 0], unbreakable: true });
+    return { pageSize: 'A4', pageMargins: [56, 40, 56, 46], defaultStyle: { fontSize: 10.5, color: '#111' }, content: icerik,
+      footer: function () { return { text: 'Bu tutanak iki nüsha düzenlenir; imzalı nüsha büroya yüklenir, bir nüshası personel özlük dosyasında saklanır.', fontSize: 8.5, color: '#666', alignment: 'center', margin: [0, 14, 0, 0] }; } };
+  }
+  function kazaTutanakIndir(b, btn) {
+    var eski = btn ? btn.textContent : ''; if (btn) { btn.disabled = true; btn.textContent = 'Hazırlanıyor…'; }
+    pdfMakeYukle().then(function () {
+      return new Promise(function (ok) { window.pdfMake.createPdf(kazaTutanakTanim(b)).getBlob(ok); });
+    }).then(function (blob) {
+      if (btn) { btn.disabled = false; btn.textContent = eski; }
+      izinPdfGoster(new File([blob], 'İş Kazası Tespit Tutanağı - ' + b.ad + ' - ' + b.tarih + '.pdf', { type: 'application/pdf' }));
+    }).catch(function (e) { if (btn) { btn.disabled = false; btn.textContent = eski; } alert(e.message || 'Tutanak hazırlanamadı.'); });
+  }
+  function kazaTutanakYukle(b, btn) {
+    var inp = document.createElement('input'); inp.type = 'file'; inp.style.display = 'none'; document.body.appendChild(inp);
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
+      if (!navigator.onLine) { alert('İnternet bağlantısı yok. Yükleme için internet gerekli.'); return; }
+      var eski = btn.textContent; btn.disabled = true; btn.textContent = 'Gönderiliyor…';
+      dosyaOku(f).then(function (d) { return api({ islem: 'kazaTutanak', anahtar: ANAHTAR, no: b.no, dosya: d }); })
+        .then(function (c) {
+          if (!c || !c.ok) throw new Error((c && c.hata) || 'Gönderilemedi');
+          kazaListe.forEach(function (x) { if (x.no === b.no) { x.tutanak = true; x.tutanakZaman = c.zaman; } });
+          depo('evrakKaza_' + ANAHTAR, JSON.stringify(kazaListe)); kazalariCiz();
+        }).catch(function (e) { btn.disabled = false; btn.textContent = eski; alert(e.message || 'Gönderilemedi, tekrar deneyin.'); });
+    };
+    inp.click();
   }
   function kBugun() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function kazaFormAc() {
@@ -658,11 +733,15 @@
       if (!c || !c.ok) throw new Error((c && c.hata) || 'Gönderilemedi');
       b.style.display = 'none';
       var m = document.createElement('div'); m.className = 'makbuz';
-      m.innerHTML = '✓ Bildiriminiz <b></b>\'de büroya ulaştı.<br>Kaza no: <b></b><br>SGK son günü: <b></b>';
+      m.innerHTML = '✓ Bildiriminiz <b></b>\'de büroya ulaştı.<br>Kaza no: <b></b><br>SGK son günü: <b></b><br>Tespit tutanağını imzalatıp kaza kaydından yükleyin.';
       var bb = m.getElementsByTagName('b'); bb[0].textContent = c.zaman; bb[1].textContent = c.no; bb[2].textContent = c.sonGun;
+      var yk = { no: c.no, ad: ad, tarih: g.tarih.split('-').reverse().join('.'), saat: g.saat, zaman: c.zaman, sonGun: c.sonGun, durum: 'Bekliyor', bildirge: false,
+        yer: g.yer, nasil: g.nasil, uzuv: g.uzuv, hastane: g.hastane, hadi: g.hastaneAdi, rapor: g.rapor, tanik: g.tanik, tutanak: false };
+      m.appendChild(dugme('📄 Tutanak PDF indir', 'btn ana', function () { kazaTutanakIndir(yk, this); }));
       b.parentNode.appendChild(m);
-      kazaListe.unshift({ no: c.no, ad: ad, tarih: g.tarih.split('-').reverse().join('.'), saat: g.saat, zaman: c.zaman, sonGun: c.sonGun, durum: 'Bekliyor', bildirge: false });
+      kazaListe.unshift(yk);
       depo('evrakKaza_' + ANAHTAR, JSON.stringify(kazaListe)); kazalariCiz();
+      kazaTutanakIndir(yk);
     }).catch(function (e) { h.textContent = e.message || 'Gönderilemedi, tekrar deneyin.'; h.style.display = 'block'; b.disabled = false; b.textContent = 'Bildir'; });
   };
   kazalariCiz();
