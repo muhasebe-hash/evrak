@@ -843,7 +843,9 @@
   /* ---------- MUHASEBEYE ÖDENECEKLER (Tahakkuk sekmesinde açılır bölüm) ----------
      Kilitli: önceki dönemden kalan, muhasebe ücreti, makbuz KDV. İsteğe bağlı (tik): tahakkuklar, Bağkur.
      Gönderilen tutar en eski borçtan düşülür; kalan sonraki aya devreder. */
-  var MUH = null, muhSecT = {}, muhSecB = {}, muhDosya = null, muhGidiyor = false;
+  var MUH = null, muhSecT = {}, muhSecB = {}, muhDosya = null, muhVeri = null, muhOkunan = null, muhOkuyor = false, muhGidiyor = false;
+  // Gönderilen tutar mükellef tarafından yazılmaz: dekont eklenince sunucu dekonttan okur, alan kilitli kalır.
+  // muhOkunan: null = dekont yok, 0 = okunamadı (yine de gönderilebilir, tutarı büro girer), >0 = okunan tutar.
   try { MUH = JSON.parse(depo('evrakMuh_' + ANAHTAR) || 'null'); } catch (e) {}
   function muhToplami() {
     var t = 0; if (!MUH) return 0;
@@ -862,9 +864,11 @@
     d.appendChild(a); d.appendChild(b); return d;
   }
   function muhHesapla() {
-    var top = muhToplami(), g = tutarOku($('muhTutar').value), k = $('muhKalan');
+    var top = muhToplami(), g = muhOkunan || 0, k = $('muhKalan');
     $('muhToplam').textContent = tl(top); $('muhOzet').textContent = tl(top);
-    if (!(g > 0)) { k.className = ''; k.textContent = ''; return; }
+    if (muhOkuyor) { k.className = ''; k.textContent = 'Dekont okunuyor…'; return; }
+    if (muhOkunan === 0) { k.className = 'var'; k.textContent = 'Dekonttaki tutar okunamadı. Yine de gönderebilirsiniz, tutarı büro dekonttan girer.'; return; }
+    if (!(g > 0)) { k.className = ''; k.textContent = 'Dekontu ekleyin, gönderdiğiniz tutar dekonttan okunur.'; return; }
     var fark = Math.round((top - g) * 100) / 100;
     if (fark > 0) { k.className = 'var'; k.textContent = 'Kalan ' + tl(fark) + ' · sonraki aya "önceki dönemden kalan" olarak devreder.'; }
     else if (fark < 0) { k.className = ''; k.textContent = 'Fazla ' + tl(-fark) + ' · sonraki borcunuzdan düşülür.'; }
@@ -889,31 +893,44 @@
     }
     muhHesapla();
   }
-  $('muhTutar').oninput = muhHesapla;
-  $('muhDekontBtn').onclick = function () { $('muhDekontSec').click(); };
+  function muhTutarYaz() { $('muhTutar').value = muhOkuyor ? 'Okunuyor…' : muhOkunan > 0 ? tl(muhOkunan) : muhOkunan === 0 ? 'Okunamadı' : ''; }
+  $('muhDekontBtn').onclick = function () { if (!muhGidiyor) $('muhDekontSec').click(); };
   $('muhDekontSec').onchange = function (e) {
     var f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f) return;
     if (belgeTipi(f) && belgeTipi(f).yasak) { alert(YASAK_MESAJ); return; }
-    muhDosya = f; $('muhDekontBtn').textContent = '📎 ' + (f.name || 'Dekont') + ' (değiştir)';
+    if (!navigator.onLine) { alert('İnternet bağlantısı yok. Dekontun okunması için internet gerekli.'); return; }
+    var sira = {}; muhDosya = sira; muhVeri = null; muhOkunan = null; muhOkuyor = true;
+    $('muhDekontBtn').textContent = '📎 ' + (f.name || 'Dekont') + ' (değiştir)'; muhTutarYaz(); muhHesapla();
+    dosyaOku(f).then(function (d) {
+      if (muhDosya !== sira) return null;
+      muhVeri = d; return api({ islem: 'dekontOku', anahtar: ANAHTAR, dosya: d });
+    }).then(function (c) {
+      if (muhDosya !== sira || c === null) return;
+      if (!c || !c.ok) throw new Error((c && c.hata) || 'okunamadı');
+      muhOkunan = Number(c.tutar) > 0 ? Number(c.tutar) : 0;
+    }).catch(function () { if (muhDosya === sira) muhOkunan = muhVeri ? 0 : null; if (!muhVeri) { muhDosya = null; $('muhDekontBtn').textContent = '📎 Dekont ekle'; } })
+      .then(function () { if (muhDosya === sira || !muhDosya) { muhOkuyor = false; muhTutarYaz(); muhHesapla(); } });
   };
   $('muhGonder').onclick = function () {
-    var h = $('muhHata'), b = this, g = tutarOku($('muhTutar').value);
+    var h = $('muhHata'), b = this;
     h.style.display = 'none';
-    if (!(g > 0)) { h.textContent = 'Gönderdiğiniz tutarı yazın.'; h.style.display = 'block'; return; }
-    if (!muhDosya) { h.textContent = 'Dekontu ekleyin.'; h.style.display = 'block'; return; }
+    if (muhGidiyor) return;
+    if (!muhDosya || !muhVeri) { h.textContent = muhOkuyor ? 'Dekont okunuyor, birkaç saniye bekleyin.' : 'Dekontu ekleyin.'; h.style.display = 'block'; return; }
+    if (muhOkuyor) { h.textContent = 'Dekont okunuyor, birkaç saniye bekleyin.'; h.style.display = 'block'; return; }
     if (!navigator.onLine) { h.textContent = 'İnternet bağlantısı yok.'; h.style.display = 'block'; return; }
     var secT = Object.keys(muhSecT).filter(function (k) { return muhSecT[k]; }), secB = Object.keys(muhSecB).filter(function (k) { return muhSecB[k]; });
     muhGidiyor = true; b.disabled = true; b.textContent = 'Gönderiliyor…';
-    dosyaOku(muhDosya).then(function (d) { return api({ islem: 'muhOdeme', anahtar: ANAHTAR, tutar: g, tahakkuklar: secT, bagkur: secB, dosya: d }); })
+    api({ islem: 'muhOdeme', anahtar: ANAHTAR, tahakkuklar: secT, bagkur: secB, dosya: muhVeri })
       .then(function (c) {
         if (!c || !c.ok) throw new Error((c && c.hata) || 'Gönderilemedi');
         (TAH || []).forEach(function (t) { if (secT.indexOf(t.no) >= 0) { t.durum = 'Ödendi'; t.dekont = true; t.dekontZaman = c.zaman; } });
         depo('evrakTah_' + ANAHTAR, JSON.stringify(TAH)); tahakkukCiz();
         MUH = c.muh || MUH; depo('evrakMuh_' + ANAHTAR, JSON.stringify(MUH));
-        muhSecT = {}; muhSecB = {}; muhDosya = null; $('muhTutar').value = ''; $('muhDekontBtn').textContent = '📎 Dekont ekle';
+        muhSecT = {}; muhSecB = {}; muhDosya = null; muhVeri = null; muhOkunan = null; muhTutarYaz(); $('muhDekontBtn').textContent = '📎 Dekont ekle';
         muhCiz();
-        ozet('ok', '✓ ' + tl(g) + ' ödemeniz ' + c.zaman + '\'de büroya ulaştı.' + (c.kalan > 0 ? ' Kalan ' + tl(c.kalan) + ' sonraki aya devreder.' : ''));
+        ozet('ok', c.okundu === false ? '✓ Dekontunuz ' + c.zaman + '\'de büroya ulaştı. Tutarı büro dekonttan girecek.'
+          : '✓ ' + tl(c.tutar) + ' ödemeniz ' + c.zaman + '\'de büroya ulaştı.' + (c.kalan > 0 ? ' Kalan ' + tl(c.kalan) + ' sonraki aya devreder.' : ''));
       })
       .catch(function (e) { h.textContent = e.message || 'Gönderilemedi, tekrar deneyin.'; h.style.display = 'block'; })
       .then(function () { muhGidiyor = false; b.disabled = false; b.textContent = 'Gönder'; });

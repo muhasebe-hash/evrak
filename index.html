@@ -188,7 +188,7 @@
   .mk.eksi b { color:#1b5e20; }
   .mkTop { display:flex; justify-content:space-between; font-size:16px; font-weight:700; border-top:2px solid var(--ana); padding:10px 0 4px; margin-top:4px; }
   #muhKart > label { display:block; font-weight:600; font-size:15px; margin:10px 0 4px; }
-  #muhKart #muhTutar { display:block; width:100%; margin-top:6px; border:1.5px solid var(--cizgi); border-radius:10px; padding:11px 10px; font-size:16px; font-family:inherit; background:#fff; box-sizing:border-box; }
+  #muhKart #muhTutar { display:block; width:100%; margin-top:6px; border:1.5px solid var(--cizgi); border-radius:10px; padding:11px 10px; font-size:16px; font-family:inherit; background:#f1f5f9; color:#0f172a; font-weight:700; box-sizing:border-box; pointer-events:none; }
   #muhKalan { font-size:14px; margin:6px 0 10px; color:#64748b; } #muhKalan.var { color:#b45309; font-weight:600; }
   #muhKart .btn { margin-top:8px; padding:13px 10px; }
   #muhHata { color:var(--hata); font-size:14px; margin-top:8px; display:none; }
@@ -326,10 +326,10 @@
         <summary class="baslik">💰 Muhasebeye ödenecekler <span class="sag" id="muhOzet"></span></summary>
         <div id="muhListe"></div>
         <div class="mkTop"><span>Toplam</span><span id="muhToplam">0,00 ₺</span></div>
-        <label>Gönderdiğim tutar<input id="muhTutar" inputmode="decimal" autocomplete="off" placeholder="Örn: 12.500,00"></label>
-        <div id="muhKalan"></div>
         <button type="button" class="btn ikincil" id="muhDekontBtn" style="width:100%">📎 Dekont ekle</button>
         <input type="file" id="muhDekontSec">
+        <label>Gönderdiğim tutar<input id="muhTutar" readonly tabindex="-1" placeholder="Dekonttan okunur"></label>
+        <div id="muhKalan"></div>
         <button type="button" class="btn ana" id="muhGonder">Gönder</button>
         <div id="muhHata"></div>
         <div id="muhGecmis"></div>
@@ -586,6 +586,6 @@
   </div>
 
   <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla</script>
-  <script src="app.js?v=56"></script>
+  <script src="app.js?v=57"></script>
 </body>
 </html>
