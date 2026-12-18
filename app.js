@@ -1036,6 +1036,9 @@
     $('gecmisBaslik').textContent = '🗂️ Önceki yıllara ait belgeler (' + gecmis.length + ')';
     $('hepsiniPaylas').style.display = banka.length > 1 ? '' : 'none';
     $('hepsiniPaylas').textContent = paylasilir() ? '📤 Hepsini paylaş' : '⬇️ Hepsini indir';
+    $('gecmisPaylas').style.display = gecmis.length > 1 ? '' : 'none';
+    $('gecmisPaylas').textContent = paylasilir() ? '📤 Hepsini paylaş' : '⬇️ Hepsini indir';
+    delete $('gecmisPaylas').dataset.eski;
     var ik = $('istekler'); ik.innerHTML = '';
     (belgeVeri.istekler || []).forEach(function (i) {
       var d = document.createElement('div'); d.className = 'ipucu'; d.style.marginTop = '10px';
@@ -1098,25 +1101,27 @@
       btn.textContent = eski; indir(f);
     }).catch(function (e) { btn.disabled = false; btn.textContent = eski; alert(e.message || 'İndirilemedi, internetinizi kontrol edin.'); });
   }
-  $('hepsiniPaylas').onclick = function () {
-    var btn = this, eski = btn.dataset.eski || btn.textContent; btn.dataset.eski = eski;
-    var banka = (belgeVeri.liste || []).filter(function (b) { return b.guncel && b.banka; });
-    var hepsi = banka.every(function (b) { return belgeOnbellek[b.id]; });
+  function topluPaylas(btn, liste) {
+    var eski = btn.dataset.eski || btn.textContent; btn.dataset.eski = eski;
+    if (!liste.length) return;
+    var hepsi = liste.every(function (b) { return belgeOnbellek[b.id]; });
     if (hepsi) {
-      var fs = banka.map(function (b) { return belgeOnbellek[b.id]; });
+      var fs = liste.map(function (b) { return belgeOnbellek[b.id]; });
       if (paylasilir()) paylas(fs, btn, eski); else fs.forEach(indir);
       return;
     }
     if (!navigator.onLine) { alert('İnternet bağlantısı yok.'); return; }
-    btn.disabled = true; btn.textContent = 'Belgeler hazırlanıyor… (0/' + banka.length + ')';
+    btn.disabled = true; btn.textContent = 'Belgeler hazırlanıyor… (0/' + liste.length + ')';
     var n = 0;
-    Promise.all(banka.map(function (b) { return belgeDosya(b).then(function (f) { n++; btn.textContent = 'Belgeler hazırlanıyor… (' + n + '/' + banka.length + ')'; return f; }); }))
+    Promise.all(liste.map(function (b) { return belgeDosya(b).then(function (f) { n++; btn.textContent = 'Belgeler hazırlanıyor… (' + n + '/' + liste.length + ')'; return f; }); }))
       .then(function (fs) {
         btn.disabled = false;
         if (paylasilir()) return paylas(fs, btn, eski);
         btn.textContent = eski; fs.forEach(indir);
       }).catch(function (e) { btn.disabled = false; btn.textContent = eski; alert(e.message || 'Hazırlanamadı, tekrar deneyin.'); });
-  };
+  }
+  $('hepsiniPaylas').onclick = function () { topluPaylas(this, (belgeVeri.liste || []).filter(function (b) { return b.guncel && b.banka; })); };
+  $('gecmisPaylas').onclick = function () { topluPaylas(this, (belgeVeri.liste || []).filter(function (b) { return !b.guncel; })); };
   $('gecmisKart').addEventListener('toggle', function () { $('gecmisOk').textContent = this.open ? '▴ Kapat' : '▾ Aç'; });
   $('dolapBtn').onclick = function () { $('gecmisKart').open = false; dolapCiz(); $('dolap').classList.add('acik'); };
   $('dolapKapat').onclick = function () { $('dolap').classList.remove('acik'); dolapDugmesi(); };
