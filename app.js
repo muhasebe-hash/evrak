@@ -292,7 +292,7 @@
       belgeVeri = { liste: [], istekler: [] }; belgeOnbellek = {}; $('dolap').classList.remove('acik'); dolapDugmesi();
       maliGoster(null); raporGoster(null);
       talepler = []; talepleriCiz(); soruVeri = { donem: '', sorular: [] }; sorulariCiz();
-      personelListe = []; bildirimleriCiz(); faturaVeri = { liste: [], alicilar: [] }; faturalariCiz();
+      personelListe = []; bildirimleriCiz(); kazaListe = []; kazalariCiz(); $('kForm').classList.remove('acik'); faturaVeri = { liste: [], alicilar: [] }; faturalariCiz();
     } catch (e) {}
     (tazeleniyor || Promise.resolve()).then(function () { return tazele(true); })
       .then(function () {
@@ -457,9 +457,9 @@
       k.appendChild(d);
     });
   }
-  function bildirgeIndir(no, btn) {
+  function bildirgeIndir(no, btn, islem) {
     var eski = btn.textContent; btn.textContent = 'İndiriliyor…'; btn.disabled = true;
-    api({ islem: 'bildirge', anahtar: ANAHTAR, no: no }).then(function (c) {
+    api({ islem: islem || 'bildirge', anahtar: ANAHTAR, no: no }).then(function (c) {
       if (!c || !c.ok) throw new Error((c && c.hata) || 'İndirilemedi');
       var bin = atob(c.veri), arr = new Uint8Array(bin.length);
       for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
@@ -533,6 +533,99 @@
       .catch(function (e) { h.textContent = e.message || 'Gönderilemedi, tekrar deneyin.'; h.style.display = 'block'; b.disabled = false; b.textContent = 'Bildirimi Gönder'; });
   };
   bildirimleriCiz();
+
+  /* ---------- İş kazası (mükellef bildirir, büro SGK'ya bildirir) ---------- */
+  var kazaListe = [], kEkler = [];
+  try { kazaListe = JSON.parse(depo('evrakKaza_' + ANAHTAR) || '[]'); } catch (e) {}
+  function kazalariCiz() {
+    var k = $('kazalar'); if (!k) return; k.innerHTML = '';
+    kazaListe.forEach(function (b) {
+      var d = document.createElement('div'); d.className = 'bld';
+      var u = document.createElement('div'); u.innerHTML = '<b></b>'; u.firstChild.textContent = b.ad;
+      u.appendChild(document.createTextNode(' · ' + b.tarih + (b.saat ? ' ' + b.saat : ''))); d.appendChild(u);
+      var t = document.createElement('div'); t.className = 'ipucu'; t.style.margin = '2px 0 0';
+      t.textContent = b.no + ' · gönderildi: ' + b.zaman; d.appendChild(t);
+      var ok = b.durum === 'Bildirildi';
+      var du = document.createElement('div'); du.className = 'dur durum ' + (ok ? 'ok' : 'bekle');
+      du.style.position = 'static'; du.style.background = 'none'; du.style.padding = '0'; du.style.textAlign = 'left';
+      du.textContent = ok ? '✓ SGK\'ya bildirildi' : '⏳ Büroya ulaştı · SGK son günü ' + b.sonGun;
+      d.appendChild(du);
+      if (b.bildirge) d.appendChild(dugme('📄 Bildirgeyi indir', 'btn ana', function () { bildirgeIndir(b.no, this, 'kazaBildirge'); }));
+      k.appendChild(d);
+    });
+  }
+  function kBugun() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function kazaFormAc() {
+    kEkler = [];
+    ['kAd', 'kSaat', 'kYer', 'kNasil', 'kHadi', 'kRapor', 'kTanik'].forEach(function (id) { $(id).value = ''; });
+    $('kUzuv').value = ''; $('kHastane').value = ''; $('kHadiAlan').style.display = 'none';
+    $('kTarih').value = kBugun(); $('kTarih').max = kBugun();
+    var sel = $('kKisi'); sel.innerHTML = '';
+    var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Seçin'; sel.appendChild(o0);
+    ((PU && PU.liste) || []).forEach(function (p) {
+      if (p.cikis) return;
+      var o = document.createElement('option'); o.value = p.ad; o.textContent = p.ad; sel.appendChild(o);
+    });
+    var oy = document.createElement('option'); oy.value = '__yeni'; oy.textContent = '➕ Listede olmayan personel'; sel.appendChild(oy);
+    $('kAdAlan').style.display = sel.options.length === 2 ? '' : 'none';
+    if (sel.options.length === 2) sel.value = '__yeni';
+    $('kEkler').innerHTML = ''; $('kHata').style.display = 'none';
+    $('kGonder').style.display = ''; $('kGonder').disabled = false; $('kGonder').textContent = 'Bildir';
+    var mk = document.querySelector('#kForm .makbuz'); if (mk) mk.remove();
+    $('kForm').classList.add('acik');
+  }
+  $('kazaBtn').onclick = kazaFormAc;
+  $('kKapat').onclick = function () { $('kForm').classList.remove('acik'); };
+  $('kKisi').onchange = function () { $('kAdAlan').style.display = this.value === '__yeni' ? '' : 'none'; };
+  $('kHastane').onchange = function () { $('kHadiAlan').style.display = this.value === 'Evet' ? '' : 'none'; };
+  $('kEkKamera').onclick = function () { $('kEkK').click(); };
+  $('kEkGaleri').onclick = function () { $('kEkG').click(); };
+  $('kEkK').onchange = $('kEkG').onchange = function (e) { kEkAl(e.target.files); e.target.value = ''; };
+  function kEkCiz(onizleme) {
+    var d = document.createElement('div'); d.className = 'k';
+    if (/^data:/.test(onizleme)) { var im = document.createElement('img'); im.src = onizleme; d.appendChild(im); } else d.textContent = onizleme;
+    $('kEkler').appendChild(d);
+  }
+  function kEkAl(files) {
+    Array.prototype.slice.call(files).forEach(function (f) {
+      if (kEkler.length >= 8) return;
+      if (f.type === 'application/pdf') {
+        var r = new FileReader(); r.onload = function () { kEkler.push({ veri: String(r.result).split(',')[1], tip: 'application/pdf' }); kEkCiz('📄 PDF'); }; r.readAsDataURL(f); return;
+      }
+      var img = new Image();
+      img.onload = function () {
+        var o = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * o); c.height = Math.round(img.naturalHeight * o);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        var u = c.toDataURL('image/jpeg', 0.88); kEkler.push({ veri: u.split(',')[1], tip: 'image/jpeg' }); kEkCiz(u);
+      };
+      img.src = URL.createObjectURL(f);
+    });
+  }
+  $('kGonder').onclick = function () {
+    var h = $('kHata'); h.style.display = 'none';
+    var kisi = $('kKisi').value, ad = kisi === '__yeni' ? $('kAd').value.trim() : kisi;
+    var g = { islem: 'isKazasi', anahtar: ANAHTAR, ad: ad, tarih: $('kTarih').value, saat: $('kSaat').value, yer: $('kYer').value.trim(),
+      nasil: $('kNasil').value.trim(), uzuv: $('kUzuv').value, hastane: $('kHastane').value, hastaneAdi: $('kHadi').value.trim(),
+      rapor: $('kRapor').value.replace(/\D/g, ''), tanik: $('kTanik').value.trim(), ekler: kEkler };
+    var hata = !kisi ? 'Personeli seçin.' : ad.length < 3 ? 'Ad soyad yazın.' : !g.tarih ? 'Kaza tarihini seçin.' : g.tarih > kBugun() ? 'Kaza tarihi bugünden ileri olamaz.'
+      : !g.saat ? 'Kaza saatini yazın.' : g.yer.length < 2 ? 'Kazanın olduğu yeri yazın.' : g.nasil.length < 5 ? 'Kazanın nasıl olduğunu yazın.'
+      : !g.uzuv ? 'Yaralanan yeri seçin.' : !g.hastane ? 'Hastaneye gidip gitmediğini seçin.' : '';
+    if (hata) { h.textContent = hata; h.style.display = 'block'; return; }
+    if (!navigator.onLine) { h.textContent = 'İnternet bağlantısı yok. Bildirim için internet gerekli.'; h.style.display = 'block'; return; }
+    var b = $('kGonder'); b.disabled = true; b.textContent = 'Gönderiliyor…';
+    api(g).then(function (c) {
+      if (!c || !c.ok) throw new Error((c && c.hata) || 'Gönderilemedi');
+      b.style.display = 'none';
+      var m = document.createElement('div'); m.className = 'makbuz';
+      m.innerHTML = '✓ Bildiriminiz <b></b>\'de büroya ulaştı.<br>Kaza no: <b></b><br>SGK son günü: <b></b>';
+      var bb = m.getElementsByTagName('b'); bb[0].textContent = c.zaman; bb[1].textContent = c.no; bb[2].textContent = c.sonGun;
+      b.parentNode.appendChild(m);
+      kazaListe.unshift({ no: c.no, ad: ad, tarih: g.tarih.split('-').reverse().join('.'), saat: g.saat, zaman: c.zaman, sonGun: c.sonGun, durum: 'Bekliyor', bildirge: false });
+      depo('evrakKaza_' + ANAHTAR, JSON.stringify(kazaListe)); kazalariCiz();
+    }).catch(function (e) { h.textContent = e.message || 'Gönderilemedi, tekrar deneyin.'; h.style.display = 'block'; b.disabled = false; b.textContent = 'Bildir'; });
+  };
+  kazalariCiz();
 
   /* ---------- Fatura talebi (mükellef → büro: "şu faturayı kesin") ---------- */
   var faturaVeri = { liste: [], alicilar: [] }, fEkler = [], fAraSon = '';
@@ -737,7 +830,7 @@
     if (!PU) return;
     puSatir = (PU.liste || []).map(function (p) {
       var r = p.kayit || {};
-      return { k: p.k, ad: p.ad, tc: p.tc, giris: p.giris, cikis: p.cikis, bolum: p.bolum || '', yillikOnce: +p.yillikOnce || 0, gecmis: p.gecmis || null, elle: !!p.elle, belgeVar: !!r.belge, belgeler: [],
+      return { k: p.k, ad: p.ad, tc: p.tc, giris: p.giris, cikis: p.cikis, bolum: p.bolum || '', gorev: p.gorev || '', yillikOnce: +p.yillikOnce || 0, gecmis: p.gecmis || null, elle: !!p.elle, belgeVar: !!r.belge, belgeler: [],
         kalemler: puKalemOku(r), not: puBos(r.not), dz: false, yeni: puYeniBos(), hata: '' };
     });
     $('puFormBaslik').textContent = '🗓️ ' + PU.ad + ' puantajı';
@@ -890,7 +983,7 @@
     'Ücretsiz izin': { b: 'ÜCRETSİZ İZİN TALEP FORMU', c: 'kendi isteğimle ücretsiz izin', ucretsiz: true, dugme: '📄 İzin formu', dosya: 'Ücretsiz İzin Formu' },
     'Devamsızlık': { b: 'DEVAMSIZLIK TUTANAĞI', tutanak: true, dugme: '📄 Tutanak', dosya: 'Devamsızlık Tutanağı' }
   };
-  /* o: {firma, sicil, formNo, tarih, ad, tc, bolum, giris, kidem, tur, yil, hak, once, bu, kalan, ilk, son, gunler, donus, aciklama} */
+  /* o: {firma, sicil, formNo, tarih, ad, tc, bolum, gorev, giris, kidem, tur, yil, hak, once, bu, kalan, ilk, son, gunler, donus, aciklama} */
   function izinFormTanim(o) {
     var f = IZIN_FORM[o.tur] || IZIN_FORM['Yıllık izin'], C = '#1f3a5f', bos = ' ';
     function bolum(baslik, satirlar) {
@@ -909,7 +1002,7 @@
       { canvas: [{ type: 'line', x1: 0, y1: 8, x2: 483, y2: 8, lineWidth: 1.2, lineColor: C }] },
       { text: f.b, fontSize: 16, bold: true, alignment: 'center', color: C, margin: [0, 14, 0, 2] },
       { text: f.tutanak ? '4857 sayılı İş Kanunu md. 25/II-g' : f.ucretsiz ? 'Personelin yazılı talebi üzerine verilen ücretsiz izin' : '4857 sayılı İş Kanunu md. ' + (f.hak ? '53–60' : o.tur === 'Doğum izni' ? '74' : 'Ek md. 2'), fontSize: 9, alignment: 'center', color: '#555', margin: [0, 0, 0, 14] },
-      bolum('PERSONEL BİLGİLERİ', [['Adı soyadı', o.ad, true], ['T.C. kimlik no', o.tc], ['Görevi / bölümü', o.bolum], ['İşe giriş tarihi', o.giris], ['Kıdem', o.kidem]])
+      bolum('PERSONEL BİLGİLERİ', [['Adı soyadı', o.ad, true], ['T.C. kimlik no', o.tc], ['Görevi', o.gorev], ['İşe giriş tarihi', o.giris], ['Kıdem', o.kidem]])
     ];
     function kutu(baslik, satirlar, yuk) {
       return { table: { widths: ['*'], heights: [18, yuk || 88], body: [[{ text: baslik, bold: true, fontSize: 10, color: '#fff', fillColor: C, margin: [2, 3, 0, 3] }], [{ stack: satirlar, margin: [4, 6, 4, 4] }]] }, layout: { hLineWidth: function () { return 0.6; }, vLineWidth: function () { return 0.6; }, hLineColor: function () { return '#8a99ab'; }, vLineColor: function () { return '#8a99ab'; } } };
@@ -1003,7 +1096,7 @@
     var harf = (s.ad || '').trim().split(/\s+/).map(function (w) { return w.charAt(0); }).join('').toLocaleUpperCase('tr').slice(0, 3);
     function iki(n) { return (n < 10 ? '0' : '') + n; }
     return { firma: ($('firmaAdi').textContent || '').replace(/\s·.*$/, ''), sicil: '', formNo: ay.y + '/' + iki(ay.a) + iki(g[0]) + (harf ? '-' + harf : ''), tarih: tarihYaz(new Date()),
-      ad: (s.ad || '').trim(), tc: /^\d{11}$/.test(s.tc || '') ? s.tc : '', bolum: s.bolum || '', giris: giris, kidem: kidem, toplam: !!gc,
+      ad: (s.ad || '').trim(), tc: /^\d{11}$/.test(s.tc || '') ? s.tc : '', bolum: s.bolum || '', gorev: s.gorev || '', giris: giris, kidem: kidem, toplam: !!gc,
       tur: k.t, yil: ay.y, hak: hak, once: once, bu: bu, kalan: kalan,
       ilk: tarihYaz(ilk), son: tarihYaz(son), gunler: bitisik ? '' : puGunKisa(g) + ' ' + puAyAd() + ' ' + ay.y,
       donus: tarihYaz(donus), aciklama: k.t === 'Mazeret izni' ? (k.a || '') : '' };
@@ -1444,6 +1537,7 @@
       soruVeri = { donem: c.donem || '', sorular: c.sorular || [] }; depo('evrakSoru_' + ANAHTAR, JSON.stringify(soruVeri)); sorulariCiz();
       talepler = c.talepler || []; depo('evrakTalep_' + ANAHTAR, JSON.stringify(talepler)); talepleriCiz();
       personelListe = c.personel || []; depo('evrakPersonel_' + ANAHTAR, JSON.stringify(personelListe)); bildirimleriCiz();
+      kazaListe = c.kazalar || []; depo('evrakKaza_' + ANAHTAR, JSON.stringify(kazaListe)); kazalariCiz();
       if (c.faturalar) { faturaVeri = c.faturalar; depo('evrakFatura_' + ANAHTAR, JSON.stringify(faturaVeri)); faturalariCiz(); }
       if (c.belgeler) { belgeVeri = c.belgeler; depo('evrakBelge_' + ANAHTAR, JSON.stringify(belgeVeri)); if ($('dolap').classList.contains('acik')) dolapCiz(); else dolapDugmesi(); }
       sekmeDurumu();

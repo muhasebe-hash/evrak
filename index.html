@@ -91,6 +91,18 @@
   #fForm .tik { display:flex; align-items:center; gap:12px; background:#fff; border:1.5px solid var(--cizgi); border-radius:10px; padding:14px 12px; font-size:16px; margin-bottom:6px; cursor:pointer; }
   #fForm .tik input { display:inline-block; width:24px; height:24px; margin:0; padding:0; flex:none; accent-color:var(--ana); }
   #fAlici { font-size:14px; color:#2e7d32; font-weight:600; margin:-6px 0 10px; min-height:0; }
+  #kForm { position:fixed; inset:0; background:var(--zemin); z-index:11; display:none; flex-direction:column; }
+  #kForm.acik { display:flex; }
+  #kForm .pUst { background:var(--ana); color:#fff; padding:calc(14px + env(safe-area-inset-top)) 18px 14px; display:flex; justify-content:space-between; align-items:center; font-size:18px; }
+  #kForm .pUst button { background:none; border:none; color:#fff; font-size:22px; }
+  #kForm .pIc { flex:1; overflow:auto; padding:16px; padding-bottom:calc(30px + env(safe-area-inset-bottom)); max-width:520px; width:100%; margin:0 auto; box-sizing:border-box; }
+  #kForm label { display:block; font-weight:600; font-size:15px; margin-bottom:12px; }
+  #kForm input, #kForm select, #kForm textarea { display:block; width:100%; margin-top:6px; border:1.5px solid var(--cizgi); border-radius:10px; padding:11px 10px; font-size:16px; font-family:inherit; background:#fff; box-sizing:border-box; }
+  #kForm input[type=file] { display:none; }
+  #kForm .kIki { display:flex; gap:10px; }
+  #kForm .kIki label { flex:1; min-width:0; }
+  .kUyari { background:#fdecea; color:#8e1b12; border:1.5px solid #e8a39c; border-radius:12px; padding:12px 14px; font-size:15px; line-height:1.45; margin-bottom:14px; }
+  .kUyari b { display:block; }
   .pEkBaslik { font-weight:600; font-size:15px; margin:6px 0 8px; }
   .bld { border-top:1px solid var(--cizgi); padding:10px 0; font-size:14px; }
   .bld:first-child { margin-top:12px; }
@@ -306,6 +318,12 @@
         <div class="ipucu">İşe giriş bildirimini personel başlamadan önce yapın. Her bildirimin gönderilme saati kayıt altına alınır.</div>
         <div id="bildirimler"></div>
       </div>
+      <div class="kart" id="kazaKart">
+        <p class="baslik">🚑 İş kazası</p>
+        <button type="button" class="btn ikincil" id="kazaBtn" style="width:100%">➕ İş kazası bildir</button>
+        <div class="ipucu">Kaza olunca hemen bildirin. SGK bildirimi kazadan sonra 3 iş günü içinde yapılmalı.</div>
+        <div id="kazalar"></div>
+      </div>
     </div>
     <div id="sRaporlama" style="display:none">
       <div class="kart" id="maliKart" style="display:none">
@@ -416,6 +434,36 @@
     </div>
   </div>
 
+  <div id="kForm">
+    <div class="pUst"><b>🚑 İş kazası bildirimi</b><button type="button" id="kKapat" aria-label="Kapat">✕</button></div>
+    <div class="pIc">
+      <div class="kUyari"><b>⚠️ SGK bildirimi kazadan sonra 3 iş günü içinde yapılmalı.</b>Kazayı hemen bildirin, büro SGK'ya bildirir.</div>
+      <label>Personel *<select id="kKisi"></select></label>
+      <label id="kAdAlan" style="display:none">Ad Soyad *<input id="kAd" autocomplete="off"></label>
+      <div class="kIki">
+        <label>Kaza tarihi *<input id="kTarih" type="date"></label>
+        <label>Saati *<input id="kSaat" type="time"></label>
+      </div>
+      <label>Kazanın olduğu yer *<input id="kYer" placeholder="Örn: Atölye, tezgâh başı"></label>
+      <label>Kaza nasıl oldu? *<textarea id="kNasil" rows="3" placeholder="Kısaca anlatın"></textarea></label>
+      <label>Yaralanan yer *<select id="kUzuv"><option value="">Seçin</option><option>Baş / yüz</option><option>Göz</option><option>Boyun</option><option>Omuz / kol</option><option>El / parmak</option><option>Sırt / bel</option><option>Göğüs / karın</option><option>Bacak / diz</option><option>Ayak / ayak bileği</option><option>Birden fazla yer</option><option>Diğer</option></select></label>
+      <label>Hastaneye gitti mi? *<select id="kHastane"><option value="">Seçin</option><option>Evet</option><option>Hayır</option></select></label>
+      <label id="kHadiAlan" style="display:none">Hastane adı<input id="kHadi" placeholder="Örn: Devlet Hastanesi"></label>
+      <label>Raporlu gün<input id="kRapor" inputmode="numeric" maxlength="3" placeholder="Rapor verildiyse gün sayısı"></label>
+      <label>Tanıklar<input id="kTanik" placeholder="Kazayı gören kişiler"></label>
+      <div class="pEkBaslik">Fotoğraf / rapor (varsa)</div>
+      <div class="btnler">
+        <button type="button" class="btn ikincil" id="kEkKamera">📷 Fotoğraf Çek</button>
+        <button type="button" class="btn ikincil" id="kEkGaleri">🖼️ Galeriden</button>
+      </div>
+      <input type="file" id="kEkK" accept="image/*" capture="environment">
+      <input type="file" id="kEkG" accept="image/*,application/pdf" multiple>
+      <div class="onizleme" id="kEkler"></div>
+      <div id="kHata" class="ozet hata" style="display:none"></div>
+      <button type="button" class="btn ana" id="kGonder" style="margin-top:14px">Bildir</button>
+    </div>
+  </div>
+
   <div id="puForm">
     <div class="pUst"><b id="puFormBaslik">🗓️ Puantaj</b><button type="button" id="puKapat" aria-label="Kapat">✕</button></div>
     <div class="pIc">
@@ -504,6 +552,6 @@
   </div>
 
   <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla</script>
-  <script src="app.js?v=49"></script>
+  <script src="app.js?v=50"></script>
 </body>
 </html>
