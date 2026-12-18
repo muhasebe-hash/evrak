@@ -455,6 +455,11 @@
         <div id="bankaListe"></div>
         <button type="button" class="btn ana" id="hepsiniPaylas" style="margin-top:10px">📤 Hepsini paylaş</button>
       </div>
+      <div class="kart" id="gecmisKart" style="display:none">
+        <p class="baslik">🗂️ Önceki yıllara ait belgeler</p>
+        <div class="ipucu" style="margin:-6px 0 6px">Eski dönem mizanları, beyannameler ve diğer önceki belgeler.</div>
+        <div id="gecmisListe"></div>
+      </div>
       <div class="kart" id="digerKart">
         <p class="baslik">📁 Diğer belgeler</p>
         <label for="digerSec" style="display:block;font-weight:600;font-size:15px;margin-bottom:6px">Hangi belgeyi talep etmiştiniz?</label>
@@ -493,6 +498,6 @@
   </div>
 
   <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla</script>
-  <script src="app.js?v=37"></script>
+  <script src="app.js?v=38"></script>
 </body>
 </html>

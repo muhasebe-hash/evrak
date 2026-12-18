@@ -992,7 +992,8 @@
   try { belgeVeri = JSON.parse(depo('evrakBelge_' + ANAHTAR) || 'null') || belgeVeri; } catch (e) {}
   function dolapDugmesi() {
     var g = belgeVeri.liste.filter(function (b) { return b.guncel; }), y = g.some(function (b) { return b.yeni; });
-    var d = $('dolapBtn'); d.textContent = '🗄️ Belgelerim' + (g.length ? ' (' + g.length + ')' : '');
+    var n = (belgeVeri.liste || []).length;
+    var d = $('dolapBtn'); d.textContent = '🗄️ Belgelerim' + (n ? ' (' + n + ')' : '');
     if (y) { var s = document.createElement('span'); s.className = 'yeniEt'; s.textContent = 'YENİ'; d.appendChild(s); }
   }
   function belgeSatiri(b) {
@@ -1028,6 +1029,10 @@
     });
     banka.filter(function (b) { return !SIRA.some(function (t) { return t.kod === b.kod; }); }).forEach(function (b) { bk.appendChild(belgeSatiri(b)); });
     digerSecimCiz(diger);
+    // Önceki yıllara ait belgeler (her türün en yenisi yukarıda; eskiler burada, kaybolmasın)
+    var gecmis = L.filter(function (b) { return !b.guncel; }), gk = $('gecmisListe'); gk.innerHTML = '';
+    gecmis.forEach(function (b) { gk.appendChild(belgeSatiri(b)); });
+    $('gecmisKart').style.display = gecmis.length ? '' : 'none';
     $('hepsiniPaylas').style.display = banka.length > 1 ? '' : 'none';
     $('hepsiniPaylas').textContent = paylasilir() ? '📤 Hepsini paylaş' : '⬇️ Hepsini indir';
     var ik = $('istekler'); ik.innerHTML = '';
