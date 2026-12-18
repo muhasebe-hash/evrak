@@ -1122,16 +1122,17 @@
       arr.forEach(function (b) { k.appendChild(belgeSatiri(b)); });
     }
     // Banka dosyası sabit sıra: vergi levhası (en son hali) → son dönem beyanname → mizan (yoksa yeri boş görünür), sonra diğerleri
-    var SIRA = [{ kod: 'VERGI_LEVHASI', ad: 'Vergi levhası' }, { kod: 'GECICI_BEYAN', ad: 'Son dönem beyannamesi' }, { kod: 'DONEM_MIZAN', ad: 'Dönem mizanı' }];
+    // Üstte yalnız: vergi levhası, son dönem beyannamesi (geçici ya da kurumlar/gelir, hangisi yeniyse sunucu seçer) ve mizanı
+    var SIRA = [{ kod: ['VERGI_LEVHASI'], ad: 'Vergi levhası' }, { kod: ['GECICI_BEYAN', 'YILLIK_BEYAN'], ad: 'Son dönem beyannamesi' }, { kod: ['DONEM_MIZAN'], ad: 'Dönem mizanı' }];
     var bk = $('bankaListe'); bk.innerHTML = '';
     SIRA.forEach(function (t) {
-      var x = banka.filter(function (b) { return b.kod === t.kod; })[0];
+      var x = banka.filter(function (b) { return t.kod.indexOf(b.kod) >= 0; })[0];
       if (x) { bk.appendChild(belgeSatiri(x)); return; }
       var d = document.createElement('div'); d.className = 'blg'; d.style.opacity = '.5';
       var a = document.createElement('div'); a.className = 'bAd'; a.textContent = t.ad;
       var sm = document.createElement('small'); sm.textContent = 'Büro tarafından yüklenecek'; a.appendChild(sm); d.appendChild(a); bk.appendChild(d);
     });
-    banka.filter(function (b) { return !SIRA.some(function (t) { return t.kod === b.kod; }); }).forEach(function (b) { bk.appendChild(belgeSatiri(b)); });
+    banka.filter(function (b) { return !SIRA.some(function (t) { return t.kod.indexOf(b.kod) >= 0; }); }).forEach(function (b) { bk.appendChild(belgeSatiri(b)); });
     digerSecimCiz(diger);
     // Önceki yıllara ait belgeler (her türün en yenisi yukarıda; eskiler burada, kaybolmasın)
     var gecmis = gecmisBelgeler(), gk = $('gecmisListe'); gk.innerHTML = '';
