@@ -968,7 +968,7 @@
   }
   /* PDF'i aç: bilgisayar ve Android'de doğrudan iner; iPhone/iPad'de (ana ekran uygulaması indirme yapamaz)
      PDF uygulama içinde açılır, "Dosyalara kaydet" ile iPhone'a kaydedilir */
-  function pdfAc(f) {
+  function izinPdfGoster(f) {
     var url = URL.createObjectURL(f);
     var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     if (!ios) {
@@ -998,7 +998,7 @@
       var tur = { 'Yıllık izin': 'Yıllık İzin', 'Mazeret izni': 'Mazeret İzni', 'Doğum izni': 'Doğum İzni' }[o.tur] || 'İzin';
       var ad = tur + ' Formu - ' + (o.ad || 'Personel') + ' - ' + o.ilk + '.pdf';
       var f = new File([blob], ad, { type: 'application/pdf' }); btn.disabled = false; btn.textContent = eski;
-      pdfAc(f);
+      izinPdfGoster(f);
     }).catch(function (e) { btn.disabled = false; btn.textContent = eski; alert(e.message || 'Form hazırlanamadı.'); });
   }
   function puIki(a, b) { var d = document.createElement('div'); d.className = 'iki'; d.appendChild(a); d.appendChild(b); return d; }
