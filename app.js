@@ -572,15 +572,15 @@
     function bolum(baslik, satirlar) {
       var body = [[{ text: baslik, colSpan: 2, bold: true, color: '#fff', fillColor: C, fontSize: 10.5, margin: [2, 3, 0, 3] }, {}]];
       satirlar.forEach(function (r) {
-        body.push([{ text: r[0], fontSize: 10, color: '#333', margin: [2, 4, 0, 4] },
-          { text: r[1] === '' || r[1] == null ? bos : String(r[1]), fontSize: 10.5, bold: !!r[2], margin: [2, 4, 0, 4], fillColor: r[2] ? '#eef3f9' : null }]);
+        body.push([{ text: r[0], fontSize: 10, color: '#333', margin: [2, 3, 0, 3] },
+          { text: r[1] === '' || r[1] == null ? bos : String(r[1]), fontSize: 10.5, bold: !!r[2], margin: [2, 3, 0, 3], fillColor: r[2] ? '#eef3f9' : null }]);
       });
-      return { table: { widths: [165, '*'], body: body }, layout: cizgi, margin: [0, 0, 0, 10] };
+      return { table: { widths: [165, '*'], body: body }, layout: cizgi, margin: [0, 0, 0, 8] };
     }
     function kutu(baslik, satirlar, yuk) {
-      return { table: { widths: ['*'], heights: [18, yuk || 64], body: [[{ text: baslik, bold: true, fontSize: 10, color: '#fff', fillColor: C, margin: [2, 3, 0, 3] }], [{ stack: satirlar, margin: [4, 6, 4, 4] }]] }, layout: cizgi };
+      return { table: { widths: ['*'], heights: [18, yuk || 46], body: [[{ text: baslik, bold: true, fontSize: 10, color: '#fff', fillColor: C, margin: [2, 3, 0, 3] }], [{ stack: satirlar, margin: [4, 6, 4, 4] }]] }, layout: cizgi };
     }
-    function imza(baslik, ad, alt) { return kutu(baslik, [{ text: 'Adı soyadı: ' + (ad || ''), fontSize: 10 }, { text: alt || 'İmza:', fontSize: 10, margin: [0, 22, 0, 0] }]); }
+    function imza(baslik, ad, alt) { return kutu(baslik, [{ text: 'Adı soyadı: ' + (ad || ''), fontSize: 10 }, { text: alt || 'İmza:', fontSize: 10, margin: [0, 14, 0, 0] }]); }
     var firma = (ISYERI && ISYERI.unvan) || ($('firmaAdi').textContent || '').replace(/\s·.*$/, ''), sicil = (ISYERI && ISYERI.sicil) || '';
     var hst = b.hastane === 'Evet' ? 'Evet' + (b.hadi ? ' · ' + b.hadi : '') : (b.hastane || '');
     var kz = [['Kaza tarihi', b.tarih, true], ['Kaza saati', b.saat], ['Kazanın olduğu yer', b.yer], ['Kazanın nasıl olduğu', b.nasil],
@@ -597,16 +597,16 @@
       { text: '5510 sayılı Kanun md. 13 ve 6331 sayılı İş Sağlığı ve Güvenliği Kanunu md. 14', fontSize: 9, alignment: 'center', color: '#555', margin: [0, 0, 0, 12] },
       bolum('KAZALI PERSONEL', [['Adı soyadı', b.ad, true], ['Görevi', p.gorev || ''], ['İşe giriş tarihi', p.giris || '']]),
       bolum('KAZA BİLGİLERİ', kz),
-      { text: 'Yukarıda bilgileri yazılı personel, belirtilen tarih ve saatte işyerinde yukarıda anlatıldığı şekilde iş kazası geçirmiştir. Olay yerinde durum tespit edilerek işbu tutanak tanıkların huzurunda birlikte düzenlenmiş ve imza altına alınmıştır.', fontSize: 10.5, margin: [0, 2, 0, 10], lineHeight: 1.25 }
+      { text: 'Yukarıda bilgileri yazılı personel, belirtilen tarih ve saatte işyerinde yukarıda anlatıldığı şekilde iş kazası geçirmiştir. Olay yerinde durum tespit edilerek işbu tutanak tanıkların huzurunda birlikte düzenlenmiş ve imza altına alınmıştır.', fontSize: 10.5, margin: [0, 2, 0, 8], lineHeight: 1.2 }
     ];
     if (!taniklar.length) taniklar = ['', ''];
-    for (var i = 0; i < taniklar.length; i += 2) {
-      var sat = [imza('TANIK ' + (i + 1), taniklar[i])];
-      sat.push(i + 1 < taniklar.length ? imza('TANIK ' + (i + 2), taniklar[i + 1]) : { text: '' });
-      icerik.push({ columns: sat, columnGap: 12, margin: [0, 0, 0, 8], unbreakable: true });
+    for (var i = 0; i < taniklar.length; i += 3) {
+      var sat = [];
+      for (var j = i; j < i + 3; j++) sat.push(j < taniklar.length ? imza('TANIK ' + (j + 1), taniklar[j]) : { text: '' });
+      icerik.push({ columns: sat, columnGap: 10, margin: [0, 0, 0, 8], unbreakable: true });
     }
     icerik.push({ columns: [imza('KAZALI PERSONEL', b.ad), imza('İŞVEREN / VEKİLİ', '', 'Kaşe, imza:')], columnGap: 12, margin: [0, 4, 0, 0], unbreakable: true });
-    return { pageSize: 'A4', pageMargins: [56, 40, 56, 46], defaultStyle: { fontSize: 10.5, color: '#111' }, content: icerik,
+    return { pageSize: 'A4', pageMargins: [56, 34, 56, 40], defaultStyle: { fontSize: 10.5, color: '#111' }, content: icerik,
       footer: function () { return { text: 'Bu tutanak iki nüsha düzenlenir; imzalı nüsha büroya yüklenir, bir nüshası personel özlük dosyasında saklanır.', fontSize: 8.5, color: '#666', alignment: 'center', margin: [0, 14, 0, 0] }; } };
   }
   function kazaTutanakIndir(b, btn) {
