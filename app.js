@@ -737,7 +737,7 @@
     if (!PU) return;
     puSatir = (PU.liste || []).map(function (p) {
       var r = p.kayit || {};
-      return { k: p.k, ad: p.ad, tc: p.tc, giris: p.giris, cikis: p.cikis, elle: !!p.elle, belgeVar: !!r.belge, belgeler: [],
+      return { k: p.k, ad: p.ad, tc: p.tc, giris: p.giris, cikis: p.cikis, bolum: p.bolum || '', yillikOnce: +p.yillikOnce || 0, elle: !!p.elle, belgeVar: !!r.belge, belgeler: [],
         kalemler: puKalemOku(r), not: puBos(r.not), dz: false, yeni: puYeniBos(), hata: '' };
     });
     $('puFormBaslik').textContent = '🗓️ ' + PU.ad + ' puantajı';
@@ -866,6 +866,103 @@
     s.kalemler.push({ t: y.t, g: gl, s: puMesai(y.t) ? String(tutarOku(y.s)) : '', a: puAckIster(y.t) || y.t === 'Kısmi çalışma' ? (y.a || '').trim() : '', n: 0 });
     s.yeni = puYeniBos(); return '';
   }
+  /* İzin formu (yıllık, mazeret, doğum): puantaj kaleminden dolu PDF, imza yerleri boş */
+  var IZIN_FORM = {
+    'Yıllık izin': { b: 'YILLIK ÜCRETLİ İZİN FORMU', c: 'yıllık ücretli iznimi', hak: true },
+    'Mazeret izni': { b: 'MAZERET İZNİ FORMU', c: 'mazeret iznimi' },
+    'Doğum izni': { b: 'DOĞUM İZNİ FORMU', c: 'doğum iznimi' }
+  };
+  /* o: {firma, sicil, formNo, tarih, ad, tc, bolum, giris, kidem, tur, yil, hak, once, bu, kalan, ilk, son, gunler, donus, aciklama} */
+  function izinFormTanim(o) {
+    var f = IZIN_FORM[o.tur] || IZIN_FORM['Yıllık izin'], C = '#1f3a5f', bos = ' ';
+    function bolum(baslik, satirlar) {
+      var body = [[{ text: baslik, colSpan: 2, bold: true, color: '#fff', fillColor: C, fontSize: 10.5, margin: [2, 3, 0, 3] }, {}]];
+      satirlar.forEach(function (r) {
+        body.push([{ text: r[0], fontSize: 10, color: '#333', margin: [2, 4, 0, 4] },
+          { text: r[1] === '' || r[1] == null ? bos : String(r[1]), fontSize: 10.5, bold: !!r[2], margin: [2, 4, 0, 4], fillColor: r[2] ? '#eef3f9' : null }]);
+      });
+      return { table: { widths: [165, '*'], body: body }, layout: { hLineWidth: function () { return 0.6; }, vLineWidth: function () { return 0.6; }, hLineColor: function () { return '#8a99ab'; }, vLineColor: function () { return '#8a99ab'; } }, margin: [0, 0, 0, 12] };
+    }
+    var icerik = [
+      { columns: [
+        { width: '*', stack: [{ text: o.firma, bold: true, fontSize: 12 }, { text: 'SGK işyeri sicil no: ' + (o.sicil || '..........................................'), fontSize: 9.5, color: '#444', margin: [0, 4, 0, 0] }] },
+        { width: 170, table: { widths: [60, '*'], body: [[{ text: 'Form no', fontSize: 9.5, color: '#444' }, { text: o.formNo, fontSize: 9.5, bold: true }], [{ text: 'Tarih', fontSize: 9.5, color: '#444' }, { text: o.tarih, fontSize: 9.5, bold: true }]] }, layout: { hLineWidth: function () { return 0.6; }, vLineWidth: function () { return 0.6; }, hLineColor: function () { return '#8a99ab'; }, vLineColor: function () { return '#8a99ab'; } } }
+      ] },
+      { canvas: [{ type: 'line', x1: 0, y1: 8, x2: 483, y2: 8, lineWidth: 1.2, lineColor: C }] },
+      { text: f.b, fontSize: 16, bold: true, alignment: 'center', color: C, margin: [0, 14, 0, 2] },
+      { text: '4857 sayılı İş Kanunu md. ' + (f.hak ? '53–60' : o.tur === 'Doğum izni' ? '74' : 'Ek md. 2'), fontSize: 9, alignment: 'center', color: '#555', margin: [0, 0, 0, 14] },
+      bolum('PERSONEL BİLGİLERİ', [['Adı soyadı', o.ad, true], ['T.C. kimlik no', o.tc], ['Görevi / bölümü', o.bolum], ['İşe giriş tarihi', o.giris], ['Kıdem', o.kidem]])
+    ];
+    if (f.hak) icerik.push(bolum('İZİN HAKKI (' + o.yil + ')', [['Hak edilen izin', o.hak], ['Daha önce kullanılan', o.once], ['Bu izinde kullanılan', o.bu + ' gün'], ['Kalan izin', o.kalan, true]]));
+    var donem = [['İzin türü', o.tur], ['İzne başlama tarihi', o.ilk], ['İzin bitiş tarihi', o.son]];
+    if (o.gunler) donem.push(['İzin günleri', o.gunler]);
+    if (!f.hak) donem.push(['İzin süresi', o.bu + ' gün']);
+    if (o.aciklama) donem.push(['Mazeret / açıklama', o.aciklama]);
+    donem.push(['İşe dönüş tarihi', o.donus, true], ['İzinde bulunacağı adres / telefon', '']);
+    icerik.push(bolum('İZİN DÖNEMİ', donem));
+    icerik.push({ text: 'Yukarıda belirtilen tarihler arasında ' + f.c + ' kullanmak istiyorum. Gereğini arz ederim.', fontSize: 10.5, margin: [0, 4, 0, 16], lineHeight: 1.25 });
+    function kutu(baslik, satirlar) {
+      return { table: { widths: ['*'], heights: [18, 88], body: [[{ text: baslik, bold: true, fontSize: 10, color: '#fff', fillColor: C, margin: [2, 3, 0, 3] }], [{ stack: satirlar, margin: [4, 6, 4, 4] }]] }, layout: { hLineWidth: function () { return 0.6; }, vLineWidth: function () { return 0.6; }, hLineColor: function () { return '#8a99ab'; }, vLineColor: function () { return '#8a99ab'; } } };
+    }
+    icerik.push({ columns: [
+      kutu('TALEP EDEN PERSONEL', [{ text: 'Adı soyadı: ' + (o.ad || ''), fontSize: 10 }, { text: 'İmza:', fontSize: 10, margin: [0, 26, 0, 0] }]),
+      kutu('İŞVEREN / YETKİLİ', [{ text: 'Uygundur.', fontSize: 10, bold: true }, { text: 'Adı soyadı:', fontSize: 10, margin: [0, 8, 0, 0] }, { text: 'Kaşe, imza:', fontSize: 10, margin: [0, 18, 0, 0] }])
+    ], columnGap: 16 });
+    return { pageSize: 'A4', pageMargins: [56, 40, 56, 46], defaultStyle: { fontSize: 10.5, color: '#111' }, content: icerik,
+      footer: function () { return { text: 'Bu form iki nüsha düzenlenir, bir nüshası personel özlük dosyasında saklanır.', fontSize: 8.5, color: '#666', alignment: 'center', margin: [0, 14, 0, 0] }; } };
+  }
+  var pdfYukleniyor = null;
+  function pdfMakeYukle() {
+    if (window.pdfMake && window.pdfMake.vfs) return Promise.resolve();
+    if (pdfYukleniyor) return pdfYukleniyor;
+    function js(u) { return new Promise(function (ok, red) { var e = document.createElement('script'); e.src = u; e.onload = ok; e.onerror = function () { red(new Error('Form hazırlanamadı, internetinizi kontrol edin.')); }; document.head.appendChild(e); }); }
+    var k = 'https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.12/';
+    pdfYukleniyor = js(k + 'pdfmake.min.js').then(function () { return js(k + 'vfs_fonts.js'); }).catch(function (e) { pdfYukleniyor = null; throw e; });
+    return pdfYukleniyor;
+  }
+  function tarihYaz(d) { function i(n) { return (n < 10 ? '0' : '') + n; } return i(d.getDate()) + '.' + i(d.getMonth() + 1) + '.' + d.getFullYear(); }
+  function trTarih(t) { var m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(t || ''); return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; }
+  function izinFormVeri(s, k) {
+    var ay = puAyBilgi(), g = k.g.slice().sort(function (a, b) { return a - b; });
+    var ilk = new Date(ay.y, ay.a - 1, g[0]), son = new Date(ay.y, ay.a - 1, g[g.length - 1]);
+    var donus = new Date(son.getTime()); do { donus.setDate(donus.getDate() + 1); } while (donus.getDay() === 0);
+    var bitisik = g[g.length - 1] - g[0] + 1 === g.length;
+    // Kıdem ve yıllık izin hakkı (4857 md. 53: 1-5 yıl 14, 5-15 yıl 20, 15+ yıl 26 gün)
+    var gr = trTarih(s.giris), kidem = '', hak = '', hakSayi = null;
+    if (gr && gr <= ilk) {
+      var aySay = (ilk.getFullYear() - gr.getFullYear()) * 12 + ilk.getMonth() - gr.getMonth() - (ilk.getDate() < gr.getDate() ? 1 : 0);
+      var yl = Math.floor(aySay / 12), am = aySay % 12;
+      kidem = (yl ? yl + ' yıl ' : '') + (am ? am + ' ay' : (yl ? '' : '1 aydan az'));
+      if (yl < 1) hak = '1 yıllık çalışma dolmadı';
+      else { hakSayi = yl < 5 ? 14 : yl < 15 ? 20 : 26; hak = hakSayi + ' gün'; }
+    }
+    // Daha önce kullanılan: bu yılın önceki aylarındaki puantajlar + bu ay bu izinden önce girilen yıllık izinler
+    var once = +s.yillikOnce || 0;
+    s.kalemler.forEach(function (x) { if (x !== k && x.t === 'Yıllık izin' && x.g.length && Math.min.apply(null, x.g) < g[0]) once += x.g.length; });
+    var bu = g.length, kalan = hakSayi != null ? Math.max(0, hakSayi - once - bu) + ' gün' : '';
+    var harf = (s.ad || '').trim().split(/\s+/).map(function (w) { return w.charAt(0); }).join('').toLocaleUpperCase('tr').slice(0, 3);
+    function iki(n) { return (n < 10 ? '0' : '') + n; }
+    return { firma: ($('firmaAdi').textContent || '').replace(/\s·.*$/, ''), sicil: '', formNo: ay.y + '/' + iki(ay.a) + iki(g[0]) + (harf ? '-' + harf : ''), tarih: tarihYaz(new Date()),
+      ad: (s.ad || '').trim(), tc: /^\d{11}$/.test(s.tc || '') ? s.tc : '', bolum: s.bolum || '', giris: s.giris || '', kidem: kidem,
+      tur: k.t, yil: ay.y, hak: hak, once: once + ' gün', bu: bu, kalan: kalan,
+      ilk: tarihYaz(ilk), son: tarihYaz(son), gunler: bitisik ? '' : puGunKisa(g) + ' ' + puAyAd() + ' ' + ay.y,
+      donus: tarihYaz(donus), aciklama: k.t === 'Mazeret izni' ? (k.a || '') : '' };
+  }
+  function izinFormu(s, k, btn) {
+    if (btn._dosya) { if (paylasilir()) paylas([btn._dosya], btn, btn.dataset.eski); else indir(btn._dosya); return; }
+    if (!k.g.length) { alert('Önce takvimden izin günlerini seçin.'); return; }
+    var eski = btn.dataset.eski || btn.textContent; btn.dataset.eski = eski;
+    btn.disabled = true; btn.textContent = 'Hazırlanıyor…';
+    var o = izinFormVeri(s, k);
+    pdfMakeYukle().then(function () {
+      return new Promise(function (ok) { window.pdfMake.createPdf(izinFormTanim(o)).getBlob(ok); });
+    }).then(function (blob) {
+      var ad = (IZIN_FORM[o.tur] ? o.tur : 'İzin') + ' formu - ' + (o.ad || 'Personel') + '.pdf';
+      var f = new File([blob], ad, { type: 'application/pdf' }); btn._dosya = f; btn.disabled = false;
+      if (paylasilir()) return paylas([f], btn, eski);
+      btn.textContent = eski; indir(f);
+    }).catch(function (e) { btn.disabled = false; btn.textContent = eski; alert(e.message || 'Form hazırlanamadı.'); });
+  }
   function puIki(a, b) { var d = document.createElement('div'); d.className = 'iki'; d.appendChild(a); d.appendChild(b); return d; }
   function puCiz() {
     var k = $('puSatirlar'); k.innerHTML = '';
@@ -885,11 +982,18 @@
         s.kalemler.forEach(function (kl, ki) {
           var r = document.createElement('div'); r.className = 'r' + (puMesai(kl.t) ? ' m' : PU_IZIN[kl.t] ? ' i' : ' e');
           var y = document.createElement('span'); y.textContent = puKalemYazi(kl); r.appendChild(y);
+          if (IZIN_FORM[kl.t] && kl.g.length) r.appendChild(dugme('📄 İzin formu', 'sil', function () { izinFormu(s, kl, this); }));
           if (s.dz) r.appendChild(dugme('✕', 'sil', function () { s.kalemler.splice(ki, 1); puCiz(); }));
           ls.appendChild(r);
         });
         d.appendChild(ls);
         if (s.dz) { var tp = document.createElement('div'); tp.className = 'ipucu'; tp.textContent = 'Eksik gün toplamı: ' + (eg || 0) + ' (izinler eksik gün sayılmaz)'; d.appendChild(tp); }
+        if (!s.dz && s.kalemler.some(function (x) { return IZIN_FORM[x.t]; })) {
+          var ib = document.createElement('div'); ib.className = 'bel';
+          ib.appendChild(dugme('📎 İmzalı formu ekle', '', function () { puBelgeHedef = s; $('puBelgeSec').click(); }));
+          ib.appendChild(document.createTextNode(s.belgeler.length ? s.belgeler.length + ' belge eklendi, puantajla gönderilir' : s.belgeVar ? 'Belge daha önce gönderildi' : 'İsteğe bağlı, puantajla gönderilir'));
+          d.appendChild(ib);
+        }
       }
       if (!s.dz) {
         d.appendChild(dugme(s.kalemler.length ? '✏️ Düzenle / ekle' : '➕ Ekle (rapor, gelmediği gün, izin, mesai)', 'ac', function () { s.dz = true; s.hata = ''; puCiz(); }));
