@@ -493,8 +493,9 @@
     Array.prototype.slice.call(files).forEach(function (f) {
       if (pEkler.length >= 6) return;
       var bt = belgeTipi(f);
+      if (bt && bt.yasak) { alert(YASAK_MESAJ); return; }
       if (bt) {
-        var r = new FileReader(); r.onload = function () { pEkler.push({ veri: String(r.result).split(',')[1], tip: bt.tip }); pEkCiz(bt.etiket); }; r.readAsDataURL(f); return;
+        var r = new FileReader(); r.onload = function () { pEkler.push({ veri: String(r.result).split(',')[1], tip: bt.tip, ad: f.name }); pEkCiz(bt.etiket); }; r.readAsDataURL(f); return;
       }
       var img = new Image();
       img.onload = function () {
@@ -594,8 +595,9 @@
     Array.prototype.slice.call(files).forEach(function (f) {
       if (kEkler.length >= 8) return;
       var bt = belgeTipi(f);
+      if (bt && bt.yasak) { alert(YASAK_MESAJ); return; }
       if (bt) {
-        var r = new FileReader(); r.onload = function () { kEkler.push({ veri: String(r.result).split(',')[1], tip: bt.tip }); kEkCiz(bt.etiket); }; r.readAsDataURL(f); return;
+        var r = new FileReader(); r.onload = function () { kEkler.push({ veri: String(r.result).split(',')[1], tip: bt.tip, ad: f.name }); kEkCiz(bt.etiket); }; r.readAsDataURL(f); return;
       }
       var img = new Image();
       img.onload = function () {
@@ -696,8 +698,9 @@
     Array.prototype.slice.call(files).forEach(function (f) {
       if (fEkler.length >= 4) return;
       var bt = belgeTipi(f);
+      if (bt && bt.yasak) { alert(YASAK_MESAJ); return; }
       if (bt) {
-        var r = new FileReader(); r.onload = function () { fEkler.push({ veri: String(r.result).split(',')[1], tip: bt.tip }); fEkCiz(bt.etiket); }; r.readAsDataURL(f); return;
+        var r = new FileReader(); r.onload = function () { fEkler.push({ veri: String(r.result).split(',')[1], tip: bt.tip, ad: f.name }); fEkCiz(bt.etiket); }; r.readAsDataURL(f); return;
       }
       var img = new Image();
       img.onload = function () {
@@ -786,19 +789,27 @@
       .then(function () { btn.textContent = eski; btn.disabled = false; });
   }
   /* PDF ve Excel (xlsx, xls, csv) olduğu gibi gönderilir; resim değilse { tip, etiket } döner */
+  // Resim (jpeg/png/heic/heif/webp) → null: küçültülüp JPEG gider. Program dosyası → {yasak}. Diğer her dosya olduğu gibi gider.
+  var YASAK_UZ = /^(exe|apk|bat|cmd|msi|sh|js|scr|com|vbs|ps1|jar|dll)$/;
+  var YASAK_MESAJ = 'Program dosyaları (exe, apk vb.) gönderilemez.';
   function belgeTipi(f) {
     var n = String(f.name || '').toLowerCase(), t = String(f.type || '').toLowerCase();
-    if (/\.csv$/.test(n)) return { tip: 'text/csv', etiket: '📊 Excel', excel: true };
-    if (/\.xlsx$/.test(n) || /spreadsheetml/.test(t)) return { tip: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', etiket: '📊 Excel', excel: true };
-    if (/\.xls$/.test(n) || /ms-excel/.test(t)) return { tip: 'application/vnd.ms-excel', etiket: '📊 Excel', excel: true };
+    var uz = (n.match(/\.([a-z0-9]{1,8})$/) || [])[1] || '';
+    if (YASAK_UZ.test(uz)) return { yasak: true };
+    if (/^image\/(jpeg|png|heic|heif|webp)$/.test(t) || /^(jpe?g|png|heic|heif|webp)$/.test(uz)) return null;
+    if (uz === 'csv') return { tip: 'text/csv', etiket: '📊 Excel', excel: true };
+    if (uz === 'xlsx' || /spreadsheetml/.test(t)) return { tip: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', etiket: '📊 Excel', excel: true };
+    if (uz === 'xls' || /ms-excel/.test(t)) return { tip: 'application/vnd.ms-excel', etiket: '📊 Excel', excel: true };
     if (/csv/.test(t)) return { tip: 'text/csv', etiket: '📊 Excel', excel: true };
-    if (t === 'application/pdf' || /\.pdf$/.test(n)) return { tip: 'application/pdf', etiket: '📄 PDF' };
-    return null;
+    if (t === 'application/pdf' || uz === 'pdf') return { tip: 'application/pdf', etiket: '📄 PDF' };
+    if (!uz && /^image\//.test(t)) return null;
+    return { tip: t || 'application/octet-stream', etiket: '📎 ' + (uz ? uz.toUpperCase() : 'Dosya'), diger: true };
   }
-  function dosyaOku(f, maks) {   // resim → küçültülmüş JPEG, PDF/Excel → olduğu gibi (base64)
+  function dosyaOku(f, maks) {   // resim → küçültülmüş JPEG, diğer dosyalar olduğu gibi (base64)
     return new Promise(function (ok, red) {
       var bt = belgeTipi(f);
-      if (bt) { var r = new FileReader(); r.onload = function () { ok({ veri: String(r.result).split(',')[1], tip: bt.tip }); }; r.onerror = red; r.readAsDataURL(f); return; }
+      if (bt && bt.yasak) { red(new Error(YASAK_MESAJ)); return; }
+      if (bt) { var r = new FileReader(); r.onload = function () { ok({ veri: String(r.result).split(',')[1], tip: bt.tip, ad: f.name }); }; r.onerror = red; r.readAsDataURL(f); return; }
       var img = new Image();
       img.onload = function () {
         var o = Math.min(1, (maks || 2000) / Math.max(img.naturalWidth, img.naturalHeight));
@@ -1246,7 +1257,7 @@
     var h = puBelgeHedef, fl = Array.prototype.slice.call(e.target.files || []); e.target.value = '';
     if (!h) return;
     Promise.all(fl.slice(0, 3 - h.belgeler.length).map(function (f) { return dosyaOku(f, 1800); }))
-      .then(function (l) { h.belgeler = h.belgeler.concat(l); puCiz(); }).catch(function () { alert('Belge okunamadı.'); });
+      .then(function (l) { h.belgeler = h.belgeler.concat(l); puCiz(); }).catch(function (e) { alert(e && e.message === YASAK_MESAJ ? YASAK_MESAJ : 'Belge okunamadı.'); });
   };
   $('puGonder').onclick = function () {
     var h = $('puHata'); h.style.display = 'none';
@@ -1696,8 +1707,9 @@
   function kuyrugaAl(files) {
     for (var i = 0; i < files.length; i++) {
       var f = files[i];
-      if (belgeTipi(f)) { if (f.size > 20 * 1024 * 1024) { ozet('hata', 'Dosya çok büyük (en fazla 20 MB).'); continue; } duzenKuyrugu.push(f); continue; }
-      if (!/^image\//.test(f.type) && !/\.(heic|heif|jpe?g|png)$/i.test(f.name)) { ozet('hata', 'Sadece fotoğraf, PDF veya Excel eklenebilir.'); continue; }
+      var bt0 = belgeTipi(f);
+      if (bt0 && bt0.yasak) { ozet('hata', YASAK_MESAJ); continue; }
+      if (bt0) { if (f.size > 20 * 1024 * 1024) { ozet('hata', 'Dosya çok büyük (en fazla 20 MB).'); continue; } duzenKuyrugu.push(f); continue; }
       duzenKuyrugu.push(f);
     }
     if (!$('duzen').classList.contains('acik')) siradaki();
@@ -1724,9 +1736,9 @@
 
   function pdfAc(ad, veri, bt) {
     bt = bt || { tip: 'application/pdf', etiket: '📄 PDF' };
-    D.img = null; D.pdf = veri; D.pdfTip = bt.tip; D.tur = sonTur; soruTuru();
+    D.img = null; D.pdf = veri; D.pdfTip = bt.tip; D.pdfAd = ad; D.tur = sonTur; soruTuru();
     cvs.style.display = 'none'; $('pdfBilgi').style.display = 'block'; $('pdfBilgi').textContent = bt.etiket.split(' ')[0] + ' ' + ad;
-    $('duzenBaslik').textContent = bt.excel ? 'Excel dosyası' : 'PDF dosyası'; $('duzenAlt').textContent = 'Türünü seçip gönderin';
+    $('duzenBaslik').textContent = bt.excel ? 'Excel dosyası' : (bt.diger ? 'Dosya' : 'PDF dosyası'); $('duzenAlt').textContent = 'Türünü seçip gönderin';
     $('aynenBtn').style.display = 'none';
     $('duzen').classList.add('acik'); turGoster();
   }
@@ -1911,7 +1923,7 @@
   function kapat() {
     $('duzen').classList.remove('acik');
     $('duzenBaslik').textContent = 'Köşeleri kontrol edin'; $('duzenAlt').textContent = 'Gerekirse köşe noktalarını parmağınızla sürükleyin';
-    D.img = null; D.pdf = null; D.pdfTip = null; $('kaliteUyari').style.display = 'none';
+    D.img = null; D.pdf = null; D.pdfTip = null; D.pdfAd = null; $('kaliteUyari').style.display = 'none';
     siradaki();
     if (!$('duzen').classList.contains('acik')) canliDevam();
   }
@@ -1927,7 +1939,7 @@
 
   $('kirpBtn').onclick = function () {
     if (!D.tur) return;
-    if (D.pdf) { evrakEkle({ veri: D.pdf, tip: D.pdfTip || 'application/pdf', onizleme: null, tur: D.tur, soru: D.soru, talep: D.talep, talepYazi: D.talepYazi }); if (D.soru) soruEvrakEklendi(D.soru); if (D.talep) talepEvrakEklendi(D.talep); kapat(); return; }
+    if (D.pdf) { evrakEkle({ veri: D.pdf, tip: D.pdfTip || 'application/pdf', ad: D.pdfAd || '', onizleme: null, tur: D.tur, soru: D.soru, talep: D.talep, talepYazi: D.talepYazi }); if (D.soru) soruEvrakEklendi(D.soru); if (D.talep) talepEvrakEklendi(D.talep); kapat(); return; }
     if (!cvHazir) { $('aynenBtn').onclick(); return; }
     var k = D.kose, src, dst, M, sp, dp;
     try {
@@ -2093,7 +2105,7 @@
     var o = {
       id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
       anahtar: ANAHTAR, ornek: ORNEK, tur: e.tur, soru: e.soru || '', talep: e.talep || '',
-      not: [e.talepYazi ? 'Talep: ' + e.talepYazi : '', $('not').value.trim()].filter(Boolean).join(' | '), veri: e.veri, tip: e.tip,
+      not: [e.talepYazi ? 'Talep: ' + e.talepYazi : '', $('not').value.trim()].filter(Boolean).join(' | '), veri: e.veri, tip: e.tip, ad: e.ad || '',
       onizleme: e.onizleme, sira: ++sira, durum: 'bekle'
     };
     liste.push(o); dbYaz(o); ciz(); pompa();
@@ -2105,7 +2117,7 @@
     liste.forEach(function (o) {
       if (aktif >= AYNI_ANDA || o.durum !== 'bekle') return;
       o.durum = 'gidiyor'; aktif++; ciz();
-      yukleApi({ islem: 'yukle', anahtar: o.anahtar, ornek: o.ornek || '', tur: o.tur, soru: o.soru || '', talep: o.talep || '', not: o.not, dosya: { veri: o.veri, tip: o.tip, sira: o.sira } })
+      yukleApi({ islem: 'yukle', anahtar: o.anahtar, ornek: o.ornek || '', tur: o.tur, soru: o.soru || '', talep: o.talep || '', not: o.not, dosya: { veri: o.veri, tip: o.tip, sira: o.sira, ad: o.ad || '' } })
         .then(function (c) {
           if (c && c.ok) { o.durum = 'tamam'; o.veri = null; dbSil(o.id); }
           else { o.durum = 'hata'; o.hata = (c && c.hata) || 'Gönderilemedi'; if (/geçersiz/i.test(o.hata)) { dbSil(o.id); } else { o.durum = 'bekle'; planla(); } }
@@ -2124,7 +2136,7 @@
     var tamam = 0, bekleyen = 0, hatali = 0;
     liste.slice().reverse().forEach(function (o) {
       var d = document.createElement('div'); d.className = 'k';
-      if (o.onizleme) { var im = document.createElement('img'); im.src = o.onizleme; d.appendChild(im); } else { d.appendChild(document.createTextNode(/sheet|excel|csv/i.test(o.tip || '') ? 'Excel' : 'PDF')); }
+      if (o.onizleme) { var im = document.createElement('img'); im.src = o.onizleme; d.appendChild(im); } else { d.appendChild(document.createTextNode(/sheet|excel|csv/i.test(o.tip || '') ? 'Excel' : (/pdf/i.test(o.tip || '') ? 'PDF' : (((o.ad || '').match(/\.([a-z0-9]{1,8})$/i) || [])[1] || 'Dosya').toUpperCase()))); }
       var et = document.createElement('div'); et.className = 'etiket'; et.textContent = o.tur; d.appendChild(et);
       var u = document.createElement('div');
       if (o.durum === 'tamam') { u.className = 'durum ok'; u.textContent = '✓ Kaydedildi'; tamam++; }
