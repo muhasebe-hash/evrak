@@ -300,7 +300,7 @@
         <p class="baslik" id="tahBaslik">Ödemeleriniz</p>
         <div class="ipucu" style="margin:-6px 0 8px">Ödemeyi yapınca dekontu buradan yükleyin. Son günden 2 gün önce hatırlatma gelir.</div>
         <div id="tahListe"></div>
-        <input type="file" id="dekontSec" accept="image/*,application/pdf">
+        <input type="file" id="dekontSec" accept="image/*,application/pdf,.pdf,.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv">
       </div>
     </div>
     <div id="sIK" style="display:none">
@@ -379,7 +379,7 @@
         <button type="button" class="btn ikincil" id="dosyaBtn">🖼️ Galeriden Seç</button>
       </div>
       <input type="file" id="kamera" accept="image/*" capture="environment">
-      <input type="file" id="dosya" accept="image/*,application/pdf" multiple>
+      <input type="file" id="dosya" accept="image/*,application/pdf,.pdf,.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" multiple>
       <div class="onizleme" id="onizleme"></div>
       <div class="ipucu">Her fotoğraftan sonra evrakın türünü seçin. Evrakı koyu bir zemine koyun; çerçeve yeşil olunca ortadaki tuşa basarak çekin. Evrak eklendiği anda gönderilir.</div>
     </div>
@@ -428,7 +428,7 @@
         <button type="button" class="btn ikincil" id="pEkGaleri">🖼️ Galeriden</button>
       </div>
       <input type="file" id="pEkK" accept="image/*" capture="environment">
-      <input type="file" id="pEkG" accept="image/*,application/pdf" multiple>
+      <input type="file" id="pEkG" accept="image/*,application/pdf,.pdf,.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" multiple>
       <div class="onizleme" id="pEkler"></div>
       <div id="pHata" class="ozet hata" style="display:none"></div>
       <button type="button" class="btn ana" id="pGonder" style="margin-top:14px">Bildirimi Gönder</button>
@@ -459,7 +459,7 @@
         <button type="button" class="btn ikincil" id="kEkGaleri">🖼️ Galeriden</button>
       </div>
       <input type="file" id="kEkK" accept="image/*" capture="environment">
-      <input type="file" id="kEkG" accept="image/*,application/pdf" multiple>
+      <input type="file" id="kEkG" accept="image/*,application/pdf,.pdf,.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" multiple>
       <div class="onizleme" id="kEkler"></div>
       <div id="kHata" class="ozet hata" style="display:none"></div>
       <button type="button" class="btn ana" id="kGonder" style="margin-top:14px">Bildir</button>
@@ -473,7 +473,7 @@
       <button type="button" class="btn ikincil" id="puTamAy" style="width:100%;margin-bottom:12px">✓ Herkes tam ay</button>
       <div id="puSatirlar"></div>
       <button type="button" class="btn ikincil" id="puEkle" style="width:100%;margin-top:4px">➕ Listede olmayan personel</button>
-      <input type="file" id="puBelgeSec" accept="image/*,application/pdf" multiple>
+      <input type="file" id="puBelgeSec" accept="image/*,application/pdf,.pdf,.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" multiple>
       <div id="puHata" class="ozet hata" style="display:none"></div>
       <button type="button" class="btn ana" id="puGonder" style="margin-top:14px">Puantajı Gönder</button>
     </div>
@@ -494,7 +494,7 @@
         <button type="button" class="btn ikincil" id="fEkGaleri">🖼️ Galeriden</button>
       </div>
       <input type="file" id="fEkK" accept="image/*" capture="environment">
-      <input type="file" id="fEkG" accept="image/*,application/pdf" multiple>
+      <input type="file" id="fEkG" accept="image/*,application/pdf,.pdf,.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" multiple>
       <div class="onizleme" id="fEkler"></div>
       <div id="fHata" class="ozet hata" style="display:none"></div>
       <button type="button" class="btn ana" id="fGonder" style="margin-top:14px">Talebi Gönder</button>
@@ -554,6 +554,6 @@
   </div>
 
   <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla</script>
-  <script src="app.js?v=52"></script>
+  <script src="app.js?v=53"></script>
 </body>
 </html>
