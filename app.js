@@ -949,7 +949,13 @@
     // Kıdem ve yıllık izin hakkı (4857 md. 53: 1-5 yıl dahil 14, 6-14 yıl 20, 15+ yıl 26 gün)
     function hakYil(n) { return n <= 5 ? 14 : n < 15 ? 20 : 26; }
     var gc = k.t === 'Yıllık izin' && s.gecmis ? s.gecmis : null;   // büronun eski izin tablosu (İzin Geçmişi)
-    var giris = (gc && gc.giris) || s.giris || '';
+    // İşe giriş Luca'dan (Personel). Tablodaki giriş Luca'dakinden bir aydan fazla farklıysa
+    // yeni bir işe giriş sayılır: eski dönemin hakkı ve kullanılanı taşınmaz, yıllık hesap yapılır.
+    var giris = s.giris || (gc && gc.giris) || '';
+    if (gc && s.giris && gc.giris) {
+      var gl = trTarih(s.giris), gtb = trTarih(gc.giris);
+      if (gl && gtb && Math.abs(gl - gtb) > 31 * 864e5) gc = null;
+    }
     var gr = trTarih(giris), kidem = '', hak = '', hakSayi = null;
     if (gr && gr <= ilk) {
       var aySay = (ilk.getFullYear() - gr.getFullYear()) * 12 + ilk.getMonth() - gr.getMonth() - (ilk.getDate() < gr.getDate() ? 1 : 0);
