@@ -863,6 +863,14 @@
     if (!y.t) return 'Türü seçin.';
     if (puMesai(y.t)) { if (!(tutarOku(y.s) > 0)) return y.t + ' için saati yazın.'; }
     else if (!gl.length) return 'Takvimden günleri seçin.';
+    // Aynı izin türü ikinci kez eklenirse günler tek kaleme birleşir (form tüm günleri saysın)
+    var vk = PU_IZIN[y.t] ? s.kalemler.filter(function (k) { return k.t === y.t; })[0] : null;
+    if (vk) {
+      var bir = {}; vk.g.concat(gl).forEach(function (g) { bir[g] = 1; });
+      vk.g = puGunListe(bir); vk.n = 0;
+      if (y.t === 'Mazeret izni' && (y.a || '').trim()) vk.a = [vk.a, (y.a || '').trim()].filter(Boolean).join('; ');
+      s.yeni = puYeniBos(); return '';
+    }
     s.kalemler.push({ t: y.t, g: gl, s: puMesai(y.t) ? String(tutarOku(y.s)) : '', a: puAckIster(y.t) || y.t === 'Kısmi çalışma' ? (y.a || '').trim() : '', n: 0 });
     s.yeni = puYeniBos(); return '';
   }
@@ -923,7 +931,10 @@
   function tarihYaz(d) { function i(n) { return (n < 10 ? '0' : '') + n; } return i(d.getDate()) + '.' + i(d.getMonth() + 1) + '.' + d.getFullYear(); }
   function trTarih(t) { var m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(t || ''); return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; }
   function izinFormVeri(s, k) {
-    var ay = puAyBilgi(), g = k.g.slice().sort(function (a, b) { return a - b; });
+    // Bu aydaki aynı türden tüm izin günleri (ayrı ayrı eklenmiş olsa da) tek izin sayılır
+    var ay = puAyBilgi(), tum = {};
+    s.kalemler.forEach(function (x) { if (x.t === k.t) x.g.forEach(function (d) { tum[d] = 1; }); });
+    var g = puGunListe(tum);
     var ilk = new Date(ay.y, ay.a - 1, g[0]), son = new Date(ay.y, ay.a - 1, g[g.length - 1]);
     var donus = new Date(son.getTime()); do { donus.setDate(donus.getDate() + 1); } while (donus.getDay() === 0);
     var bitisik = g[g.length - 1] - g[0] + 1 === g.length;
@@ -936,9 +947,8 @@
       if (yl < 1) hak = '1 yıllık çalışma dolmadı';
       else { hakSayi = yl < 5 ? 14 : yl < 15 ? 20 : 26; hak = hakSayi + ' gün'; }
     }
-    // Daha önce kullanılan: bu yılın önceki aylarındaki puantajlar + bu ay bu izinden önce girilen yıllık izinler
+    // Daha önce kullanılan: bu yılın önceki aylarındaki puantajlardaki yıllık izinler
     var once = +s.yillikOnce || 0;
-    s.kalemler.forEach(function (x) { if (x !== k && x.t === 'Yıllık izin' && x.g.length && Math.min.apply(null, x.g) < g[0]) once += x.g.length; });
     var bu = g.length, kalan = hakSayi != null ? Math.max(0, hakSayi - once - bu) + ' gün' : '';
     var harf = (s.ad || '').trim().split(/\s+/).map(function (w) { return w.charAt(0); }).join('').toLocaleUpperCase('tr').slice(0, 3);
     function iki(n) { return (n < 10 ? '0' : '') + n; }
@@ -949,7 +959,6 @@
       donus: tarihYaz(donus), aciklama: k.t === 'Mazeret izni' ? (k.a || '') : '' };
   }
   function izinFormu(s, k, btn) {
-    if (btn._dosya) { if (paylasilir()) paylas([btn._dosya], btn, btn.dataset.eski); else indir(btn._dosya); return; }
     if (!k.g.length) { alert('Önce takvimden izin günlerini seçin.'); return; }
     var eski = btn.dataset.eski || btn.textContent; btn.dataset.eski = eski;
     btn.disabled = true; btn.textContent = 'Hazırlanıyor…';
@@ -957,10 +966,13 @@
     pdfMakeYukle().then(function () {
       return new Promise(function (ok) { window.pdfMake.createPdf(izinFormTanim(o)).getBlob(ok); });
     }).then(function (blob) {
-      var ad = (IZIN_FORM[o.tur] ? o.tur : 'İzin') + ' formu - ' + (o.ad || 'Personel') + '.pdf';
-      var f = new File([blob], ad, { type: 'application/pdf' }); btn._dosya = f; btn.disabled = false;
-      if (paylasilir()) return paylas([f], btn, eski);
-      btn.textContent = eski; indir(f);
+      var tur = { 'Yıllık izin': 'Yıllık İzin', 'Mazeret izni': 'Mazeret İzni', 'Doğum izni': 'Doğum İzni' }[o.tur] || 'İzin';
+      var ad = tur + ' Formu - ' + (o.ad || 'Personel') + ' - ' + o.ilk + '.pdf';
+      var f = new File([blob], ad, { type: 'application/pdf' }); btn.disabled = false; btn.textContent = eski;
+      // Paylaşım ekranı açmadan doğrudan PDF olarak indir
+      var url = URL.createObjectURL(f), a = document.createElement('a');
+      a.href = url; a.download = ad; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
     }).catch(function (e) { btn.disabled = false; btn.textContent = eski; alert(e.message || 'Form hazırlanamadı.'); });
   }
   function puIki(a, b) { var d = document.createElement('div'); d.className = 'iki'; d.appendChild(a); d.appendChild(b); return d; }
