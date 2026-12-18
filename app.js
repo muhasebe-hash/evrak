@@ -1086,10 +1086,9 @@
         if (yd > ilk) break;
         if (yd > gt) ek += hakYil(n);
       }
-      var buSonra = g.filter(function (d) { return new Date(ay.y, ay.a - 1, d) > gt; }).length;
       hak = (gc.hak + ek) + ' gün';
       once = (gc.kul + gc.sonra) + ' gün';
-      kalan = Math.max(0, gc.kalan + ek - gc.sonra - buSonra) + ' gün';
+      kalan = Math.max(0, gc.kalan + ek - gc.sonra - bu) + ' gün';   // bu izin her zaman kalandan düşer
     } else {
       // Daha önce kullanılan: bu yılın önceki aylarındaki puantajlardaki yıllık izinler
       var o1 = +s.yillikOnce || 0;
@@ -1531,6 +1530,11 @@
       ROL = c.rol || 'muhasebe'; depo('evrakRol_' + ANAHTAR, ROL);
       TAH = c.tahakkuk || null; depo('evrakTah_' + ANAHTAR, JSON.stringify(TAH)); tahakkukCiz();
       if (!$('puForm').classList.contains('acik')) { PU = c.puantaj || null; depo('evrakPu_' + ANAHTAR, JSON.stringify(PU)); puKartCiz(); }
+      else if (c.puantaj && c.puantaj.liste) {
+        // Form açıkken girilenler korunur; yalnız personel bilgileri (görevi, giriş, bölüm, izin geçmişi) tazelenir
+        var yeniP = {}; c.puantaj.liste.forEach(function (p) { yeniP[p.k] = p; });
+        puSatir.forEach(function (s) { var p = yeniP[s.k]; if (!p) return; s.gorev = p.gorev || ''; s.giris = p.giris; s.cikis = p.cikis; s.bolum = p.bolum || ''; s.gecmis = p.gecmis || null; s.yillikOnce = +p.yillikOnce || 0; });
+      }
       $('firmaAdi').textContent = c.firmaAdi; depo('evrakFirma_' + ANAHTAR, c.firmaAdi);
       if (c.turler && c.turler.length) { turler = c.turler; depo('evrakTurler_' + ANAHTAR, JSON.stringify(turler)); turleriCiz(); }
       uyarilariGoster(c.uyarilar || []); depo('evrakUyari_' + ANAHTAR, JSON.stringify(c.uyarilar || []));
