@@ -1,3 +1,4 @@
+/* Bu dosya src/ klasöründeki parçalardan araclar/birlestir.js ile üretilir; doğrudan düzenlemeyin. */
 /* Koçak Mali Müşavirlik - Evrak Gönder uygulaması */
 (function () {
   'use strict';
@@ -39,11 +40,78 @@
   }
   try { uyarilariGoster(JSON.parse(depo('evrakUyari_' + ANAHTAR) || '[]')); } catch (e) {}
 
-  /* ---------- Mali durum (mizandan: 360 / 361 / 190) ---------- */
+  /* ---------- Sunucu ile konuşma (tüm bölümler kullanır) ---------- */
+  function ornekEkle(govde) {
+    if (ORNEK && govde && govde.anahtar === ANAHTAR && !('ornek' in govde) && govde.islem !== 'abone' && govde.islem !== 'bildirimAl') govde.ornek = ORNEK;
+    return govde;
+  }
+  function api(govde) {
+    ornekEkle(govde);
+    return fetch(API, { method: 'POST', body: JSON.stringify(govde), redirect: 'follow' })
+      .then(function (r) { return r.json(); });
+  }
+  function yukleApi(govde) {
+    ornekEkle(govde);
+    if (!hizliAcik) return api(govde);
+    return fetch(HIZLI, { method: 'POST', body: JSON.stringify(govde) })
+      .then(function (r) { if (!r.ok) throw new Error('ara sunucu ' + r.status); return r.json(); })
+      .then(function (c) { if (!c || !c.ok) throw new Error('ara sunucu'); return c; })
+      .catch(function () { return api(govde); });
+  }
+
+  /* ---------- Ortak yardımcılar (düğme, para biçimi, dosya okuma, PDF) ---------- */
   function tl(x) {
     var n = Number(x) || 0, s = Math.abs(n).toFixed(2).split('.');
     return (n < 0 ? '−' : '') + s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + s[1] + ' ₺';
   }
+  function dugme(yazi, sinif, fn) { var x = document.createElement('button'); x.type = 'button'; x.className = sinif; x.textContent = yazi; x.onclick = fn; return x; }
+  function dosyaOku(f, maks) {   // resim → küçültülmüş JPEG, diğer dosyalar olduğu gibi (base64)
+    return new Promise(function (ok, red) {
+      var bt = belgeTipi(f);
+      if (bt && bt.yasak) { red(new Error(YASAK_MESAJ)); return; }
+      if (bt) { var r = new FileReader(); r.onload = function () { ok({ veri: String(r.result).split(',')[1], tip: bt.tip, ad: f.name }); }; r.onerror = red; r.readAsDataURL(f); return; }
+      var img = new Image();
+      img.onload = function () {
+        var o = Math.min(1, (maks || 2000) / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * o); c.height = Math.round(img.naturalHeight * o);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        ok({ veri: c.toDataURL('image/jpeg', 0.88).split(',')[1], tip: 'image/jpeg' });
+      };
+      img.onerror = function () { red(new Error('Dosya okunamadı')); };
+      img.src = URL.createObjectURL(f);
+    });
+  }
+  function paylasilir() {
+    try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] })); } catch (e) { return false; }
+  }
+  function pdfMakeYukle() {
+    if (window.pdfMake && window.pdfMake.vfs) return Promise.resolve();
+    if (pdfYukleniyor) return pdfYukleniyor;
+    function js(u) { return new Promise(function (ok, red) { var e = document.createElement('script'); e.src = u; e.onload = ok; e.onerror = function () { red(new Error('Form hazırlanamadı, internetinizi kontrol edin.')); }; document.head.appendChild(e); }); }
+    var k = 'https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.12/';
+    pdfYukleniyor = js(k + 'pdfmake.min.js').then(function () { return js(k + 'vfs_fonts.js'); }).catch(function (e) { pdfYukleniyor = null; throw e; });
+    return pdfYukleniyor;
+  }
+  function izinPdfGoster(f) {
+    var url = URL.createObjectURL(f);
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!ios) {
+      var a = document.createElement('a'); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000); return;
+    }
+    var ar = document.createElement('div'); ar.className = 'pdfGor';
+    var ust = document.createElement('div'); ust.className = 'ust';
+    var bs = document.createElement('div'); bs.className = 'ad'; bs.textContent = f.name; ust.appendChild(bs);
+    function kapat() { ar.remove(); URL.revokeObjectURL(url); }
+    if (paylasilir()) ust.appendChild(dugme('📥 Dosyalara kaydet', 'btn ana', function () {
+      var b = this, e = b.textContent; navigator.share({ files: [f] }).catch(function () {}).then(function () { b.textContent = e; });
+    }));
+    ust.appendChild(dugme('Kapat', 'btn ikincil', kapat));
+    ar.appendChild(ust);
+    var fr = document.createElement('iframe'); fr.src = url; fr.title = f.name; ar.appendChild(fr);
+    document.body.appendChild(ar);
+  }
+  /* ---------- Mali durum (mizandan: 360 / 361 / 190) ---------- */
   /* MALİYE BORÇ: en güncel Hattat borç sorgusu (Mali Özet C). DEVREDEN KDV: mizan 190.
      ÖDENECEK KDV: mizan 391 − 191 − 190, eksiyse 0 (Rapor Özet JSON: kdvOdenecek). */
   var maliVeri = null;
@@ -386,7 +454,6 @@
       kap.appendChild(d);
     });
   }
-  function dugme(yazi, sinif, fn) { var x = document.createElement('button'); x.type = 'button'; x.className = sinif; x.textContent = yazi; x.onclick = fn; return x; }
   function cevapla(q, cevap) {
     q.durum = cevap === 'Evet' ? 'evet' : 'hayir';
     if (cevap === 'Hayır') soruVeri.sorular = soruVeri.sorular.filter(function (x) { return x !== q; });
@@ -919,22 +986,6 @@
     if (!uz && /^image\//.test(t)) return null;
     return { tip: t || 'application/octet-stream', etiket: '📎 ' + (uz ? uz.toUpperCase() : 'Dosya'), diger: true };
   }
-  function dosyaOku(f, maks) {   // resim → küçültülmüş JPEG, diğer dosyalar olduğu gibi (base64)
-    return new Promise(function (ok, red) {
-      var bt = belgeTipi(f);
-      if (bt && bt.yasak) { red(new Error(YASAK_MESAJ)); return; }
-      if (bt) { var r = new FileReader(); r.onload = function () { ok({ veri: String(r.result).split(',')[1], tip: bt.tip, ad: f.name }); }; r.onerror = red; r.readAsDataURL(f); return; }
-      var img = new Image();
-      img.onload = function () {
-        var o = Math.min(1, (maks || 2000) / Math.max(img.naturalWidth, img.naturalHeight));
-        var c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * o); c.height = Math.round(img.naturalHeight * o);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        ok({ veri: c.toDataURL('image/jpeg', 0.88).split(',')[1], tip: 'image/jpeg' });
-      };
-      img.onerror = function () { red(new Error('Dosya okunamadı')); };
-      img.src = URL.createObjectURL(f);
-    });
-  }
   $('dekontSec').onchange = function (e) {
     var f = e.target.files && e.target.files[0], no = dekontNo; e.target.value = '';
     if (!f || !no) return;
@@ -1277,14 +1328,6 @@
     return belge;
   }
   var pdfYukleniyor = null;
-  function pdfMakeYukle() {
-    if (window.pdfMake && window.pdfMake.vfs) return Promise.resolve();
-    if (pdfYukleniyor) return pdfYukleniyor;
-    function js(u) { return new Promise(function (ok, red) { var e = document.createElement('script'); e.src = u; e.onload = ok; e.onerror = function () { red(new Error('Form hazırlanamadı, internetinizi kontrol edin.')); }; document.head.appendChild(e); }); }
-    var k = 'https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.12/';
-    pdfYukleniyor = js(k + 'pdfmake.min.js').then(function () { return js(k + 'vfs_fonts.js'); }).catch(function (e) { pdfYukleniyor = null; throw e; });
-    return pdfYukleniyor;
-  }
   function tarihYaz(d) { function i(n) { return (n < 10 ? '0' : '') + n; } return i(d.getDate()) + '.' + i(d.getMonth() + 1) + '.' + d.getFullYear(); }
   function trTarih(t) { var m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(t || ''); return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; }
   function izinFormVeri(s, k) {
@@ -1341,25 +1384,6 @@
   }
   /* PDF'i aç: bilgisayar ve Android'de doğrudan iner; iPhone/iPad'de (ana ekran uygulaması indirme yapamaz)
      PDF uygulama içinde açılır, "Dosyalara kaydet" ile iPhone'a kaydedilir */
-  function izinPdfGoster(f) {
-    var url = URL.createObjectURL(f);
-    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (!ios) {
-      var a = document.createElement('a'); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 60000); return;
-    }
-    var ar = document.createElement('div'); ar.className = 'pdfGor';
-    var ust = document.createElement('div'); ust.className = 'ust';
-    var bs = document.createElement('div'); bs.className = 'ad'; bs.textContent = f.name; ust.appendChild(bs);
-    function kapat() { ar.remove(); URL.revokeObjectURL(url); }
-    if (paylasilir()) ust.appendChild(dugme('📥 Dosyalara kaydet', 'btn ana', function () {
-      var b = this, e = b.textContent; navigator.share({ files: [f] }).catch(function () {}).then(function () { b.textContent = e; });
-    }));
-    ust.appendChild(dugme('Kapat', 'btn ikincil', kapat));
-    ar.appendChild(ust);
-    var fr = document.createElement('iframe'); fr.src = url; fr.title = f.name; ar.appendChild(fr);
-    document.body.appendChild(ar);
-  }
   function izinFormu(s, k, btn) {
     if (!k.g.length) { alert('Önce takvimden günleri seçin.'); return; }
     var eski = btn.dataset.eski || btn.textContent; btn.dataset.eski = eski;
@@ -1587,9 +1611,6 @@
     if (s && s.belge) { var r = belgeSatiri(s.belge); r.style.borderTop = 'none'; r.style.marginTop = '6px'; k.appendChild(r); }
   }
   $('digerSec').onchange = digerSonucCiz;
-  function paylasilir() {
-    try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] })); } catch (e) { return false; }
-  }
   function belgeDosya(b) {
     if (belgeOnbellek[b.id]) return Promise.resolve(belgeOnbellek[b.id]);
     return api({ islem: 'belge', anahtar: ANAHTAR, id: b.id }).then(function (c) {
@@ -1722,24 +1743,6 @@
     yukleOlay.userChoice.then(function () { yukleOlay = null; $('yukleKart').style.display = 'none'; });
   };
   $('yukleKapat').onclick = function () { depo('evrakYukleKapat', '1'); $('yukleKart').style.display = 'none'; };
-
-  function ornekEkle(govde) {
-    if (ORNEK && govde && govde.anahtar === ANAHTAR && !('ornek' in govde) && govde.islem !== 'abone' && govde.islem !== 'bildirimAl') govde.ornek = ORNEK;
-    return govde;
-  }
-  function api(govde) {
-    ornekEkle(govde);
-    return fetch(API, { method: 'POST', body: JSON.stringify(govde), redirect: 'follow' })
-      .then(function (r) { return r.json(); });
-  }
-  function yukleApi(govde) {
-    ornekEkle(govde);
-    if (!hizliAcik) return api(govde);
-    return fetch(HIZLI, { method: 'POST', body: JSON.stringify(govde) })
-      .then(function (r) { if (!r.ok) throw new Error('ara sunucu ' + r.status); return r.json(); })
-      .then(function (c) { if (!c || !c.ok) throw new Error('ara sunucu'); return c; })
-      .catch(function () { return api(govde); });
-  }
 
   /* ---------- Verileri tazele ----------
      Açılışta, ↻ düğmesiyle, sayfayı en üstten aşağı çekince, uygulamaya geri dönünce (30 sn'den eskiyse)
