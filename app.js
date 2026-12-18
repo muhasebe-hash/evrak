@@ -1033,6 +1033,7 @@
     var gecmis = L.filter(function (b) { return !b.guncel; }), gk = $('gecmisListe'); gk.innerHTML = '';
     gecmis.forEach(function (b) { gk.appendChild(belgeSatiri(b)); });
     $('gecmisKart').style.display = gecmis.length ? '' : 'none';
+    $('gecmisBaslik').textContent = '🗂️ Önceki yıllara ait belgeler (' + gecmis.length + ')';
     $('hepsiniPaylas').style.display = banka.length > 1 ? '' : 'none';
     $('hepsiniPaylas').textContent = paylasilir() ? '📤 Hepsini paylaş' : '⬇️ Hepsini indir';
     var ik = $('istekler'); ik.innerHTML = '';
@@ -1116,7 +1117,8 @@
         btn.textContent = eski; fs.forEach(indir);
       }).catch(function (e) { btn.disabled = false; btn.textContent = eski; alert(e.message || 'Hazırlanamadı, tekrar deneyin.'); });
   };
-  $('dolapBtn').onclick = function () { dolapCiz(); $('dolap').classList.add('acik'); };
+  $('gecmisKart').addEventListener('toggle', function () { $('gecmisOk').textContent = this.open ? '▴ Kapat' : '▾ Aç'; });
+  $('dolapBtn').onclick = function () { $('gecmisKart').open = false; dolapCiz(); $('dolap').classList.add('acik'); };
   $('dolapKapat').onclick = function () { $('dolap').classList.remove('acik'); dolapDugmesi(); };
   $('istekGonder').onclick = function () {
     var m = $('istekMetin').value.trim(), b = this;
