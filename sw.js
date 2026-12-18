@@ -1,7 +1,7 @@
 /* Koçak Evrak - servis çalışanı: anında açılış ve çevrimdışı çalışma */
-var SURUM = 'kocak-evrak-v64';
+var SURUM = 'kocak-evrak-v65';
 var DUYURU_DEPO = 'kocak-duyuru';   // bildirime dokununca açılacak duyuru burada bekler
-var CEKIRDEK = ['./', './index.html', './app.js?v=62', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+var CEKIRDEK = ['./', './index.html', './app.js?v=63', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 var OPENCV = 'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js';
 
 self.addEventListener('install', function (e) {
@@ -25,6 +25,7 @@ self.addEventListener('fetch', function (e) {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.endsWith('/surum.txt')) return;          // sürüm dosyası her zaman doğrudan internetten okunur
   if (url.pathname.indexOf('/deneme/') !== -1) return;     // deneme sayfası kendi servis çalışanıyla çalışır
+  if (url.pathname.indexOf('/panel/') !== -1) return;      // büro paneli ayrı sayfa, uygulama önbelleğine karışmaz
   // Uygulama dosyaları: önce internetten en güncel sürüm (2,5 sn), gelmezse telefondaki kopya
   e.respondWith(caches.open(SURUM).then(function (c) {
     var anahtar = (url.pathname.endsWith('/') || url.pathname.endsWith('index.html')) ? './' : r;

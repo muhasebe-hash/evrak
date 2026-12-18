@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Büro Paneli - Koçak Mali Müşavirlik</title>
+<meta name="theme-color" content="#1f3a5f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Büro Paneli">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+html,body{margin:0;height:100%;background:#f4f6f9;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1c2530}
+#cerceve{position:fixed;inset:0;width:100%;height:100%;border:0;background:#f4f6f9}
+#bos{padding:0}#bos header{background:#1f3a5f;color:#fff;padding:16px 20px}#bos header small{opacity:.8;font-size:12px;letter-spacing:.3px}#bos header h1{margin:4px 0 0;font-size:20px;font-weight:600}
+#bos main{max-width:1100px;margin:0 auto;padding:16px}.yk{background:#fff;border:1px solid #d5dbe3;border-radius:14px;padding:18px;color:#64748b;display:flex;gap:12px;align-items:center}
+.dn{width:18px;height:18px;border:3px solid #d5dbe3;border-top-color:#1f3a5f;border-radius:50%;animation:d 1s linear infinite;flex:none}@keyframes d{to{transform:rotate(360deg)}}
+#hap{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9;background:#1f3a5f;color:#fff;border-radius:999px;padding:7px 13px;font-size:13px;display:none;align-items:center;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,.2);border:0;font-family:inherit}
+#hap .dn{width:12px;height:12px;border-width:2px;border-color:rgba(255,255,255,.4);border-top-color:#fff}
+</style>
+</head>
+<body>
+<div id="bos"><header><small>KOÇAK MALİ MÜŞAVİRLİK · BÜRO PANELİ</small><h1>Gelen Evraklar</h1></header><main><div class="yk" id="yk"><div class="dn"></div><span>Panel hazırlanıyor…</span></div></main></div>
+<button id="hap" type="button"></button>
+<script>
+/* Büro paneli (hızlı): sayfa GitHub'dan anında açılır, telefondaki son panel hemen gösterilir,
+   güncel panel Apps Script'ten (önbellekli) gelince yerine konur. Panel anahtarı yalnız adresin # kısmında
+   ve bu cihazda durur; sunucuya giden istekte yetki kontrolü aynen yapılır. */
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbwVjPbDeO0KaHjhZ8lTm5enc4v2QafjuJsVRA-454AEM7JGPF8VFbmrvTI5JPgUqt-mOA/exec';
+  var hp = new URLSearchParams(location.hash.slice(1));
+  var K = hp.get('k') || '';
+  try { if (K) localStorage.setItem('panelK', K); else K = localStorage.getItem('panelK') || ''; } catch (e) {}
+  var AY = hp.get('ay') || '', BOLUM = hp.get('b') || '';
+  var cer = null, kirli = false, gosterilen = '', yuk = 0, istekNo = 0;
+  var hap = document.getElementById('hap');
+
+  function hapGoster(metin, donen, tik) {
+    hap.innerHTML = (donen ? '<span class="dn"></span>' : '') + '<span></span>';
+    hap.lastChild.textContent = metin;
+    hap.onclick = tik || null; hap.style.cursor = tik ? 'pointer' : 'default';
+    hap.style.display = 'flex';
+  }
+  function hapGizle() { hap.style.display = 'none'; }
+  function bosMesaj(m, tekrar) {
+    var y = document.getElementById('yk'); if (!y) return;
+    y.innerHTML = '<span></span>'; y.firstChild.textContent = m;
+    if (tekrar) { var a = document.createElement('a'); a.href = '#'; a.textContent = 'Tekrar dene'; a.style.marginLeft = '8px'; a.onclick = function (e) { e.preventDefault(); y.innerHTML = '<div class="dn"></div><span>Panel hazırlanıyor…</span>'; yukle(false); }; y.appendChild(a); }
+  }
+  function depoAd(ay) { return 'panelH_' + (ay || 'bu'); }
+
+  // Panelin kendi kodundaki eski adrese gidişleri (ay seçimi, Yenile, işlem sonrası yeniden açma) burada karşılanır.
+  function enjekte(h) {
+    var s = '<script>(function(){var P=parent,E=' + JSON.stringify(API) + ';' +
+      'var o=window.open;window.open=function(u,t){if(String(u).indexOf(E+"?panel=")===0){P.panelGit(String(u));return null;}return o.apply(window,arguments);};' +
+      'document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a)return;var hr=a.getAttribute("href")||"";' +
+      'if(hr.indexOf(E+"?panel=")===0){e.preventDefault();P.panelGit(hr);return;}' +
+      'if(hr==="#"){e.preventDefault();return;}' +
+      'if(hr.charAt(0)==="#"){e.preventDefault();var el=document.getElementById(hr.slice(1));if(el)el.scrollIntoView({behavior:"smooth",block:"start"});}},true);' +
+      '["pointerdown","keydown","input","change"].forEach(function(t){document.addEventListener(t,function(){P.panelKirli();},true);});' +
+      'document.addEventListener("DOMContentLoaded",function(){var x=document.getElementById("hizliPanel");if(x)x.style.display="none";});' +
+      '})();<\/script>';
+    var i = h.indexOf('<head>');
+    return i >= 0 ? h.slice(0, i + 6) + s + h.slice(i + 6) : s + h;
+  }
+
+  function goster(h, bolum) {
+    var eski = cer, y = 0;
+    try { if (eski && !bolum) y = eski.contentWindow.scrollY || 0; } catch (e) {}
+    var f = document.createElement('iframe');
+    f.id = 'cerceve'; f.setAttribute('title', 'Büro Paneli');
+    var ilk = true;
+    f.onload = function () {
+      if (!ilk) { yukle(false); return; }   // panel kendini yeniledi (location.reload): işlem sonrası güncel veriyi getir
+      ilk = false;
+      try {
+        if (bolum) { var el = f.contentDocument.getElementById(bolum) || f.contentDocument.getElementById('s-' + bolum); if (el) el.scrollIntoView({ block: 'start' }); }
+        else if (y) f.contentWindow.scrollTo(0, y);
+      } catch (e) {}
+      if (eski && eski.parentNode) eski.parentNode.removeChild(eski);
+    };
+    f.srcdoc = enjekte(h);
+    document.body.appendChild(f);
+    var b = document.getElementById('bos'); if (b) b.parentNode.removeChild(b);
+    cer = f; kirli = false; gosterilen = h;
+  }
+
+  function yukle(taze, bolum) {
+    if (!K) { bosMesaj('Panel anahtarı bulunamadı. Paneli büronun panel linkiyle açın.'); return; }
+    var no = ++istekNo, t0 = Date.now();
+    if (cer) hapGoster(taze ? 'Yenileniyor…' : 'Güncelleniyor…', true);
+    fetch(API, { method: 'POST', body: JSON.stringify({ islem: 'panel', panel: K, ay: AY, taze: !!taze }) })
+      .then(function (r) { return r.json(); })
+      .then(function (c) {
+        if (no !== istekNo) return;
+        if (!c || !c.ok) throw new Error((c && c.hata) || 'Panel alınamadı');
+        try { localStorage.setItem(depoAd(AY), c.html); } catch (e) {}
+        if (c.html === gosterilen) { hapGizle(); if (bolum) goster(c.html, bolum); return; }
+        if (!cer || !kirli || bolum) { goster(c.html, bolum); hapGizle(); }
+        else hapGoster('Güncel panel hazır · göster', false, function () { hapGizle(); goster(c.html); });
+        try { console.log('panel ' + (Date.now() - t0) + ' ms'); } catch (e) {}
+      })
+      .catch(function (e) {
+        if (no !== istekNo) return;
+        var m = String(e && e.message || e);
+        if (/Yetkisiz/.test(m)) { try { localStorage.removeItem('panelK'); } catch (x) {} }
+        if (cer) hapGoster('Güncellenemedi · tekrar dene', false, function () { yukle(taze); });
+        else bosMesaj('Panel açılamadı: ' + m, true);
+      });
+  }
+
+  window.panelKirli = function () { kirli = true; };
+  window.panelGit = function (u) {
+    var q = new URL(u, API), ay = q.searchParams.get('ay') || '', taze = !!q.searchParams.get('taze');
+    var bolum = (q.hash || '').replace('#', '');
+    if (ay !== AY) { AY = ay; var h = null; try { h = localStorage.getItem(depoAd(AY)); } catch (e) {} if (h) goster(h, bolum); }
+    yukle(taze, bolum);   // Yenile → taze; işlem sonrası açılışta sunucu önbelleği zaten temizlenmiş olur
+  };
+
+  var eldeki = null; try { eldeki = localStorage.getItem(depoAd(AY)); } catch (e) {}
+  if (eldeki && K) goster(eldeki, BOLUM);
+  yukle(false, BOLUM);
+})();
+</script>
+</body>
+</html>
