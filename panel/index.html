@@ -50,6 +50,7 @@ html,body{margin:0;height:100%;background:#f4f6f9;font-family:-apple-system,Blin
     var y = document.getElementById('yk'); if (!y) return;
     y.innerHTML = '<span></span>'; y.firstChild.textContent = m;
     if (tekrar) { var a = document.createElement('a'); a.href = '#'; a.textContent = 'Tekrar dene'; a.style.marginLeft = '8px'; a.onclick = function (e) { e.preventDefault(); y.innerHTML = '<div class="dn"></div><span>Panel hazırlanıyor…</span>'; yukle(false); }; y.appendChild(a); }
+    if (K) { var b = document.createElement('a'); b.href = API + '?panel=' + encodeURIComponent(K) + '&eski=1'; b.target = '_top'; b.textContent = 'Eski görünümle aç'; b.style.marginLeft = '12px'; y.appendChild(b); }
   }
   function depoAd(ay) { return 'panelH_' + (ay || 'bu'); }
 
