@@ -743,6 +743,7 @@
   /* ---------- TAHAKKUK (yalnız yönetici linki): ayın ödemeleri, tahakkuk PDF, dekont yükle ---------- */
   var AY_AD = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   var dekontNo = '', dekontGidiyor = false;
+  var VADE_NOTU = 'Vadesi geçti, ödeme yapmadan önce güncel tutarı öğreniniz.';
   function b64Indir(c, varsayilan) {
     var bin = atob(c.veri), arr = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
@@ -771,6 +772,7 @@
         a.textContent = 'Son gün ' + t.sonGun + (kal === null ? '' : kal < 0 ? ' · ' + (-kal) + ' gün geçti' : kal === 0 ? ' · bugün' : ' · ' + kal + ' gün kaldı');
       }
       d.appendChild(a);
+      if (!odendi && kal !== null && kal < 0) { var vn = document.createElement('div'); vn.className = 'not'; vn.textContent = VADE_NOTU; d.appendChild(vn); }
       var dg = document.createElement('div'); dg.className = 'dg';
       if (t.pdf) dg.appendChild(dugme('📄 Tahakkuk', 'btn ikincil', function () { tahakkukIndir(t.no, this); }));
       if (!odendi) dg.appendChild(dugme('📤 Dekont yükle', 'btn ana', function () { dekontNo = t.no; $('dekontSec').click(); }));
@@ -837,6 +839,86 @@
       .then(function () { dekontGidiyor = false; });
   };
   tahakkukCiz();
+
+  /* ---------- MUHASEBEYE ÖDENECEKLER (Tahakkuk sekmesinde açılır bölüm) ----------
+     Kilitli: önceki dönemden kalan, muhasebe ücreti, makbuz KDV. İsteğe bağlı (tik): tahakkuklar, Bağkur.
+     Gönderilen tutar en eski borçtan düşülür; kalan sonraki aya devreder. */
+  var MUH = null, muhSecT = {}, muhSecB = {}, muhDosya = null, muhGidiyor = false;
+  try { MUH = JSON.parse(depo('evrakMuh_' + ANAHTAR) || 'null'); } catch (e) {}
+  function muhToplami() {
+    var t = 0; if (!MUH) return 0;
+    (MUH.kilitli || []).forEach(function (k) { t += Number(k.tutar) || 0; });
+    (MUH.tahakkuk || []).forEach(function (k) { if (muhSecT[k.no]) t += Number(k.tutar) || 0; });
+    (MUH.bagkur || []).forEach(function (k) { if (muhSecB[k.id]) t += Number(k.tutar) || 0; });
+    return Math.round(t * 100) / 100;
+  }
+  function muhSatir(ad, alt, tutar, kilit, secili, fn, gecti) {
+    var d = document.createElement('label'); d.className = 'mk' + (tutar < 0 ? ' eksi' : '');
+    if (kilit) { var k = document.createElement('span'); k.className = 'kilit'; k.textContent = '🔒'; d.appendChild(k); }
+    else { var c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!secili; c.onchange = function () { fn(c.checked); muhHesapla(); }; d.appendChild(c); }
+    var a = document.createElement('span'); a.className = 'ad'; a.textContent = ad;
+    if (alt) { var s = document.createElement('small'); if (gecti) s.className = 'gecti'; s.textContent = alt; a.appendChild(s); }
+    var b = document.createElement('b'); b.textContent = tl(tutar);
+    d.appendChild(a); d.appendChild(b); return d;
+  }
+  function muhHesapla() {
+    var top = muhToplami(), g = tutarOku($('muhTutar').value), k = $('muhKalan');
+    $('muhToplam').textContent = tl(top); $('muhOzet').textContent = tl(top);
+    if (!(g > 0)) { k.className = ''; k.textContent = ''; return; }
+    var fark = Math.round((top - g) * 100) / 100;
+    if (fark > 0) { k.className = 'var'; k.textContent = 'Kalan ' + tl(fark) + ' · sonraki aya "önceki dönemden kalan" olarak devreder.'; }
+    else if (fark < 0) { k.className = ''; k.textContent = 'Fazla ' + tl(-fark) + ' · sonraki borcunuzdan düşülür.'; }
+    else { k.className = ''; k.textContent = 'Tamamı ödeniyor.'; }
+  }
+  function muhCiz() {
+    var kart = $('muhKart');
+    if (!MUH) { kart.style.display = 'none'; return; }
+    kart.style.display = 'block';
+    var l = $('muhListe'); l.innerHTML = '';
+    (MUH.kilitli || []).forEach(function (k) { l.appendChild(muhSatir(k.ad, '', Number(k.tutar) || 0, true)); });
+    (MUH.tahakkuk || []).forEach(function (k) {
+      var gecti = k.kalan !== null && k.kalan !== undefined && k.kalan < 0;
+      l.appendChild(muhSatir(k.ad, gecti ? VADE_NOTU : (k.sonGun ? 'Son gün ' + k.sonGun : ''), Number(k.tutar) || 0, false, muhSecT[k.no], function (v) { muhSecT[k.no] = v; }, gecti));
+    });
+    (MUH.bagkur || []).forEach(function (k) { l.appendChild(muhSatir(k.ad, '', Number(k.tutar) || 0, false, muhSecB[k.id], function (v) { muhSecB[k.id] = v; })); });
+    if (!l.childNodes.length) { var b = document.createElement('div'); b.className = 'ipucu'; b.textContent = 'Şu an ödenecek bir tutar yok.'; l.appendChild(b); }
+    var gc = $('muhGecmis'); gc.innerHTML = '';
+    if ((MUH.odemeler || []).length) {
+      var t = document.createElement('div'); t.style.fontWeight = '600'; t.textContent = 'Son gönderimleriniz'; gc.appendChild(t);
+      MUH.odemeler.forEach(function (o) { var x = document.createElement('div'); x.textContent = o.zaman + ' · ' + tl(o.tutar); gc.appendChild(x); });
+    }
+    muhHesapla();
+  }
+  $('muhTutar').oninput = muhHesapla;
+  $('muhDekontBtn').onclick = function () { $('muhDekontSec').click(); };
+  $('muhDekontSec').onchange = function (e) {
+    var f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    if (belgeTipi(f) && belgeTipi(f).yasak) { alert(YASAK_MESAJ); return; }
+    muhDosya = f; $('muhDekontBtn').textContent = '📎 ' + (f.name || 'Dekont') + ' (değiştir)';
+  };
+  $('muhGonder').onclick = function () {
+    var h = $('muhHata'), b = this, g = tutarOku($('muhTutar').value);
+    h.style.display = 'none';
+    if (!(g > 0)) { h.textContent = 'Gönderdiğiniz tutarı yazın.'; h.style.display = 'block'; return; }
+    if (!muhDosya) { h.textContent = 'Dekontu ekleyin.'; h.style.display = 'block'; return; }
+    if (!navigator.onLine) { h.textContent = 'İnternet bağlantısı yok.'; h.style.display = 'block'; return; }
+    var secT = Object.keys(muhSecT).filter(function (k) { return muhSecT[k]; }), secB = Object.keys(muhSecB).filter(function (k) { return muhSecB[k]; });
+    muhGidiyor = true; b.disabled = true; b.textContent = 'Gönderiliyor…';
+    dosyaOku(muhDosya).then(function (d) { return api({ islem: 'muhOdeme', anahtar: ANAHTAR, tutar: g, tahakkuklar: secT, bagkur: secB, dosya: d }); })
+      .then(function (c) {
+        if (!c || !c.ok) throw new Error((c && c.hata) || 'Gönderilemedi');
+        (TAH || []).forEach(function (t) { if (secT.indexOf(t.no) >= 0) { t.durum = 'Ödendi'; t.dekont = true; t.dekontZaman = c.zaman; } });
+        depo('evrakTah_' + ANAHTAR, JSON.stringify(TAH)); tahakkukCiz();
+        MUH = c.muh || MUH; depo('evrakMuh_' + ANAHTAR, JSON.stringify(MUH));
+        muhSecT = {}; muhSecB = {}; muhDosya = null; $('muhTutar').value = ''; $('muhDekontBtn').textContent = '📎 Dekont ekle';
+        muhCiz();
+        ozet('ok', '✓ ' + tl(g) + ' ödemeniz ' + c.zaman + '\'de büroya ulaştı.' + (c.kalan > 0 ? ' Kalan ' + tl(c.kalan) + ' sonraki aya devreder.' : ''));
+      })
+      .catch(function (e) { h.textContent = e.message || 'Gönderilemedi, tekrar deneyin.'; h.style.display = 'block'; })
+      .then(function () { muhGidiyor = false; b.disabled = false; b.textContent = 'Gönder'; });
+  };
+  muhCiz();
 
   /* ---------- PUANTAJ (İK bölümü) ---------- */
   var PU = null, puSatir = [], puBelgeHedef = null;
@@ -1554,6 +1636,7 @@
     if (c && c.ok) {
       ROL = c.rol || 'muhasebe'; depo('evrakRol_' + ANAHTAR, ROL);
       TAH = c.tahakkuk || null; depo('evrakTah_' + ANAHTAR, JSON.stringify(TAH)); tahakkukCiz();
+      if (!muhGidiyor) { MUH = c.muh || null; depo('evrakMuh_' + ANAHTAR, JSON.stringify(MUH)); muhCiz(); }
       if (!$('puForm').classList.contains('acik')) { PU = c.puantaj || null; depo('evrakPu_' + ANAHTAR, JSON.stringify(PU)); puKartCiz(); }
       else if (c.puantaj && c.puantaj.liste) {
         // Form açıkken girilenler korunur; yalnız personel bilgileri (görevi, giriş, bölüm, izin geçmişi) tazelenir
@@ -1634,7 +1717,7 @@
   function mesgulMu() {
     var a = document.activeElement;
     return document.getElementById('duzen').classList.contains('acik')
-      || ['pForm', 'fForm', 'puForm'].some(function (id) { return $(id).classList.contains('acik'); }) || dekontGidiyor
+      || ['pForm', 'fForm', 'puForm'].some(function (id) { return $(id).classList.contains('acik'); }) || dekontGidiyor || muhGidiyor
       || (liste || []).some(function (o) { return o.durum === 'gidiyor'; })
       || (typeof CK !== 'undefined' && CK && CK.acik)
       || !!(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && a.type !== 'file' && a.value);

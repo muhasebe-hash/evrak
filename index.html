@@ -173,6 +173,26 @@
   .th .dg .btn { padding:10px 6px; font-size:14px; }
   .thAy { font-size:13px; font-weight:700; color:var(--ana); margin:14px 0 2px; padding-bottom:4px; border-bottom:2px solid var(--ana); }
   .thAy:first-child { margin-top:0; }
+  .th .not { font-size:12.5px; color:var(--hata); margin-top:3px; }
+  #muhKart summary { list-style:none; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:10px; margin:0; }
+  #muhKart summary::-webkit-details-marker { display:none; }
+  #muhKart summary::after { content:'▾'; color:var(--ana); font-size:18px; transition:transform .2s; }
+  #muhKart[open] summary::after { transform:rotate(180deg); }
+  #muhKart summary .sag { margin-left:auto; font-weight:700; color:var(--ana); white-space:nowrap; }
+  #muhKart[open] summary { margin-bottom:10px; }
+  .mk { display:flex; align-items:center; gap:10px; border-top:1px solid var(--cizgi); padding:10px 0; font-size:15px; }
+  .mk:first-child { border-top:none; }
+  .mk input { width:22px; height:22px; margin:0; flex:none; accent-color:var(--ana); }
+  .mk .ad { flex:1; } .mk .ad small { display:block; font-size:12.5px; color:#64748b; } .mk .ad small.gecti { color:var(--hata); }
+  .mk b { white-space:nowrap; } .mk .kilit { width:22px; text-align:center; flex:none; color:#94a3b8; font-size:14px; }
+  .mk.eksi b { color:#1b5e20; }
+  .mkTop { display:flex; justify-content:space-between; font-size:16px; font-weight:700; border-top:2px solid var(--ana); padding:10px 0 4px; margin-top:4px; }
+  #muhKart label { display:block; font-weight:600; font-size:15px; margin:10px 0 4px; }
+  #muhKart #muhTutar { display:block; width:100%; margin-top:6px; border:1.5px solid var(--cizgi); border-radius:10px; padding:11px 10px; font-size:16px; font-family:inherit; background:#fff; box-sizing:border-box; }
+  #muhKalan { font-size:14px; margin:6px 0 10px; color:#64748b; } #muhKalan.var { color:#b45309; font-weight:600; }
+  #muhKart .btn { margin-top:8px; padding:13px 10px; }
+  #muhHata { color:var(--hata); font-size:14px; margin-top:8px; display:none; }
+  #muhGecmis { font-size:13px; color:#64748b; margin-top:12px; line-height:1.6; }
   #puForm { position:fixed; inset:0; background:var(--zemin); z-index:11; display:none; flex-direction:column; }
   #puForm.acik { display:flex; }
   #puForm .pUst { background:var(--ana); color:#fff; padding:calc(14px + env(safe-area-inset-top)) 18px 14px; display:flex; justify-content:space-between; align-items:center; font-size:18px; }
@@ -302,6 +322,18 @@
         <div id="tahListe"></div>
         <input type="file" id="dekontSec">
       </div>
+      <details class="kart" id="muhKart" style="display:none">
+        <summary class="baslik">💰 Muhasebeye ödenecekler <span class="sag" id="muhOzet"></span></summary>
+        <div id="muhListe"></div>
+        <div class="mkTop"><span>Toplam</span><span id="muhToplam">0,00 ₺</span></div>
+        <label>Gönderdiğim tutar<input id="muhTutar" inputmode="decimal" autocomplete="off" placeholder="Örn: 12.500,00"></label>
+        <div id="muhKalan"></div>
+        <button type="button" class="btn ikincil" id="muhDekontBtn" style="width:100%">📎 Dekont ekle</button>
+        <input type="file" id="muhDekontSec">
+        <button type="button" class="btn ana" id="muhGonder">Gönder</button>
+        <div id="muhHata"></div>
+        <div id="muhGecmis"></div>
+      </details>
     </div>
     <div id="sIK" style="display:none">
       <div class="kart" id="puKart">
@@ -554,6 +586,6 @@
   </div>
 
   <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla</script>
-  <script src="app.js?v=54"></script>
+  <script src="app.js?v=55"></script>
 </body>
 </html>
