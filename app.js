@@ -505,7 +505,7 @@
   talepleriCiz();
 
   /* ---------- Personel bildirimi (işe giriş / işten çıkış) ---------- */
-  var personelListe = [], pTur = 'GIRIS', pEkler = [];
+  var personelListe = [], pTur = 'GIRIS', pEkler = [], pElle = {}, pOtoKaynak = {}, pOkunan = 0, pUyariOnay = '';
   try { personelListe = JSON.parse(depo('evrakPersonel_' + ANAHTAR) || '[]'); } catch (e) {}
   function bildirimleriCiz() {
     var k = $('bildirimler'); k.innerHTML = '';
@@ -538,14 +538,16 @@
       .then(function () { btn.textContent = eski; btn.disabled = false; });
   }
   function pFormAc(tur) {
-    pTur = tur; pEkler = [];
-    ['pAd', 'pTc', 'pTarih', 'pGorev', 'pUcret', 'pNot'].forEach(function (id) { $(id).value = ''; });
+    pTur = tur; pEkler = []; pElle = {}; pOtoKaynak = {}; pOkunan = 0; pUyariOnay = '';
+    ['pAd', 'pTc', 'pTarih', 'pDogum', 'pGorev', 'pUcret', 'pNot'].forEach(function (id) { $(id).value = ''; });
+    $('pOkuma').style.display = 'none';
     $('pNeden').value = ''; $('pEkler').innerHTML = ''; $('pHata').style.display = 'none';
     var g = tur === 'GIRIS';
     $('pBaslik').textContent = g ? 'İşe giriş bildirimi' : 'İşten çıkış bildirimi';
     $('pTarihYazi').textContent = g ? 'İşe başlama tarihi *' : 'Son çalışma günü *';
     $('pGirisAlan').style.display = g ? '' : 'none'; $('pCikisAlan').style.display = g ? 'none' : '';
-    $('pEkYazi').textContent = g ? 'Kimlik fotoğrafı (ön ve arka)' : 'İstifa dilekçesi / fesih yazısı (varsa)';
+    $('pDogumAlan').style.display = g ? '' : 'none';
+    $('pEkYazi').textContent = g ? 'Kimlik fotoğrafı (ön ve arka) · çekince ad, TC ve doğum tarihi kendiliğinden yazılır' : 'İstifa dilekçesi / fesih yazısı (varsa)';
     $('pGonder').style.display = ''; $('pGonder').disabled = false; $('pGonder').textContent = 'Bildirimi Gönder';
     var mk = document.querySelector('#pForm .makbuz'); if (mk) mk.remove();
     $('pForm').classList.add('acik');
@@ -562,7 +564,7 @@
       var bt = belgeTipi(f);
       if (bt && bt.yasak) { alert(YASAK_MESAJ); return; }
       if (bt) {
-        var r = new FileReader(); r.onload = function () { pEkler.push({ veri: String(r.result).split(',')[1], tip: bt.tip, ad: f.name }); pEkCiz(bt.etiket); }; r.readAsDataURL(f); return;
+        var r = new FileReader(); r.onload = function () { var v = String(r.result).split(',')[1]; pEkler.push({ veri: v, tip: bt.tip, ad: f.name }); pEkCiz(bt.etiket); if (bt.tip === 'application/pdf') kimlikOku(v, bt.tip); }; r.readAsDataURL(f); return;
       }
       var img = new Image();
       img.onload = function () {
@@ -570,9 +572,52 @@
         var c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * o); c.height = Math.round(img.naturalHeight * o);
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         var u = c.toDataURL('image/jpeg', 0.88); pEkler.push({ veri: u.split(',')[1], tip: 'image/jpeg' }); pEkCiz(u);
+        kimlikOku(u.split(',')[1], 'image/jpeg');
       };
       img.src = URL.createObjectURL(f);
     });
+  }
+  /* Kimlikten okuma: işe girişte eklenen fotoğraftan ad soyad, TC ve doğum tarihi doldurulur.
+     Elle yazılan alana dokunulmaz; alanlar her zaman düzeltilebilir. */
+  ['pAd', 'pTc', 'pDogum'].forEach(function (id) { $(id).addEventListener('input', function () { pElle[id] = true; }); });
+  function pOkumaYaz(m, renk) { var o = $('pOkuma'); o.textContent = m; o.style.color = renk || ''; o.style.display = m ? 'block' : 'none'; }
+  function pDoldur(id, deger, kaynak) {
+    if (!deger || pElle[id]) return false;
+    var el = $(id);
+    if (el.value && !(pOtoKaynak[id] === 'mrz' && kaynak === 'etiket')) return false;
+    el.value = deger; pOtoKaynak[id] = kaynak || 'etiket'; return true;
+  }
+  function kimlikOku(veri, tip) {
+    if (pTur !== 'GIRIS' || !navigator.onLine) return;
+    var tur = pTur; pOkunan++;
+    pOkumaYaz('🔎 Kimlik okunuyor…', '#555');
+    api({ islem: 'kimlikOku', anahtar: ANAHTAR, veri: veri, tip: tip }).then(function (c) {
+      if (tur !== pTur || !$('pForm').classList.contains('acik')) return;
+      pOkunan--;
+      var ad = c && c.ok ? [c.ad, c.soyad].filter(Boolean).join(' ') : '';
+      var n = 0;
+      if (c && c.ok) {
+        if (pDoldur('pAd', ad, c.kaynak)) n++;
+        if (pDoldur('pTc', c.tc, 'etiket')) n++;
+        if (pDoldur('pDogum', c.dogum, 'etiket')) n++;
+      }
+      var dolu = $('pAd').value && $('pTc').value && $('pDogum').value;
+      if (n || (dolu && pOtoKaynak.pAd)) pOkumaYaz('✓ Kimlikten okundu, lütfen kontrol edin. Yanlışsa düzeltebilirsiniz.', '#1b7a1b');
+      else if (!pOkunan) pOkumaYaz('Kimlik okunamadı, bilgileri elle yazın.', '#a35b00');
+    }).catch(function () {
+      pOkunan--; if (!pOkunan && !pOtoKaynak.pAd) pOkumaYaz('Kimlik okunamadı, bilgileri elle yazın.', '#a35b00');
+    });
+  }
+  function pTarihUyarisi(tarih, dogum) {
+    if (pTur !== 'GIRIS' || !tarih) return '';
+    var gun = function (s) { var p = s.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5; };
+    var bugun = new Date(), b = Date.UTC(bugun.getFullYear(), bugun.getMonth(), bugun.getDate()) / 864e5;
+    var t = gun(tarih), gy = tarih.split('-').reverse().join('.');
+    if (dogum && tarih === dogum) return 'İşe başlama tarihi (' + gy + ') doğum tarihiyle aynı.';
+    if (dogum && t - gun(dogum) < 14 * 365) return 'İşe başlama tarihi (' + gy + ') doğum tarihine çok yakın.';
+    if (b - t > 30) return 'İşe başlama tarihi (' + gy + ') bugünden ' + Math.round(b - t) + ' gün önce.';
+    if (t - b > 60) return 'İşe başlama tarihi (' + gy + ') çok ileri bir tarih.';
+    return '';
   }
   function pEkCiz(onizleme) {
     var d = document.createElement('div'); d.className = 'k';
@@ -585,9 +630,15 @@
     var hata = ad.length < 3 ? 'Ad soyad yazın.' : tc.length !== 11 ? 'TC Kimlik No 11 haneli olmalı.' : !tarih ? 'Tarih seçin.'
       : (pTur === 'CIKIS' && !neden) ? 'Çıkış nedenini seçin.' : '';
     if (hata) { h.textContent = hata; h.style.display = 'block'; return; }
+    var dogum = pTur === 'GIRIS' ? $('pDogum').value : '';
+    var uyari = pTarihUyarisi(tarih, dogum);
+    if (uyari && pUyariOnay !== tarih + '|' + dogum) {
+      pUyariOnay = tarih + '|' + dogum;
+      h.textContent = '⚠️ ' + uyari + ' Lütfen kontrol edin; doğruysa tekrar "Bildirimi Gönder"e basın.'; h.style.display = 'block'; return;
+    }
     if (!navigator.onLine) { h.textContent = 'İnternet bağlantısı yok. Bildirim için internet gerekli.'; h.style.display = 'block'; return; }
     var b = $('pGonder'); b.disabled = true; b.textContent = 'Gönderiliyor…';
-    api({ islem: 'personel', anahtar: ANAHTAR, tur: pTur, ad: ad, tc: tc, tarih: tarih, gorev: $('pGorev').value.trim(),
+    api({ islem: 'personel', anahtar: ANAHTAR, tur: pTur, ad: ad, tc: tc, tarih: tarih, dogum: dogum, gorev: $('pGorev').value.trim(),
       ucret: $('pUcret').value.trim(), neden: neden, not: $('pNot').value.trim(), ekler: pEkler })
       .then(function (c) {
         if (!c || !c.ok) throw new Error((c && c.hata) || 'Gönderilemedi');

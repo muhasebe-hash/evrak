@@ -448,8 +448,10 @@
   <div id="pForm">
     <div class="pUst"><b id="pBaslik">İşe giriş bildirimi</b><button type="button" id="pKapat" aria-label="Kapat">✕</button></div>
     <div class="pIc">
+      <div id="pOkuma" class="ipucu" style="display:none;margin:0 0 12px"></div>
       <label>Ad Soyad *<input id="pAd" autocomplete="off"></label>
       <label>TC Kimlik No *<input id="pTc" inputmode="numeric" maxlength="11" autocomplete="off"></label>
+      <label id="pDogumAlan">Doğum tarihi<input id="pDogum" type="date"></label>
       <label><span id="pTarihYazi">İşe başlama tarihi *</span><input id="pTarih" type="date"></label>
       <div id="pGirisAlan">
         <label>Görevi<input id="pGorev" placeholder="Örn: Kasiyer, Şoför, Usta"></label>
@@ -599,6 +601,6 @@
   </div>
 
   <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla</script>
-  <script src="app.js?v=61"></script>
+  <script src="app.js?v=62"></script>
 </body>
 </html>
