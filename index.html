@@ -188,6 +188,11 @@
   .puK .hataK { color:#b91c1c; font-size:13px; font-weight:600; margin-top:8px; }
   .puTarih { display:block; width:100%; text-align:left; border:1.5px solid var(--cizgi); background:#fff; border-radius:9px; padding:10px; font-size:15px; font-family:inherit; color:#0f172a; margin-top:4px; }
   .puTarih.bos { color:#64748b; border-style:dashed; }
+  .pdfGor { position:fixed; inset:0; z-index:30; background:#525659; display:flex; flex-direction:column; }
+  .pdfGor .ust { display:flex; gap:8px; align-items:center; padding:calc(8px + env(safe-area-inset-top)) 10px 8px; background:#fff; }
+  .pdfGor .ust .ad { flex:1; font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pdfGor .ust .btn { width:auto; padding:8px 12px; font-size:14px; margin:0; }
+  .pdfGor iframe { flex:1; width:100%; border:0; background:#fff; }
   .puTak { position:fixed; inset:0; background:rgba(15,23,42,.55); z-index:13; display:flex; align-items:flex-end; justify-content:center; }
   .puTak .ic { background:#fff; width:100%; max-width:440px; border-radius:16px 16px 0 0; padding:16px 14px calc(16px + env(safe-area-inset-bottom)); box-sizing:border-box; }
   .puTak .bas { font-weight:700; font-size:17px; } .puTak .alt { color:#64748b; font-size:13px; margin:2px 0 10px; }
@@ -499,6 +504,6 @@
   </div>
 
   <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla</script>
-  <script src="app.js?v=44"></script>
+  <script src="app.js?v=45"></script>
 </body>
 </html>

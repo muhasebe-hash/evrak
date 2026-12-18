@@ -777,7 +777,7 @@
   function puGunListe(g) { return Object.keys(g).map(Number).sort(function (x, y) { return x - y; }); }
   function puGunKisa(l) {
     var p = [], i = 0;
-    while (i < l.length) { var j = i; while (j + 1 < l.length && l[j + 1] === l[j] + 1) j++; p.push(j > i ? l[i] + '-' + l[j] : String(l[i])); i = j + 1; }
+    while (i < l.length) { var j = i; while (j + 1 < l.length && l[j + 1] === l[j] + 1) j++; p.push(j > i ? l[i] + ' - ' + l[j] : String(l[i])); i = j + 1; }
     return p.join(', ');
   }
   function puAyAd() { return PU_AY[puAyBilgi().a - 1]; }
@@ -824,7 +824,7 @@
     return o;
   }
   /* Çoklu gün seçmeli takvim */
-  function puTakvim(baslik, alt, secili, dolu, cb) {
+  function puTakvim(baslik, alt, secili, dolu, cb, aralik) {
     var ay = puAyBilgi(), sec = {}; secili.forEach(function (g) { sec[g] = 1; });
     var arka = document.createElement('div'); arka.className = 'puTak';
     var kt = document.createElement('div'); kt.className = 'ic'; arka.appendChild(kt);
@@ -836,18 +836,26 @@
     for (var b = 0; b < bos; b++) iz.appendChild(document.createElement('div'));
     var say = document.createElement('div'); say.className = 'say';
     function sayYaz() { var l = puGunListe(sec); say.textContent = l.length ? l.length + ' gün: ' + puGunKisa(l) + ' ' + PU_AY[ay.a - 1] : 'Henüz gün seçilmedi'; }
+    // Aralık seçimi: ilk güne, sonra son güne dokunulunca aradaki günler de seçilir (7 ve 11 → 7 - 11)
+    var tus = {}, bas = null;
+    function boya() { Object.keys(tus).forEach(function (d) { tus[d].classList.toggle('s', !!sec[d]); }); }
     for (var gn = 1; gn <= ay.son; gn++) (function (gn) {
-      var e = document.createElement('button'); e.type = 'button'; e.textContent = gn;
+      var e = document.createElement('button'); e.type = 'button'; e.textContent = gn; tus[gn] = e;
       e.className = 'g' + ((bos + gn - 1) % 7 >= 5 ? ' hs' : '') + (sec[gn] ? ' s' : '') + (dolu[gn] ? ' d' : '');
       if (dolu[gn]) { e.disabled = true; e.title = dolu[gn]; }
-      e.onclick = function () { if (sec[gn]) delete sec[gn]; else sec[gn] = 1; e.classList.toggle('s', !!sec[gn]); sayYaz(); };
+      e.onclick = function () {
+        if (sec[gn]) { delete sec[gn]; bas = null; }
+        else if (aralik && bas !== null && bas !== gn) { for (var i = Math.min(bas, gn); i <= Math.max(bas, gn); i++) if (!dolu[i]) sec[i] = 1; bas = null; }
+        else { sec[gn] = 1; bas = gn; }
+        boya(); sayYaz();
+      };
       iz.appendChild(e);
     })(gn);
     kt.appendChild(iz); sayYaz(); kt.appendChild(say);
     if (Object.keys(dolu).length) { var nt = document.createElement('div'); nt.className = 'ipucu'; nt.textContent = 'Üstü çizili günler bu personelde başka bir kayıtta var.'; kt.appendChild(nt); }
     var dg = document.createElement('div'); dg.className = 'dug';
     function kapat() { arka.remove(); }
-    dg.appendChild(dugme('Temizle', 'btn ikincil', function () { sec = {}; var l = iz.querySelectorAll('.g.s'); for (var i = 0; i < l.length; i++) l[i].classList.remove('s'); sayYaz(); }));
+    dg.appendChild(dugme('Temizle', 'btn ikincil', function () { sec = {}; bas = null; var l = iz.querySelectorAll('.g.s'); for (var i = 0; i < l.length; i++) l[i].classList.remove('s'); sayYaz(); }));
     dg.appendChild(dugme('Tamam', 'btn ana', function () { kapat(); cb(sec); }));
     kt.appendChild(dg);
     arka.onclick = function (e) { if (e.target === arka) kapat(); };
@@ -958,6 +966,27 @@
       ilk: tarihYaz(ilk), son: tarihYaz(son), gunler: bitisik ? '' : puGunKisa(g) + ' ' + puAyAd() + ' ' + ay.y,
       donus: tarihYaz(donus), aciklama: k.t === 'Mazeret izni' ? (k.a || '') : '' };
   }
+  /* PDF'i aç: bilgisayar ve Android'de doğrudan iner; iPhone/iPad'de (ana ekran uygulaması indirme yapamaz)
+     PDF uygulama içinde açılır, "Dosyalara kaydet" ile iPhone'a kaydedilir */
+  function pdfAc(f) {
+    var url = URL.createObjectURL(f);
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!ios) {
+      var a = document.createElement('a'); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000); return;
+    }
+    var ar = document.createElement('div'); ar.className = 'pdfGor';
+    var ust = document.createElement('div'); ust.className = 'ust';
+    var bs = document.createElement('div'); bs.className = 'ad'; bs.textContent = f.name; ust.appendChild(bs);
+    function kapat() { ar.remove(); URL.revokeObjectURL(url); }
+    if (paylasilir()) ust.appendChild(dugme('📥 Dosyalara kaydet', 'btn ana', function () {
+      var b = this, e = b.textContent; navigator.share({ files: [f] }).catch(function () {}).then(function () { b.textContent = e; });
+    }));
+    ust.appendChild(dugme('Kapat', 'btn ikincil', kapat));
+    ar.appendChild(ust);
+    var fr = document.createElement('iframe'); fr.src = url; fr.title = f.name; ar.appendChild(fr);
+    document.body.appendChild(ar);
+  }
   function izinFormu(s, k, btn) {
     if (!k.g.length) { alert('Önce takvimden izin günlerini seçin.'); return; }
     var eski = btn.dataset.eski || btn.textContent; btn.dataset.eski = eski;
@@ -969,10 +998,7 @@
       var tur = { 'Yıllık izin': 'Yıllık İzin', 'Mazeret izni': 'Mazeret İzni', 'Doğum izni': 'Doğum İzni' }[o.tur] || 'İzin';
       var ad = tur + ' Formu - ' + (o.ad || 'Personel') + ' - ' + o.ilk + '.pdf';
       var f = new File([blob], ad, { type: 'application/pdf' }); btn.disabled = false; btn.textContent = eski;
-      // Paylaşım ekranı açmadan doğrudan PDF olarak indir
-      var url = URL.createObjectURL(f), a = document.createElement('a');
-      a.href = url; a.download = ad; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      pdfAc(f);
     }).catch(function (e) { btn.disabled = false; btn.textContent = eski; alert(e.message || 'Form hazırlanamadı.'); });
   }
   function puIki(a, b) { var d = document.createElement('div'); d.className = 'iki'; d.appendChild(a); d.appendChild(b); return d; }
@@ -1051,7 +1077,8 @@
   }
   function puTakvimAc(s) {
     var t = s.yeni.t, dolu = puMesai(t) ? {} : puDolu(s);
-    puTakvim(t, (s.ad || 'Personel') + ' · günlere dokunarak işaretleyin', puGunListe(s.yeni.g), dolu, function (sec) { s.yeni.g = sec; s.hata = ''; puCiz(); });
+    var aralik = !!PU_IZIN[t] || t === 'Rapor';
+    puTakvim(t, (s.ad || 'Personel') + (aralik ? ' · ilk ve son güne dokunun, aradaki günler de seçilir' : ' · günlere dokunarak işaretleyin'), puGunListe(s.yeni.g), dolu, function (sec) { s.yeni.g = sec; s.hata = ''; puCiz(); }, aralik);
   }
   $('puAc').onclick = puFormAc;
   $('puKapat').onclick = function () { $('puForm').classList.remove('acik'); };
