@@ -101,6 +101,14 @@
   #kForm input, #kForm select, #kForm textarea { display:block; width:100%; margin-top:6px; border:1.5px solid var(--cizgi); border-radius:10px; padding:11px 10px; font-size:16px; font-family:inherit; background:#fff; box-sizing:border-box; }
   #kForm input[type=file] { display:none; }
   #kForm .kIki { display:flex; gap:10px; }
+  #kForm .kTanikAlan { margin-bottom:12px; }
+  #kForm .kTanikAlan > label { margin-bottom:0; }
+  #kForm .kTanikSatir { display:flex; gap:8px; align-items:stretch; }
+  #kForm .kTanikSatir select { flex:1; }
+  #kForm .kTanikSatir .btn { width:auto; margin-top:6px; padding:0 18px; }
+  #kTaniklar { margin-top:8px; }
+  #kTaniklar .kTn { display:flex; justify-content:space-between; align-items:center; background:#fff; border:1.5px solid var(--cizgi); border-radius:10px; padding:8px 10px; margin-bottom:6px; font-size:15px; }
+  #kTaniklar .kTn button { background:none; border:none; color:#b91c1c; font-size:14px; font-weight:600; padding:4px 6px; }
   #kForm .kIki label { flex:1; min-width:0; }
   .kUyari { background:#fdecea; color:#8e1b12; border:1.5px solid #e8a39c; border-radius:12px; padding:12px 14px; font-size:15px; line-height:1.45; margin-bottom:14px; }
   .kUyari b { display:block; }
@@ -484,7 +492,12 @@
       <label>Hastaneye gitti mi? *<select id="kHastane"><option value="">Seçin</option><option>Evet</option><option>Hayır</option></select></label>
       <label id="kHadiAlan" style="display:none">Hastane adı<input id="kHadi" placeholder="Örn: Devlet Hastanesi"></label>
       <label>Raporlu gün<input id="kRapor" inputmode="numeric" maxlength="3" placeholder="Rapor verildiyse gün sayısı"></label>
-      <label>Tanıklar<input id="kTanik" placeholder="Kazayı gören kişiler"></label>
+      <div class="kTanikAlan">
+        <label for="kTanikSec">Tanıklar</label>
+        <div class="kTanikSatir"><select id="kTanikSec"></select><button type="button" class="btn ikincil" id="kTanikEkle">Ekle</button></div>
+        <input id="kTanikAd" autocomplete="off" placeholder="Tanığın adı soyadı" style="display:none">
+        <div id="kTaniklar"></div>
+      </div>
       <div class="pEkBaslik">Fotoğraf / rapor (varsa)</div>
       <div class="btnler">
         <button type="button" class="btn ikincil" id="kEkKamera">📷 Fotoğraf Çek</button>
@@ -586,6 +599,6 @@
   </div>
 
   <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla</script>
-  <script src="app.js?v=57"></script>
+  <script src="app.js?v=58"></script>
 </body>
 </html>

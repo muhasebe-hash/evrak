@@ -537,7 +537,7 @@
   bildirimleriCiz();
 
   /* ---------- İş kazası (mükellef bildirir, büro SGK'ya bildirir) ---------- */
-  var kazaListe = [], kEkler = [];
+  var kazaListe = [], kEkler = [], kTaniklar = [];
   var ISYERI = null; try { ISYERI = JSON.parse(depo('evrakIsyeri_' + ANAHTAR) || 'null'); } catch (e) {}
   function isyeriSatiri() { if (!ISYERI || !ISYERI.unvan) return ''; return 'İşveren: ' + ISYERI.unvan + (ISYERI.sicil ? ' · SGK işyeri sicil no: ' + ISYERI.sicil : ''); }
   try { kazaListe = JSON.parse(depo('evrakKaza_' + ANAHTAR) || '[]'); } catch (e) {}
@@ -561,7 +561,7 @@
   function kBugun() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function kazaFormAc() {
     kEkler = [];
-    ['kAd', 'kSaat', 'kYer', 'kNasil', 'kHadi', 'kRapor', 'kTanik'].forEach(function (id) { $(id).value = ''; });
+    ['kAd', 'kSaat', 'kYer', 'kNasil', 'kHadi', 'kRapor', 'kTanikAd'].forEach(function (id) { $(id).value = ''; });
     $('kUzuv').value = ''; $('kHastane').value = ''; $('kHadiAlan').style.display = 'none';
     $('kTarih').value = kBugun(); $('kTarih').max = kBugun();
     var ki = isyeriSatiri(); $('kIsyeri').textContent = ki; $('kIsyeri').style.display = ki ? '' : 'none';
@@ -574,6 +574,7 @@
     var oy = document.createElement('option'); oy.value = '__yeni'; oy.textContent = '➕ Listede olmayan personel'; sel.appendChild(oy);
     $('kAdAlan').style.display = sel.options.length === 2 ? '' : 'none';
     if (sel.options.length === 2) sel.value = '__yeni';
+    kTaniklar = []; kTanikSecCiz();
     $('kEkler').innerHTML = ''; $('kHata').style.display = 'none';
     $('kGonder').style.display = ''; $('kGonder').disabled = false; $('kGonder').textContent = 'Bildir';
     var mk = document.querySelector('#kForm .makbuz'); if (mk) mk.remove();
@@ -581,7 +582,38 @@
   }
   $('kazaBtn').onclick = kazaFormAc;
   $('kKapat').onclick = function () { $('kForm').classList.remove('acik'); };
-  $('kKisi').onchange = function () { $('kAdAlan').style.display = this.value === '__yeni' ? '' : 'none'; };
+  $('kKisi').onchange = function () { $('kAdAlan').style.display = this.value === '__yeni' ? '' : 'none'; kTanikSecCiz(); };
+  function kKazali() { var v = $('kKisi').value; return v === '__yeni' ? '' : v; }
+  function kTanikSecCiz() {   // tanık seçici: personel listesi, kazalı ve eklenenler hariç
+    var sel = $('kTanikSec'), kz = kKazali(); sel.innerHTML = '';
+    var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Personelden seçin'; sel.appendChild(o0);
+    ((PU && PU.liste) || []).forEach(function (p) {
+      if (p.cikis || p.ad === kz || kTaniklar.indexOf(p.ad) >= 0) return;
+      var o = document.createElement('option'); o.value = p.ad; o.textContent = p.ad; sel.appendChild(o);
+    });
+    var oy = document.createElement('option'); oy.value = '__yeni'; oy.textContent = '➕ Listede olmayan kişi'; sel.appendChild(oy);
+    $('kTanikAd').style.display = 'none'; $('kTanikAd').value = '';
+    if (kz && kTaniklar.indexOf(kz) >= 0) { kTaniklar = kTaniklar.filter(function (x) { return x !== kz; }); }
+    kTaniklariCiz();
+  }
+  function kTaniklariCiz() {
+    var k = $('kTaniklar'); k.innerHTML = '';
+    kTaniklar.forEach(function (ad, i) {
+      var d = document.createElement('div'); d.className = 'kTn';
+      var s = document.createElement('span'); s.textContent = (i + 1) + '. ' + ad; d.appendChild(s);
+      d.appendChild(dugme('Çıkar', '', function () { kTaniklar.splice(i, 1); kTanikSecCiz(); }));
+      k.appendChild(d);
+    });
+  }
+  $('kTanikSec').onchange = function () { var y = this.value === '__yeni'; $('kTanikAd').style.display = y ? '' : 'none'; if (y) $('kTanikAd').focus(); };
+  $('kTanikEkle').onclick = function () {
+    var v = $('kTanikSec').value, ad = v === '__yeni' ? $('kTanikAd').value.trim().replace(/\s+/g, ' ') : v;
+    if (!v) { $('kTanikSec').focus(); return; }
+    if (ad.length < 3) { $('kTanikAd').focus(); return; }
+    if (ad === kKazali()) { alert('Kazalı personel tanık olarak eklenemez.'); return; }
+    if (kTaniklar.indexOf(ad) < 0 && kTaniklar.length < 10) kTaniklar.push(ad);
+    kTanikSecCiz();
+  };
   $('kHastane').onchange = function () { $('kHadiAlan').style.display = this.value === 'Evet' ? '' : 'none'; };
   $('kEkKamera').onclick = function () { $('kEkK').click(); };
   $('kEkGaleri').onclick = function () { $('kEkG').click(); };
@@ -611,10 +643,11 @@
   }
   $('kGonder').onclick = function () {
     var h = $('kHata'); h.style.display = 'none';
+    if ($('kTanikSec').value && ($('kTanikSec').value !== '__yeni' || $('kTanikAd').value.trim().length >= 3)) $('kTanikEkle').onclick();   // seçilip Ekle'ye basılmamış tanık
     var kisi = $('kKisi').value, ad = kisi === '__yeni' ? $('kAd').value.trim() : kisi;
     var g = { islem: 'isKazasi', anahtar: ANAHTAR, ad: ad, tarih: $('kTarih').value, saat: $('kSaat').value, yer: $('kYer').value.trim(),
       nasil: $('kNasil').value.trim(), uzuv: $('kUzuv').value, hastane: $('kHastane').value, hastaneAdi: $('kHadi').value.trim(),
-      rapor: $('kRapor').value.replace(/\D/g, ''), tanik: $('kTanik').value.trim(), ekler: kEkler };
+      rapor: $('kRapor').value.replace(/\D/g, ''), tanik: kTaniklar.join(', '), ekler: kEkler };
     var hata = !kisi ? 'Personeli seçin.' : ad.length < 3 ? 'Ad soyad yazın.' : !g.tarih ? 'Kaza tarihini seçin.' : g.tarih > kBugun() ? 'Kaza tarihi bugünden ileri olamaz.'
       : !g.saat ? 'Kaza saatini yazın.' : g.yer.length < 2 ? 'Kazanın olduğu yeri yazın.' : g.nasil.length < 5 ? 'Kazanın nasıl olduğunu yazın.'
       : !g.uzuv ? 'Yaralanan yeri seçin.' : !g.hastane ? 'Hastaneye gidip gitmediğini seçin.' : '';
