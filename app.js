@@ -989,28 +989,41 @@
     var ay = -1, bekleyen = 0;
     TAH.forEach(function (t) {
       if (t.ay && t.ay !== ay) { ay = t.ay; var h = document.createElement('div'); h.className = 'thAy'; h.textContent = AY_AD[ay - 1] + ' ödemeleriniz'; k.appendChild(h); }
-      var odendi = t.durum === 'Ödendi'; if (!odendi) bekleyen++;
+      var bilgi = !!t.bilgi, odendi = t.durum === 'Ödendi' || t.durum === 'Okundu'; if (!odendi) bekleyen++;
       var d = document.createElement('div'); d.className = 'th';
       var u = document.createElement('div'); u.className = 'ust';
-      var sol = document.createElement('span'); sol.textContent = t.tur + (t.donem ? ' · ' + t.donem : '');
-      var sag = document.createElement('b'); sag.textContent = tl(t.tutar);
+      var sol = document.createElement('span'); sol.textContent = (bilgi ? '📨 ' : '') + t.tur + (t.donem ? ' · ' + t.donem : '');
+      var sag = document.createElement('b'); sag.textContent = bilgi ? 'Bilgi' : tl(t.tutar);
       u.appendChild(sol); u.appendChild(sag); d.appendChild(u);
       var a = document.createElement('div'), kal = t.kalan;
-      if (odendi) { a.className = 'alt odendi'; a.textContent = '✓ Ödendi · dekont ' + (t.dekontZaman || 'yüklendi'); }
+      if (odendi) { a.className = 'alt odendi'; a.textContent = bilgi ? '✓ Okundu · ' + (t.dekontZaman || 'onaylandı') : '✓ Ödendi · dekont ' + (t.dekontZaman || 'yüklendi'); }
+      else if (bilgi) { a.className = 'alt'; a.textContent = 'Bilgilendirme amaçlı tebligat. Ödeme gerekmez.'; }
       else {
         a.className = 'alt' + (kal !== null && kal < 0 ? ' gecti' : kal !== null && kal <= 3 ? ' yakin' : '');
         a.textContent = 'Son gün ' + t.sonGun + (kal === null ? '' : kal < 0 ? ' · ' + (-kal) + ' gün geçti' : kal === 0 ? ' · bugün' : ' · ' + kal + ' gün kaldı');
       }
       d.appendChild(a);
-      if (!odendi && kal !== null && kal < 0) { var vn = document.createElement('div'); vn.className = 'not'; vn.textContent = VADE_NOTU; d.appendChild(vn); }
+      if (t.aciklama && !odendi) { var ac = document.createElement('div'); ac.className = 'not'; ac.textContent = t.aciklama; d.appendChild(ac); }
+      if (!odendi && !bilgi && kal !== null && kal < 0) { var vn = document.createElement('div'); vn.className = 'not'; vn.textContent = VADE_NOTU; d.appendChild(vn); }
       var dg = document.createElement('div'); dg.className = 'dg';
       if (t.pdf) dg.appendChild(dugme('📄 Tahakkuk', 'btn ikincil', function () { tahakkukIndir(t.no, this); }));
-      if (!odendi) dg.appendChild(dugme('📤 Dekont yükle', 'btn ana', function () { dekontNo = t.no; $('dekontSec').click(); }));
+      if (!odendi && bilgi) dg.appendChild(dugme('✓ Okudum, tebellüğ ettim', 'btn ana', function () { tebligatOkudum(t.no, this); }));
+      else if (!odendi) dg.appendChild(dugme('📤 Dekont yükle', 'btn ana', function () { dekontNo = t.no; $('dekontSec').click(); }));
       if (dg.childNodes.length) { if (dg.childNodes.length === 1) dg.style.gridTemplateColumns = '1fr'; d.appendChild(dg); }
       k.appendChild(d);
     });
     $('tahBaslik').textContent = bekleyen ? 'Ödemeleriniz (' + bekleyen + ' bekliyor)' : 'Ödemeleriniz';
     sekmeDurumu();
+  }
+  function tebligatOkudum(no, btn) {
+    if (!navigator.onLine) { alert('İnternet bağlantısı yok.'); return; }
+    var eski = btn.textContent; btn.textContent = 'Gönderiliyor…'; btn.disabled = true;
+    api({ islem: 'tebligatOkudum', anahtar: ANAHTAR, no: no }).then(function (c) {
+      if (!c || !c.ok) throw new Error((c && c.hata) || 'Gönderilemedi');
+      (TAH || []).forEach(function (t) { if (t.no === no) { t.durum = 'Okundu'; t.dekontZaman = c.zaman; } });
+      depo('evrakTah_' + ANAHTAR, JSON.stringify(TAH)); tahakkukCiz();
+      ozet('ok', '✓ Okuduğunuz ' + c.zaman + '\'de büroya iletildi.');
+    }).catch(function (e) { alert(e.message || 'Gönderilemedi, tekrar deneyin.'); btn.textContent = eski; btn.disabled = false; });
   }
   function tahakkukIndir(no, btn) {
     var eski = btn.textContent; btn.textContent = 'Açılıyor…'; btn.disabled = true;
