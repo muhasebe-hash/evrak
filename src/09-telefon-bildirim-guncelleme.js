@@ -99,6 +99,7 @@
       personelListe = c.personel || []; depo('evrakPersonel_' + ANAHTAR, JSON.stringify(personelListe)); bildirimleriCiz();
       kazaListe = c.kazalar || []; depo('evrakKaza_' + ANAHTAR, JSON.stringify(kazaListe)); kazalariCiz();
       ISYERI = c.isyeri || null; depo('evrakIsyeri_' + ANAHTAR, JSON.stringify(ISYERI));
+      iadeVeri = c.iadeler || []; depo('evrakIade_' + ANAHTAR, JSON.stringify(iadeVeri)); iadeleriCiz();
       if (c.faturalar) { faturaVeri = c.faturalar; depo('evrakFatura_' + ANAHTAR, JSON.stringify(faturaVeri)); faturalariCiz(); }
       if (c.belgeler) { belgeVeri = c.belgeler; depo('evrakBelge_' + ANAHTAR, JSON.stringify(belgeVeri)); if ($('dolap').classList.contains('acik')) dolapCiz(); else dolapDugmesi(); }
       sekmeDurumu();

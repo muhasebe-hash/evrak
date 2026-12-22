@@ -116,6 +116,13 @@
   .bld { border-top:1px solid var(--cizgi); padding:10px 0; font-size:14px; }
   .bld:first-child { margin-top:12px; }
   .bld b { font-size:15px; }
+  .iaTutar { display:flex; justify-content:space-between; font-size:14px; margin-top:6px; }
+  .iaTutar b { font-size:15px; }
+  .iaListe { margin-top:8px; border-left:2px solid var(--cizgi); padding-left:10px; }
+  .iaSt { display:flex; justify-content:space-between; gap:8px; font-size:13.5px; padding:3px 0; color:#94a3b8; }
+  .iaSt i { display:inline-block; width:15px; height:15px; border:1.5px solid #cbd5e1; border-radius:4px; margin-right:7px; vertical-align:-2px; text-align:center; line-height:13px; font-size:11px; font-style:normal; box-sizing:border-box; }
+  .iaSt.ok { color:#1c2530; } .iaSt.ok i { background:#2e7d32; border-color:#2e7d32; color:#fff; }
+  .iaSt small { white-space:nowrap; font-size:12px; color:#64748b; }
   .bld .dur { margin-top:4px; }
   .bld .btn { padding:10px; font-size:14px; margin-top:8px; width:100%; }
   .makbuz { background:#e8f5e9; color:#1b5e20; border-radius:12px; padding:16px; font-size:16px; line-height:1.5; margin-top:10px; }
@@ -436,6 +443,12 @@
       <div id="faturalar"></div>
     </div>
 
+    <div class="kart" id="iadeKart" style="display:none">
+      <p class="baslik">💰 İade / tecil takibi</p>
+      <div class="ipucu" style="margin:-6px 0 0">Büronun işaretlediği aşamalar tarihleriyle burada görünür.</div>
+      <div id="iadeler"></div>
+    </div>
+
     <div class="kart">
       <button type="button" class="btn ikincil" id="dolapBtn" style="width:100%">🗄️ Belgelerim</button>
       <div class="ipucu">Vergi levhası, beyannameler ve banka için gereken belgeleriniz.</div>
@@ -601,6 +614,6 @@
   </div>
 
   <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla</script>
-  <script src="app.js?v=64"></script>
+  <script src="app.js?v=65"></script>
 </body>
 </html>
