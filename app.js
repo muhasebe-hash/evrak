@@ -1007,6 +1007,15 @@
         s.firstChild.appendChild(document.createTextNode(a.ad));
         s.lastChild.textContent = a.tarih || 'bekliyor';
         l.appendChild(s);
+        var ds = r.dosyalar || {};
+        if (a.k === 'gumruk') {
+          (ds.gumruk || []).forEach(function (x) { l.appendChild(iadeDosyaSatir(r, x, '✓ ')); });
+          if (r.durum !== 'Tamamlandı' && r.no) {
+            var b = dugme('📎 Gümrük beyannamesi yükle', 'btn ikincil iaYukBtn', function () { iadeBelgeSec(r, this); });
+            l.appendChild(b);
+          }
+        }
+        if (a.k === 'makbuz') (ds.makbuz || []).forEach(function (x) { l.appendChild(iadeDosyaSatir(r, x, '🧾 ')); });
       });
       if (!r.tur) {
         var n = document.createElement('div'); n.className = 'ipucu'; n.style.margin = '4px 0 0';
@@ -1015,6 +1024,44 @@
       d.appendChild(l);
       k.appendChild(d);
     });
+  }
+  function iadeDosyaSatir(r, x, on) {
+    var d = document.createElement('button'); d.type = 'button'; d.className = 'iaDosya';
+    d.textContent = on + (x.ad || 'Dosya') + (x.z ? ' · ' + x.z.slice(0, 10) : '');
+    d.onclick = function () { iadeDosyaIndir(r, x, d); };
+    return d;
+  }
+  function iadeDosyaIndir(r, x, btn) {
+    var eski = btn.textContent; btn.disabled = true; btn.textContent = 'İndiriliyor…';
+    api({ islem: 'iadeDosya', anahtar: ANAHTAR, no: r.no, id: x.id }).then(function (c) {
+      if (!c || !c.ok) throw new Error((c && c.hata) || 'İndirilemedi');
+      var bin = atob(c.veri), arr = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      izinPdfGoster(new File([arr], c.ad || x.ad || 'dosya', { type: c.tip || 'application/octet-stream' }));
+    }).catch(function (e) { alert(e.message || 'İndirilemedi, internetinizi kontrol edin.'); })
+      .then(function () { btn.textContent = eski; btn.disabled = false; });
+  }
+  /* Gümrük beyannamesi yalnız belge olarak (kamera yok): PDF, Excel, Word, XML, ZIP */
+  function iadeBelgeSec(r, btn) {
+    var inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.style.display = 'none';
+    inp.accept = '.pdf,.xls,.xlsx,.csv,.doc,.docx,.xml,.zip,.rar,application/pdf';
+    document.body.appendChild(inp);
+    inp.onchange = function () {
+      var fs = [].slice.call(inp.files || []); inp.remove(); if (!fs.length) return;
+      if (!navigator.onLine) { alert('İnternet bağlantısı yok. Yükleme için internet gerekli.'); return; }
+      var eski = btn.textContent, n = 0; btn.disabled = true;
+      (function sonraki() {
+        if (!fs.length) { btn.disabled = false; btn.textContent = eski; depo('evrakIade_' + ANAHTAR, JSON.stringify(iadeVeri)); iadeleriCiz(); return; }
+        var f = fs.shift(); n++; btn.textContent = 'Gönderiliyor… (' + n + ')';
+        dosyaOku(f).then(function (d) { return api({ islem: 'iadeBelge', anahtar: ANAHTAR, no: r.no, dosya: d }); })
+          .then(function (c) {
+            if (!c || !c.ok) throw new Error((c && c.hata) || 'Gönderilemedi');
+            r.dosyalar = r.dosyalar || {}; (r.dosyalar.gumruk = r.dosyalar.gumruk || []).push(c.dosya);
+            sonraki();
+          }).catch(function (e) { alert((e.message || 'Gönderilemedi') + ' (' + f.name + ')'); fs = []; sonraki(); });
+      })();
+    };
+    inp.click();
   }
   iadeleriCiz();
   /* ---------- TAHAKKUK (yalnız yönetici linki): ayın ödemeleri, tahakkuk PDF, dekont yükle ---------- */
