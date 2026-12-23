@@ -61,11 +61,11 @@
      Açılışta, ↻ düğmesiyle, sayfayı en üstten aşağı çekince, uygulamaya geri dönünce (30 sn'den eskiyse)
      ve bildirim gelince sunucudan güncel veriler alınır; kapatıp açmaya gerek kalmaz. */
   var tazeleniyor = null, sonTazele = 0;
-  function tazele(elle) {
+  function tazele(elle, google) {   // google: bildirim gelince güncel veri doğrudan Google'dan (D1 bir iki dakika geriden gelebilir)
     if (tazeleniyor) return tazeleniyor;
     sonTazele = Date.now();
     var d = $('yenileBtn'); if (d) d.classList.add('donuyor');
-    tazeleniyor = api({ islem: 'firma', anahtar: ANAHTAR, ornek: ORNEK, fatura: true, tahakkuk: true, puantaj: true, taze: !!elle }).then(function (c) {
+    tazeleniyor = api({ islem: 'firma', anahtar: ANAHTAR, ornek: ORNEK, fatura: true, tahakkuk: true, puantaj: true, taze: !!elle, google: !!google }).then(function (c) {
       verileriYaz(c);
       if (elle && c && c.ok) yenileBildir('✓ Güncellendi');
     }).catch(function () { if (elle) yenileBildir('İnternet yok, güncellenemedi'); })
@@ -114,7 +114,7 @@
   window.addEventListener('focus', kendiliginden);
   window.addEventListener('online', kendiliginden);
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) {
-    if (ev.data && ev.data.tip === 'tazele' && !mesgulMu()) tazele(false);
+    if (ev.data && ev.data.tip === 'tazele' && !mesgulMu()) tazele(false, true);
   });
   /* Sayfa en üstteyken aşağı çekince yenile */
   (function () {

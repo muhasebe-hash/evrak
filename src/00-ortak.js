@@ -44,13 +44,39 @@
     if (ORNEK && govde && govde.anahtar === ANAHTAR && !('ornek' in govde) && govde.islem !== 'abone' && govde.islem !== 'bildirimAl') govde.ornek = ORNEK;
     return govde;
   }
-  function api(govde) {
-    ornekEkle(govde);
+  // Hızlı açılış (Cloudflare D1, 24.12.2026): açılış verisi ('firma') önce D1'deki hazır cevaptan okunur (~0,2 sn).
+  // Hazır cevap yoksa, eskiyse, 4 sn'de gelmezse ya da bu cihaz son 3 dk içinde bir kayıt yaptıysa Google'a (Apps Script) gidilir.
+  // ↻ / aşağı çekme ve bildirim gelince her zaman Google'dan okunur. Kapatmak için: D1_ACIK = false.
+  var VERI = 'https://kocak-veri.muhasebe-790.workers.dev/api';
+  var D1_ACIK = true;
+  var OKUMA_ISLEMLERI = ['firma', 'raporPdf', 'belge', 'bildirge', 'faturaPdf', 'tahakkukPdf', 'kazaBildirge', 'iadeDosya', 'dekontOku', 'aliciBul', 'kimlikOku', 'bildirimAl'];
+  function yazmaIsaretle(govde) { if (govde && OKUMA_ISLEMLERI.indexOf(govde.islem) < 0) depo('evrakSonYazma', String(Date.now())); }
+  function googleApi(govde) {
     return fetch(API, { method: 'POST', body: JSON.stringify(govde), redirect: 'follow' })
       .then(function (r) { return r.json(); });
   }
+  function d1Api(govde) {
+    return new Promise(function (ok, red) {
+      var bitti = false, t = setTimeout(function () { if (!bitti) { bitti = true; red(new Error('d1 süre')); } }, 4000);
+      fetch(VERI, { method: 'POST', body: JSON.stringify(govde) })
+        .then(function (r) { return r.json(); })
+        .then(function (c) { if (bitti) return; bitti = true; clearTimeout(t); if (c && c.ok === true) ok(c); else red(new Error('d1 yok')); })
+        .catch(function (e) { if (!bitti) { bitti = true; clearTimeout(t); red(e); } });
+    });
+  }
+  function api(govde) {
+    ornekEkle(govde);
+    yazmaIsaretle(govde);
+    var sonYazma = +(depo('evrakSonYazma') || 0);
+    if (D1_ACIK && govde.islem === 'firma' && govde.fatura && govde.tahakkuk && govde.puantaj && !govde.taze && !govde.google && Date.now() - sonYazma > 180000) {
+      return d1Api(govde).catch(function () { return googleApi(govde); });
+    }
+    var g = govde.google ? Object.assign({}, govde) : govde; if (g.google) delete g.google;
+    return googleApi(g);
+  }
   function yukleApi(govde) {
     ornekEkle(govde);
+    yazmaIsaretle(govde);
     if (!hizliAcik) return api(govde);
     return fetch(HIZLI, { method: 'POST', body: JSON.stringify(govde) })
       .then(function (r) { if (!r.ok) throw new Error('ara sunucu ' + r.status); return r.json(); })
