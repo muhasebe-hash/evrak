@@ -32,6 +32,22 @@ html,body{margin:0;height:100%;background:#f4f6f9;font-family:-apple-system,Blin
    ve bu cihazda durur; sunucuya giden istekte yetki kontrolü aynen yapılır. */
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbwVjPbDeO0KaHjhZ8lTm5enc4v2QafjuJsVRA-454AEM7JGPF8VFbmrvTI5JPgUqt-mOA/exec';
+  // Hızlı açılış (Cloudflare D1, 24.12.2026): panel önce D1'deki hazır kopyadan (Google'ın verdiğiyle aynı HTML) okunur.
+  // Hazır kopya yoksa, 15 dk'dan eskiyse ya da 4 sn'de gelmezse, ↻ Yenile'de ve paneldeki bir kayıttan sonraki 3 dk içinde Google'a gidilir.
+  // Kapatmak için: D1_ACIK = false (ya da Worker'da panel_d1 = 0).
+  var VERI = 'https://kocak-veri.muhasebe-790.workers.dev/api', D1_ACIK = true;
+  function sonYazma() { try { return +(localStorage.getItem('panelSonYazma') || 0); } catch (e) { return 0; } }
+  window.panelYazdi = function () { try { localStorage.setItem('panelSonYazma', String(Date.now())); } catch (e) {} };
+  function d1Panel(govde) {
+    return new Promise(function (ok, red) {
+      var bitti = false, t = setTimeout(function () { if (!bitti) { bitti = true; red(new Error('d1 süre')); } }, 4000);
+      fetch(VERI, { method: 'POST', body: JSON.stringify(govde) })
+        .then(function (r) { return r.json(); })
+        .then(function (c) { if (bitti) return; bitti = true; clearTimeout(t); if (c && c.ok === true && c.html) ok(c); else red(new Error('d1 yok')); })
+        .catch(function (e) { if (!bitti) { bitti = true; clearTimeout(t); red(e); } });
+    });
+  }
+  function googlePanel(govde) { return fetch(API, { method: 'POST', body: JSON.stringify(govde) }).then(function (r) { return r.json(); }); }
   var hp = new URLSearchParams(location.hash.slice(1));
   var K = hp.get('k') || '';
   try { if (K) localStorage.setItem('panelK', K); else K = localStorage.getItem('panelK') || ''; } catch (e) {}
@@ -57,6 +73,7 @@ html,body{margin:0;height:100%;background:#f4f6f9;font-family:-apple-system,Blin
   // Panelin kendi kodundaki eski adrese gidişleri (ay seçimi, Yenile, işlem sonrası yeniden açma) burada karşılanır.
   function enjekte(h) {
     var s = '<script>(function(){var P=parent,E=' + JSON.stringify(API) + ';' +
+      'var F=window.fetch;window.fetch=function(u,o){try{var b=o&&o.body;if(typeof b==="string"&&JSON.parse(b).islem!=="panel")P.panelYazdi();}catch(x){}return F.apply(this,arguments);};' +
       'var o=window.open;window.open=function(u,t){if(String(u).indexOf(E+"?panel=")===0){P.panelGit(String(u));return null;}return o.apply(window,arguments);};' +
       'document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a)return;var hr=a.getAttribute("href")||"";' +
       'if(hr.indexOf(E+"?panel=")===0){e.preventDefault();P.panelGit(hr);return;}' +
@@ -76,7 +93,7 @@ html,body{margin:0;height:100%;background:#f4f6f9;font-family:-apple-system,Blin
     f.id = 'cerceve'; f.setAttribute('title', 'Büro Paneli');
     var ilk = true;
     f.onload = function () {
-      if (!ilk) { yukle(false); return; }   // panel kendini yeniledi (location.reload): işlem sonrası güncel veriyi getir
+      if (!ilk) { yukle(false, undefined, true); return; }   // panel kendini yeniledi (location.reload): işlem sonrası güncel veriyi Google'dan getir
       ilk = false;
       try {
         if (bolum) { var el = f.contentDocument.getElementById(bolum) || f.contentDocument.getElementById('s-' + bolum); if (el) el.scrollIntoView({ block: 'start' }); }
@@ -90,12 +107,13 @@ html,body{margin:0;height:100%;background:#f4f6f9;font-family:-apple-system,Blin
     cer = f; kirli = false; gosterilen = h;
   }
 
-  function yukle(taze, bolum) {
+  function yukle(taze, bolum, google) {
     if (!K) { bosMesaj('Panel anahtarı bulunamadı. Paneli büronun panel linkiyle açın.'); return; }
     var no = ++istekNo, t0 = Date.now();
     if (cer) hapGoster(taze ? 'Yenileniyor…' : 'Güncelleniyor…', true);
-    fetch(API, { method: 'POST', body: JSON.stringify({ islem: 'panel', panel: K, ay: AY, taze: !!taze }) })
-      .then(function (r) { return r.json(); })
+    var govde = { islem: 'panel', panel: K, ay: AY, taze: !!taze };
+    var d1 = D1_ACIK && !taze && !google && Date.now() - sonYazma() > 180000;
+    (d1 ? d1Panel(govde).catch(function () { return googlePanel(govde); }) : googlePanel(govde))
       .then(function (c) {
         if (no !== istekNo) return;
         if (!c || !c.ok) throw new Error((c && c.hata) || 'Panel alınamadı');
