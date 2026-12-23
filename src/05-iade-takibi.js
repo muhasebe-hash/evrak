@@ -43,6 +43,7 @@
             l.appendChild(b);
           }
         }
+        if (a.k === 'eksik' && a.tarih && r.sure && r.sure.son) l.appendChild(iadeSureSatir(r.sure));
         if (a.k === 'makbuz') (ds.makbuz || []).forEach(function (x) { l.appendChild(iadeDosyaSatir(r, x, '🧾 ')); });
       });
       if (!r.tur) {
@@ -52,6 +53,17 @@
       d.appendChild(l);
       k.appendChild(d);
     });
+  }
+  /* Eksik yazıya cevap süresi: "Yazıya cevap verildi" tiki atılana kadar geri sayım (sunucu yalnız o zaman gönderir) */
+  function iadeSureSatir(su) {
+    var p = String(su.son).split('-'), son = new Date(+p[0], +p[1] - 1, +p[2]), b = new Date();
+    b = new Date(b.getFullYear(), b.getMonth(), b.getDate());
+    var k = Math.round((son - b) / 864e5);
+    var d = document.createElement('div');
+    d.style.cssText = 'margin:2px 0 6px 26px;font-size:13px;font-weight:600;color:' + (k <= 3 ? '#c62828' : (k <= 7 ? '#e65100' : '#1f3a5f'));
+    d.textContent = '⏳ ' + (k > 0 ? 'Cevap için ' + k + ' gün kaldı' : (k === 0 ? 'Cevap için bugün son gün' : 'Cevap süresi geçti')) +
+      ' · son gün ' + ('0' + son.getDate()).slice(-2) + '.' + ('0' + (son.getMonth() + 1)).slice(-2) + '.' + son.getFullYear();
+    return d;
   }
   function iadeDosyaSatir(r, x, on) {
     var d = document.createElement('button'); d.type = 'button'; d.className = 'iaDosya';
