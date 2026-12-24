@@ -1316,20 +1316,35 @@
     }
   }
   function puBos(x) { return x === '' || x == null ? '' : String(x); }
+  function puSatirYap(p) {
+      var r = p.kayit || {}, s = { k: p.k, ad: p.ad, tc: p.tc, giris: p.giris, cikis: p.cikis, bolum: p.bolum || '', gorev: p.gorev || '', yillikOnce: +p.yillikOnce || 0, gecmis: p.gecmis || null, elle: !!p.elle, belgeVar: !!r.belge, belgeler: [],
+        kalemler: puKalemOku(r), not: puBos(r.not), taslak: !!r.taslak, gonderildi: !!p.kayit && (!r.taslak || !!r.gonderildi), dz: false, yeni: puYeniBos(), hata: '' };
+      s.iz = puIz(s); return s;
+  }
+  /* Form açılınca en güncel kayıtlar Google'dan alınır (hazır kopya birkaç dakika geride olabilir): başka cihazdan az önce
+     girilenler görünsün, "Puantajı Gönder" onların üstüne yazmasın. Bu formda dokunulmuş kişiler değişmez. */
+  function puFormTazele() {
+    var o = puOrnek, d = PU.donem;
+    return api({ islem: 'firma', anahtar: ANAHTAR, ornek: o, puantaj: true }).then(function (c) {
+      if (!c || !c.ok || !c.puantaj || ORNEK !== o || c.puantaj.donem !== d || !$('puForm').classList.contains('acik') || $('puForm').querySelector('.makbuz')) return;
+      PU = puTasUygula(c.puantaj, false); depo('evrakPu_' + ANAHTAR, JSON.stringify(PU));
+      (PU.liste || []).forEach(function (p) {
+        var i = -1; puSatir.forEach(function (s, n) { if (p.k ? s.k === p.k : s.elle && (s.ad || '').trim() === p.ad) i = n; });
+        if (i < 0) puSatir.push(puSatirYap(p));
+        else if (!puSatir[i].dz && !puSatir[i].belgeler.length && puSatir[i].iz === puIz(puSatir[i])) puSatir[i] = puSatirYap(p);
+      });
+      if (!puSatir.some(function (s) { return s.dz; })) puCiz();
+    }).catch(function () {});
+  }
   function puFormAc() {
     if (!PU) return;
     puOrnek = ORNEK; puKayitYaz('');
-    puSatir = (PU.liste || []).map(function (p) {
-      var r = p.kayit || {};
-      return { k: p.k, ad: p.ad, tc: p.tc, giris: p.giris, cikis: p.cikis, bolum: p.bolum || '', gorev: p.gorev || '', yillikOnce: +p.yillikOnce || 0, gecmis: p.gecmis || null, elle: !!p.elle, belgeVar: !!r.belge, belgeler: [],
-        kalemler: puKalemOku(r), not: puBos(r.not), taslak: !!r.taslak, gonderildi: !!p.kayit && (!r.taslak || !!r.gonderildi), dz: false, yeni: puYeniBos(), hata: '' };
-    });
-    puSatir.forEach(function (s) { s.iz = puIz(s); });
+    puSatir = (PU.liste || []).map(puSatirYap);
     $('puFormBaslik').textContent = '🗓️ ' + PU.ad + ' puantajı';
     $('puFormAlt').textContent = (puSatir.length ? puSatir.length + ' personel. ' : '') + 'Herkes tam ay sayılır. Rapor, gelmediği gün, izin veya mesai varsa o personelde "Ekle"ye basın, türü ve günleri seçip ekleyin; bitince "Bitir". Girilenler kendiliğinden kaydedilir, büroya "Puantajı Gönder" ile gider. Son gün ' + PU.sonGun + '.';
     $('puHata').style.display = 'none'; $('puGonder').style.display = ''; $('puGonder').disabled = false; $('puGonder').textContent = 'Puantajı Gönder';
     var mk = document.querySelector('#puForm .makbuz'); if (mk) mk.remove();
-    puCiz(); $('puForm').classList.add('acik');
+    puCiz(); $('puForm').classList.add('acik'); puTazeleme = puFormTazele();
   }
   function puAlan(et, s, a, tip, ph) {
     var l = document.createElement('label'); l.textContent = et;
@@ -1342,7 +1357,7 @@
      kapatılınca kaybolmaz, kalan izinden düşer, firmanın diğer cihazlarında da görünür. Büroya "Puantajı Gönder" ile gider.
      İnternet yoksa telefonda bekler, uygulama açılınca ya da internet gelince gönderilir.
      Bekleyen kayıt: {o: ofis firma seçimi, d: dönem, k: personel anahtarı, ad, kalemler, not, sil, z: giriş anı, onay: sunucunun aldığı an} */
-  var puOrnek = '', puTasGiden = null;
+  var puOrnek = '', puTasGiden = null, puTazeleme = null;
   function puIz(s) { return JSON.stringify([s.kalemler.map(function (k) { return [k.t, k.g, String(k.s || ''), String(k.a || ''), +k.n || 0]; }), String(s.not || '').trim()]); }
   function puTasOku() { try { return JSON.parse(depo('evrakPuT_' + ANAHTAR) || '[]') || []; } catch (e) { return []; } }
   function puTasYaz(l) { depo('evrakPuT_' + ANAHTAR, JSON.stringify(l)); }
@@ -1816,14 +1831,14 @@
     if (hata) { h.textContent = hata; h.style.display = 'block'; return; }
     if (!navigator.onLine) { h.textContent = 'İnternet bağlantısı yok. Puantaj için internet gerekli.'; h.style.display = 'block'; return; }
     var b = $('puGonder'); b.disabled = true; b.textContent = 'Gönderiliyor…';
-    var satirlar = puSatir.map(function (s) {
+    var satirlariYap = function () { return puSatir.map(function (s) {
       var o = puTopla(s);
       o.k = s.k; o.ad = s.ad; o.not = s.not; o.belgeler = s.belgeler;
       o.kalemler = s.kalemler.map(function (k) { return { t: k.t, g: k.g, s: k.s, a: k.a, n: k.n || 0 }; });
       return o;
-    });
+    }); };
     puFarkKaydet();   // gönderim başarısız olsa da girilenler kalsın
-    (puTasGiden || Promise.resolve()).then(function () { return api({ islem: 'puantajKaydet', anahtar: ANAHTAR, ornek: puOrnek, donem: PU.donem, satirlar: satirlar }); }).then(function (c) {
+    Promise.all([puTasGiden, puTazeleme]).then(function () { return api({ islem: 'puantajKaydet', anahtar: ANAHTAR, ornek: puOrnek, donem: PU.donem, satirlar: satirlariYap() }); }).then(function (c) {
       if (!c || !c.ok) throw new Error((c && c.hata) || 'Gönderilemedi');
       puTasYaz(puTasOku().filter(function (t) { return t.o !== puOrnek || t.d !== PU.donem; }));   // hepsi gönderildi
       (PU.liste || []).forEach(function (p) { if (p.kayit) { p.kayit.taslak = false; p.kayit.gonderildi = true; } });
