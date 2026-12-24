@@ -52,7 +52,7 @@
   var OKUMA_ISLEMLERI = ['firma', 'abone', 'raporPdf', 'belge', 'bildirge', 'faturaPdf', 'tahakkukPdf', 'kazaBildirge', 'iadeDosya', 'dekontOku', 'aliciBul', 'kimlikOku', 'bildirimAl'];
   function yazmaIsaretle(govde) { if (govde && OKUMA_ISLEMLERI.indexOf(govde.islem) < 0) depo('evrakSonYazma', String(Date.now())); }
   function googleApi(govde) {
-    return fetch(API, { method: 'POST', body: JSON.stringify(govde), redirect: 'follow' })
+    return fetch(API, { method: 'POST', body: JSON.stringify(govde), redirect: 'follow', keepalive: govde.islem === 'puantajTaslak' && JSON.stringify(govde).length < 30000 })   // keepalive: uygulama hemen kapatılsa da istek tamamlanır
       .then(function (r) { return r.json(); });
   }
   function d1Api(govde) {
@@ -60,7 +60,7 @@
       var bitti = false, t = setTimeout(function () { if (!bitti) { bitti = true; red(new Error('d1 süre')); } }, 4000);
       fetch(VERI, { method: 'POST', body: JSON.stringify(govde) })
         .then(function (r) { return r.json(); })
-        .then(function (c) { if (bitti) return; bitti = true; clearTimeout(t); if (c && c.ok === true) ok(c); else red(new Error('d1 yok')); })
+        .then(function (c) { if (bitti) return; bitti = true; clearTimeout(t); if (c && c.ok === true) { c.d1 = true; ok(c); } else red(new Error('d1 yok')); })
         .catch(function (e) { if (!bitti) { bitti = true; clearTimeout(t); red(e); } });
     });
   }

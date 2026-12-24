@@ -82,7 +82,7 @@
       ROL = c.rol || 'muhasebe'; depo('evrakRol_' + ANAHTAR, ROL);
       TAH = c.tahakkuk || null; depo('evrakTah_' + ANAHTAR, JSON.stringify(TAH)); tahakkukCiz();
       if (!muhGidiyor) { MUH = c.muh || null; depo('evrakMuh_' + ANAHTAR, JSON.stringify(MUH)); muhCiz(); }
-      if (!$('puForm').classList.contains('acik')) { PU = c.puantaj || null; depo('evrakPu_' + ANAHTAR, JSON.stringify(PU)); puKartCiz(); }
+      if (!$('puForm').classList.contains('acik')) { PU = puTasUygula(c.puantaj || null, !!c.d1); depo('evrakPu_' + ANAHTAR, JSON.stringify(PU)); puKartCiz(); }
       else if (c.puantaj && c.puantaj.liste) {
         // Form açıkken girilenler korunur; yalnız personel bilgileri (görevi, giriş, bölüm, izin geçmişi) tazelenir
         var yeniP = {}; c.puantaj.liste.forEach(function (p) { yeniP[p.k] = p; });

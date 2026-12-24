@@ -240,6 +240,7 @@
     $('ofisNot').style.display = ORNEK ? 'block' : 'none';
     $('ofisKart').style.borderColor = ORNEK ? '#c0392b' : '#1f3a5f';
     var sel = this; sel.disabled = true;
+    PU = null; depo('evrakPu_' + ANAHTAR, 'null'); puKartCiz();   // eski firmanın personeline yeni firma adına giriş yapılmasın
     $('puForm').classList.remove('acik');   // açık puantaj formu eski firmanın personeliyle kalmasın
     // Yeni firmanın verisi gelene kadar eski firmanın bilgileri (belgeler, mali, talepler...) ekranda kalmasın
     $('firmaAdi').textContent = (ORNEK || 'AA- OFİS') + ' · yükleniyor…';
