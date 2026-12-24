@@ -224,17 +224,17 @@
       iz.appendChild(e);
     })(gn);
     kt.appendChild(iz); sayYaz(); kt.appendChild(say);
-    if (kalemler && kalemler.length) {
-      var gr = document.createElement('div'); gr.className = 'giris';
-      var gb = document.createElement('b'); gb.textContent = 'Bu ay girilenler'; gr.appendChild(gb);
-      kalemler.forEach(function (k) { var x = document.createElement('div'); x.className = 'pr-' + puRenk(k.t)[0]; x.textContent = puKalemYazi(k); gr.appendChild(x); });
-      kt.appendChild(gr);
-    }
     var ac = document.createElement('div'); ac.className = 'renkler';
     puEksikTur().concat(Object.keys(PU_IZIN), Object.keys(PU_MESAI)).forEach(function (t) {
       var x = document.createElement('span'), n = document.createElement('i'); n.className = 'pr-' + puRenk(t)[0] + (puMesai(t) ? ' yuv' : ''); x.appendChild(n); x.appendChild(document.createTextNode(t)); ac.appendChild(x);
     });
     kt.appendChild(ac);
+    if (kalemler && kalemler.length) {
+      var gr = document.createElement('div'); gr.className = 'aylik';
+      var gb = document.createElement('b'); gb.textContent = 'Bu ay girilenler'; gr.appendChild(gb);
+      kalemler.forEach(function (k) { var x = document.createElement('div'); x.className = 'pr-' + puRenk(k.t)[0]; x.textContent = puKalemYazi(k); gr.appendChild(x); });
+      kt.appendChild(gr);
+    }
     var dg = document.createElement('div'); dg.className = 'dug';
     function kapat() { arka.remove(); }
     dg.appendChild(dugme('Temizle', 'btn ikincil', function () { sec = {}; bas = null; var l = iz.querySelectorAll('.g.s'); for (var i = 0; i < l.length; i++) l[i].classList.remove('s'); sayYaz(); }));
