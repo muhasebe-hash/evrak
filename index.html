@@ -229,7 +229,8 @@
   .puK .durum { color:#15803d; font-weight:700; font-size:14px; margin-top:6px; }
   .puK .kl { margin-top:8px; display:flex; flex-direction:column; gap:5px; }
   .puK .kl .r { display:flex; align-items:center; justify-content:space-between; gap:8px; border-radius:9px; padding:8px 10px; font-size:14px; background:#fef3c7; color:#78350f; }
-  .puK .kl .r { border-left:4px solid; }
+  .puK .kl .r { border-left:4px solid; flex-wrap:wrap; }
+  .puK .kl .r > span { flex:1; } .puK .kl .isl { width:100%; display:flex; flex-wrap:wrap; align-items:center; gap:6px; } .puK .kl .isl .sil { padding:6px 10px; font-size:13px; } .puK .kl .isl small { font-weight:600; }
   .puK .kl .sil { border:none; background:rgba(0,0,0,.08); color:inherit; border-radius:7px; padding:4px 9px; font-size:14px; font-family:inherit; }
   .puK button.ac { display:block; width:100%; margin-top:8px; border:1.5px dashed var(--ana); background:#f8fafc; color:var(--ana); border-radius:9px; padding:10px; font-size:14px; font-weight:600; font-family:inherit; }
   .puK .ekle { margin-top:8px; border-top:1px dashed var(--cizgi); padding-top:4px; }
@@ -638,6 +639,6 @@
   </div>
 
   <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla</script>
-  <script src="app.js?v=73"></script>
+  <script src="app.js?v=74"></script>
 </body>
 </html>

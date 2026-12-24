@@ -1372,7 +1372,7 @@
       var ad = (s.ad || '').trim();
       l = l.filter(function (t) { return !(t.o === puOrnek && t.d === PU.donem && (s.k ? t.k === s.k : !t.k && t.ad === ad)); });
       l.push({ o: puOrnek, d: PU.donem, k: s.k || '', ad: ad, elle: !!s.elle, not: String(s.not || '').trim(), sil: !!sil, z: z, onay: 0, taslak: true,
-        kalemler: s.kalemler.map(function (k) { return { t: k.t, g: k.g.slice(), s: k.s, a: k.a, n: k.n || 0 }; }) });
+        kalemler: s.kalemler.map(puKopya) });
       s.iz = puIz(s); s.taslak = true;
     });
     puTasYaz(l); puTasUygula(PU, true); depo('evrakPu_' + ANAHTAR, JSON.stringify(PU));
@@ -1435,7 +1435,8 @@
   function puEksikTur() { return (PU && PU.nedenler) || ['Rapor', 'Ücretsiz izin', 'Devamsızlık', 'Kısmi çalışma', 'Diğer']; }
   function puMesai(t) { return !!PU_MESAI[t]; }
   function puAckIster(t) { return t === 'Mazeret izni' || t === 'Diğer'; }
-  function puYeniBos() { return { t: '', g: {}, s: '', a: '' }; }
+  function puYeniBos() { return { t: '', g: {}, s: '', a: '', id: 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) }; }   // id: işlemin kimliği (imzalı form bununla bağlanır)
+  function puKopya(k) { return { t: k.t, g: (k.g || []).slice(), s: puBos(k.s), a: puBos(k.a), n: +k.n || 0, id: k.id || 'x' + puRenk(k.t)[0] + ((k.g || [])[0] || 0), z: puBos(k.z), b: +k.b || 0 }; }   // z: giriş günü, b: büroya giden belge sayısı
   function puAyBilgi() {
     var m = /^(\d{4})-(\d{2})/.exec((PU && PU.donem) || ''), y, a;
     if (m) { y = +m[1]; a = +m[2]; } else { var t = new Date(); y = t.getFullYear(); a = t.getMonth() + 1; }
@@ -1459,13 +1460,13 @@
   function puAyAd() { return PU_AY[puAyBilgi().a - 1]; }
   /* Eski kayıtlarda (kalem listesi yoksa) sütunlardan kalem çıkar */
   function puKalemOku(r) {
-    if (Array.isArray(r.kalemler)) return r.kalemler.map(function (k) { return { t: k.t, g: (k.g || []).slice(), s: puBos(k.s), a: puBos(k.a), n: +k.n || 0 }; });
+    if (Array.isArray(r.kalemler)) return r.kalemler.map(puKopya);
     var l = [], son = puAyBilgi().son;
     function gl(t) { return puGunListe(puGunCoz(t, son)); }
     if (+r.eksikGun) String(r.neden || 'Diğer').split(/\s*,\s*/).forEach(function (n, i, h) { l.push({ t: n, g: h.length === 1 ? gl(r.eksikTarih) : [], s: '', a: '', n: h.length === 1 ? +r.eksikGun : 0 }); });
     Object.keys(PU_IZIN).forEach(function (t) { var f = PU_IZIN[t]; if (+r[f[0]]) l.push({ t: t, g: gl(r[f[1]]), s: '', a: t === 'Mazeret izni' ? puBos(r.mazeretAck) : '', n: +r[f[0]] }); });
     Object.keys(PU_MESAI).forEach(function (t) { var f = PU_MESAI[t]; if (+r[f]) l.push({ t: t, g: [], s: puBos(r[f]), a: '', n: 0 }); });
-    return l;
+    return l.map(puKopya);
   }
   function puKalemGun(k) { return k.g.length || k.n || 0; }
   function puKalemYazi(k) {
@@ -1567,15 +1568,10 @@
     if (!y.t) return 'Türü seçin.';
     if (puMesai(y.t)) { if (!(tutarOku(y.s) > 0)) return y.t + ' için saati yazın.'; }
     else if (!gl.length) return 'Takvimden günleri seçin.';
-    // Aynı izin türü ikinci kez eklenirse günler tek kaleme birleşir (form tüm günleri saysın)
-    var vk = PU_IZIN[y.t] ? s.kalemler.filter(function (k) { return k.t === y.t; })[0] : null;
-    if (vk) {
-      var bir = {}; vk.g.concat(gl).forEach(function (g) { bir[g] = 1; });
-      vk.g = puGunListe(bir); vk.n = 0;
-      if (y.t === 'Mazeret izni' && (y.a || '').trim()) vk.a = [vk.a, (y.a || '').trim()].filter(Boolean).join('; ');
-      s.yeni = puYeniBos(); return '';
-    }
-    s.kalemler.push({ t: y.t, g: gl, s: puMesai(y.t) ? String(tutarOku(y.s)) : '', a: puAckIster(y.t) || y.t === 'Kısmi çalışma' ? (y.a || '').trim() : '', n: 0 });
+    // Aynı güne iki kayıt olmasın (gün başka işlemde varsa: ör. mesai seçilip sonra izne çevrildi)
+    if (!puMesai(y.t)) { var dl = puDolu(s), ck = gl.filter(function (g) { return dl[g]; }); if (ck.length) return puGunKisa(ck) + ' ' + puAyAd() + ' zaten girilmiş (' + dl[ck[0]] + '). Takvimden başka gün seçin.'; }
+    // Her "Ekle" ayrı işlemdir: kendi günleri, kendi formu, kendi imzalı belgesi. Sıra giriş sırasıdır (izin formundaki "önce kullanılan" buna göre).
+    s.kalemler.push({ t: y.t, g: gl, s: puMesai(y.t) ? String(tutarOku(y.s)) : '', a: puAckIster(y.t) || y.t === 'Kısmi çalışma' ? (y.a || '').trim() : '', n: 0, id: y.id, z: tarihYaz(new Date()), b: 0 });
     s.yeni = puYeniBos(); return '';
   }
   /* İzin formu (yıllık, mazeret, doğum): puantaj kaleminden dolu PDF, imza yerleri boş */
@@ -1644,10 +1640,10 @@
   function tarihYaz(d) { function i(n) { return (n < 10 ? '0' : '') + n; } return i(d.getDate()) + '.' + i(d.getMonth() + 1) + '.' + d.getFullYear(); }
   function trTarih(t) { var m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(t || ''); return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; }
   function izinFormVeri(s, k) {
-    // Bu aydaki aynı türden tüm izin günleri (ayrı ayrı eklenmiş olsa da) tek izin sayılır
-    var ay = puAyBilgi(), tum = {};
-    s.kalemler.forEach(function (x) { if (x.t === k.t) x.g.forEach(function (d) { tum[d] = 1; }); });
-    var g = puGunListe(tum);
+    // Form yalnız bu işlemin günlerini gösterir. Bu ay bundan ÖNCE girilmiş aynı tür izinler "önce kullanılan"a girer;
+    // sonradan girilenler bu formu değiştirmez (imzalatılmış çıktı ile aynı kalır).
+    var ay = puAyBilgi(), g = k.g.slice(), sira = s.kalemler.indexOf(k), ayOnce = 0;
+    s.kalemler.forEach(function (x, i) { if (x.t === k.t && i < sira) ayOnce += puKalemGun(x); });
     var ilk = new Date(ay.y, ay.a - 1, g[0]), son = new Date(ay.y, ay.a - 1, g[g.length - 1]);
     var donus = new Date(son.getTime()); do { donus.setDate(donus.getDate() + 1); } while (donus.getDay() === 0);
     var bitisik = g[g.length - 1] - g[0] + 1 === g.length;
@@ -1679,17 +1675,17 @@
         if (yd > gt) ek += hakYil(n);
       }
       hak = (gc.hak + ek) + ' gün';
-      once = (gc.kul + gc.sonra) + ' gün';
-      kalan = Math.max(0, gc.kalan + ek - gc.sonra - bu) + ' gün';   // bu izin her zaman kalandan düşer
+      once = (gc.kul + gc.sonra + ayOnce) + ' gün';
+      kalan = Math.max(0, gc.kalan + ek - gc.sonra - ayOnce - bu) + ' gün';   // bu izin her zaman kalandan düşer
     } else {
-      // Daha önce kullanılan: bu yılın önceki aylarındaki puantajlardaki yıllık izinler
-      var o1 = +s.yillikOnce || 0;
+      // Daha önce kullanılan: bu yılın önceki aylarındaki ve bu ay daha önce girilen yıllık izinler
+      var o1 = (+s.yillikOnce || 0) + ayOnce;
       once = o1 + ' gün';
       kalan = hakSayi != null ? Math.max(0, hakSayi - o1 - bu) + ' gün' : '';
     }
     var harf = (s.ad || '').trim().split(/\s+/).map(function (w) { return w.charAt(0); }).join('').toLocaleUpperCase('tr').slice(0, 3);
     function iki(n) { return (n < 10 ? '0' : '') + n; }
-    return { firma: (ISYERI && ISYERI.unvan) || ($('firmaAdi').textContent || '').replace(/\s·.*$/, ''), sicil: (ISYERI && ISYERI.sicil) || '', formNo: ay.y + '/' + iki(ay.a) + iki(g[0]) + (harf ? '-' + harf : ''), tarih: tarihYaz(new Date()),
+    return { firma: (ISYERI && ISYERI.unvan) || ($('firmaAdi').textContent || '').replace(/\s·.*$/, ''), sicil: (ISYERI && ISYERI.sicil) || '', formNo: ay.y + '/' + iki(ay.a) + iki(g[0]) + (harf ? '-' + harf : ''), tarih: k.z || tarihYaz(new Date()),
       ad: (s.ad || '').trim(), tc: /^\d{11}$/.test(s.tc || '') ? s.tc : '', bolum: s.bolum || '', gorev: s.gorev || '', giris: giris, kidem: kidem, toplam: !!gc,
       tur: k.t, yil: ay.y, hak: hak, once: once, bu: bu, kalan: kalan,
       ilk: tarihYaz(ilk), son: tarihYaz(son), gunler: bitisik ? '' : puGunKisa(g) + ' ' + puAyAd() + ' ' + ay.y,
@@ -1712,6 +1708,16 @@
       izinPdfGoster(f);
     }).catch(function (e) { btn.disabled = false; btn.textContent = eski; alert(e.message || 'Form hazırlanamadı.'); });
   }
+  function puBelgeSay(s, kid) { return s.belgeler.filter(function (e) { return e.kid === kid; }).length; }
+  /* İşlem silinince günleri kalan izne geri döner; sonraki yıllık izinlerin formu yeniden hesaplanır, önce sorulur */
+  function puKalemSil(s, ki) {
+    var k = s.kalemler[ki], u = [];
+    if (k.t === 'Yıllık izin' && s.kalemler.some(function (x, i) { return i > ki && x.t === k.t; })) u.push('Bundan sonra girilen yıllık izinlerin formunda "önce kullanılan" ve "kalan" değişir; çıktısını aldıysanız yeniden yazdırın.');
+    if (k.b) u.push('Bu işlemin imzalı belgesi büroya gönderilmişti.');
+    if (u.length && !confirm(puKalemYazi(k) + ' silinsin mi?\n\n' + u.join('\n'))) return;
+    s.kalemler.splice(ki, 1); s.belgeler = s.belgeler.filter(function (e) { return e.kid !== k.id; });
+    puCiz(); puFarkKaydet();
+  }
   function puIki(a, b) { var d = document.createElement('div'); d.className = 'iki'; d.appendChild(a); d.appendChild(b); return d; }
   function puCiz() {
     var k = $('puSatirlar'); k.innerHTML = '';
@@ -1733,18 +1739,23 @@
           var r = document.createElement('div'); r.className = 'r pr-' + puRenk(kl.t)[0];
           var y = document.createElement('span'); y.textContent = puKalemYazi(kl); r.appendChild(y);
           if (kl.t === 'Yıllık izin' && kl.g.length) { var kz = izinFormVeri(s, kl).kalan; if (kz) y.textContent += ' · kalan ' + kz; }
-          if (IZIN_FORM[kl.t] && kl.g.length) r.appendChild(dugme(IZIN_FORM[kl.t].dugme || '📄 İzin formu', 'sil', function () { izinFormu(s, kl, this); }));
-          if (s.dz) r.appendChild(dugme('✕', 'sil', function () { s.kalemler.splice(ki, 1); puCiz(); puFarkKaydet(); }));
+          if (s.dz) r.appendChild(dugme('✕', 'sil', function () { puKalemSil(s, ki); }));
+          var frm = IZIN_FORM[kl.t] && kl.g.length;
+          if (frm || (kl.t === 'Rapor' && !s.dz)) {
+            var al = document.createElement('div'); al.className = 'isl';
+            if (frm) al.appendChild(dugme(IZIN_FORM[kl.t].dugme || '📄 İzin formu', 'sil', function () { izinFormu(s, kl, this); }));
+            if (!s.dz) {
+              al.appendChild(dugme(kl.t === 'Rapor' ? '📎 Rapor ekle' : '📎 İmzalısını ekle', 'sil', function () { puBelgeHedef = { s: s, kid: kl.id }; $('puBelgeSec').click(); }));
+              var bk = puBelgeSay(s, kl.id);
+              if (bk || kl.b) { var bd = document.createElement('small'); bd.textContent = bk ? bk + ' belge eklendi, puantajla gider' : '✓ belge büroda'; al.appendChild(bd); }
+            }
+            r.appendChild(al);
+          }
           ls.appendChild(r);
         });
         d.appendChild(ls);
         if (s.dz) { var tp = document.createElement('div'); tp.className = 'ipucu'; tp.textContent = 'Eksik gün toplamı: ' + (eg || 0) + ' (izinler eksik gün sayılmaz)'; d.appendChild(tp); }
-        if (!s.dz && s.kalemler.some(function (x) { return IZIN_FORM[x.t]; })) {
-          var ib = document.createElement('div'); ib.className = 'bel';
-          ib.appendChild(dugme('📎 İmzalı formu ekle', '', function () { puBelgeHedef = s; $('puBelgeSec').click(); }));
-          ib.appendChild(document.createTextNode(s.belgeler.length ? s.belgeler.length + ' belge eklendi, puantajla gönderilir' : s.belgeVar ? 'Belge daha önce gönderildi' : 'İsteğe bağlı, puantajla gönderilir'));
-          d.appendChild(ib);
-        }
+        if (!s.dz && s.belgeVar && !s.kalemler.some(function (x) { return x.b; })) { var ib = document.createElement('div'); ib.className = 'bel'; ib.textContent = 'Belge daha önce gönderildi'; d.appendChild(ib); }
       }
       if (!s.dz) {
         d.appendChild(dugme(s.kalemler.length ? '✏️ Düzenle / ekle' : '➕ Ekle (rapor, gelmediği gün, izin, mesai)', 'ac', function () { s.dz = true; s.hata = ''; puCiz(); }));
@@ -1768,8 +1779,8 @@
           if (puAckIster(s.yeni.t) || s.yeni.t === 'Kısmi çalışma') kut.appendChild(puAlan('Açıklama', s.yeni, 'a', '', s.yeni.t === 'Mazeret izni' ? 'Örn: evlilik, cenaze' : 'Kısa açıklama'));
           if (s.yeni.t === 'Rapor') {
             var bl = document.createElement('div'); bl.className = 'bel';
-            bl.appendChild(dugme('📎 Rapor ekle', '', function () { puBelgeHedef = s; $('puBelgeSec').click(); }));
-            bl.appendChild(document.createTextNode(s.belgeler.length ? s.belgeler.length + ' belge eklendi' : s.belgeVar ? 'Belge daha önce gönderildi' : 'İsteğe bağlı'));
+            bl.appendChild(dugme('📎 Rapor ekle', '', function () { puBelgeHedef = { s: s, kid: s.yeni.id }; $('puBelgeSec').click(); }));
+            bl.appendChild(document.createTextNode(puBelgeSay(s, s.yeni.id) ? puBelgeSay(s, s.yeni.id) + ' belge eklendi' : 'İsteğe bağlı'));
             kut.appendChild(bl);
           }
         }
@@ -1797,8 +1808,8 @@
   $('puAc').onclick = puFormAc;
   $('puKapat').onclick = function () {
     var yarim = puSatir.filter(function (s) { return s.dz && s.yeni.t && (puMesai(s.yeni.t) ? tutarOku(s.yeni.s) > 0 : puGunListe(s.yeni.g).length); });
-    if (yarim.length && confirm(yarim.map(function (s) { return ((s.ad || '').trim() || 'Personel') + ': ' + s.yeni.t; }).join(', ') + ' seçildi ama eklenmedi. Kaydedilsin mi?')) yarim.forEach(puYeniEkle);
-    if (puSatir.some(function (s) { return s.belgeler.length; }) && $('puGonder').style.display !== 'none' && !confirm('Eklediğiniz belge yalnız "Puantajı Gönder" ile gider. Göndermeden kapatılsın mı?')) { puCiz(); return; }
+    if (yarim.length && confirm(yarim.map(function (s) { return ((s.ad || '').trim() || 'Personel') + ': ' + s.yeni.t; }).join(', ') + ' seçildi ama eklenmedi. Kaydedilsin mi?') && yarim.filter(function (s) { s.hata = puYeniEkle(s); return s.hata; }).length) { puCiz(); return; }
+    if (puSatir.some(function (s) { return s.kalemler.some(function (k) { return puBelgeSay(s, k.id); }); }) && $('puGonder').style.display !== 'none' && !confirm('Eklediğiniz belge yalnız "Puantajı Gönder" ile gider. Göndermeden kapatılsın mı?')) { puCiz(); return; }
     if ($('puGonder').style.display !== 'none') puFarkKaydet();
     $('puForm').classList.remove('acik'); puKartCiz();
   };
@@ -1813,8 +1824,8 @@
   $('puBelgeSec').onchange = function (e) {
     var h = puBelgeHedef, fl = Array.prototype.slice.call(e.target.files || []); e.target.value = '';
     if (!h) return;
-    Promise.all(fl.slice(0, 3 - h.belgeler.length).map(function (f) { return dosyaOku(f, 1800); }))
-      .then(function (l) { h.belgeler = h.belgeler.concat(l); puCiz(); }).catch(function (e) { alert(e && e.message === YASAK_MESAJ ? YASAK_MESAJ : 'Belge okunamadı.'); });
+    Promise.all(fl.slice(0, 3 - puBelgeSay(h.s, h.kid)).map(function (f) { return dosyaOku(f, 1800); }))
+      .then(function (l) { l.forEach(function (e) { e.kid = h.kid; }); h.s.belgeler = h.s.belgeler.concat(l); puCiz(); }).catch(function (e) { alert(e && e.message === YASAK_MESAJ ? YASAK_MESAJ : 'Belge okunamadı.'); });
   };
   $('puGonder').onclick = function () {
     var h = $('puHata'); h.style.display = 'none';
@@ -1833,8 +1844,8 @@
     var b = $('puGonder'); b.disabled = true; b.textContent = 'Gönderiliyor…';
     var satirlariYap = function () { return puSatir.map(function (s) {
       var o = puTopla(s);
-      o.k = s.k; o.ad = s.ad; o.not = s.not; o.belgeler = s.belgeler;
-      o.kalemler = s.kalemler.map(function (k) { return { t: k.t, g: k.g, s: k.s, a: k.a, n: k.n || 0 }; });
+      o.k = s.k; o.ad = s.ad; o.not = s.not; o.belgeler = s.belgeler.filter(function (e) { return s.kalemler.some(function (k) { return k.id === e.kid; }); });
+      o.kalemler = s.kalemler.map(puKopya);
       return o;
     }); };
     puFarkKaydet();   // gönderim başarısız olsa da girilenler kalsın
@@ -1842,7 +1853,7 @@
       if (!c || !c.ok) throw new Error((c && c.hata) || 'Gönderilemedi');
       puTasYaz(puTasOku().filter(function (t) { return t.o !== puOrnek || t.d !== PU.donem; }));   // hepsi gönderildi
       (PU.liste || []).forEach(function (p) { if (p.kayit) { p.kayit.taslak = false; p.kayit.gonderildi = true; } });
-      puSatir.forEach(function (s) { s.taslak = false; s.gonderildi = true; s.belgeler = []; s.iz = puIz(s); }); puCiz(); puKayitYaz('');
+      puSatir.forEach(function (s) { s.kalemler.forEach(function (k) { k.b += puBelgeSay(s, k.id); }); s.taslak = false; s.gonderildi = true; s.belgeler = []; s.iz = puIz(s); }); puCiz(); puKayitYaz('');
       b.style.display = 'none';
       var m = document.createElement('div'); m.className = 'makbuz';
       m.innerHTML = '✓ <b></b> puantajı <b></b>\'de büroya ulaştı.';
