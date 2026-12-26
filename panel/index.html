@@ -133,6 +133,7 @@ html,body{margin:0;height:100%;background:#f4f6f9;font-family:-apple-system,Blin
   }
 
   window.panelKirli = function () { kirli = true; };
+  window.panelGuncelle = function () { kirli = false; yukle(false, undefined, true); };   // paneldeki kayıttan sonra: ekran yerinde kalır, güncel panel gelince kendiliğinden değişir
   window.panelGit = function (u) {
     var q = new URL(u, API), ay = q.searchParams.get('ay') || '', taze = !!q.searchParams.get('taze');
     var bolum = (q.hash || '').replace('#', '');
