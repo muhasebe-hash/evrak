@@ -49,7 +49,7 @@
   // ↻ / aşağı çekme ve bildirim gelince her zaman Google'dan okunur. Kapatmak için: D1_ACIK = false.
   var VERI = 'https://kocak-veri.muhasebe-790.workers.dev/api';
   var D1_ACIK = true;
-  var OKUMA_ISLEMLERI = ['firma', 'abone', 'raporPdf', 'belge', 'bildirge', 'faturaPdf', 'tahakkukPdf', 'kazaBildirge', 'iadeDosya', 'dekontOku', 'aliciBul', 'kimlikOku', 'bildirimAl'];
+  var OKUMA_ISLEMLERI = ['firma', 'abone', 'raporPdf', 'belge', 'bildirge', 'faturaPdf', 'tahakkukPdf', 'kazaBildirge', 'iadeDosya', 'dekontOku', 'aliciBul', 'kimlikOku', 'bildirimAl', 'cari', 'cariPdf'];
   function yazmaIsaretle(govde) { if (govde && OKUMA_ISLEMLERI.indexOf(govde.islem) < 0) depo('evrakSonYazma', String(Date.now())); }
   function googleApi(govde) {
     return fetch(API, { method: 'POST', body: JSON.stringify(govde), redirect: 'follow', keepalive: govde.islem === 'puantajTaslak' && JSON.stringify(govde).length < 30000 })   // keepalive: uygulama hemen kapatılsa da istek tamamlanır

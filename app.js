@@ -50,7 +50,7 @@
   // ↻ / aşağı çekme ve bildirim gelince her zaman Google'dan okunur. Kapatmak için: D1_ACIK = false.
   var VERI = 'https://kocak-veri.muhasebe-790.workers.dev/api';
   var D1_ACIK = true;
-  var OKUMA_ISLEMLERI = ['firma', 'abone', 'raporPdf', 'belge', 'bildirge', 'faturaPdf', 'tahakkukPdf', 'kazaBildirge', 'iadeDosya', 'dekontOku', 'aliciBul', 'kimlikOku', 'bildirimAl'];
+  var OKUMA_ISLEMLERI = ['firma', 'abone', 'raporPdf', 'belge', 'bildirge', 'faturaPdf', 'tahakkukPdf', 'kazaBildirge', 'iadeDosya', 'dekontOku', 'aliciBul', 'kimlikOku', 'bildirimAl', 'cari', 'cariPdf'];
   function yazmaIsaretle(govde) { if (govde && OKUMA_ISLEMLERI.indexOf(govde.islem) < 0) depo('evrakSonYazma', String(Date.now())); }
   function googleApi(govde) {
     return fetch(API, { method: 'POST', body: JSON.stringify(govde), redirect: 'follow', keepalive: govde.islem === 'puantajTaslak' && JSON.stringify(govde).length < 30000 })   // keepalive: uygulama hemen kapatılsa da istek tamamlanır
@@ -385,7 +385,7 @@
     $('firmaAdi').textContent = (ORNEK || 'AA- OFİS') + ' · yükleniyor…';
     try {
       belgeVeri = { liste: [], istekler: [] }; belgeOnbellek = {}; $('dolap').classList.remove('acik'); dolapDugmesi();
-      maliGoster(null); raporGoster(null); blYaz(null);
+      maliGoster(null); raporGoster(null); blYaz(null); cariDurum(false); sekmeDurumu();
       talepler = []; talepleriCiz(); soruVeri = { donem: '', sorular: [] }; sorulariCiz();
       personelListe = []; bildirimleriCiz(); kazaListe = []; kazalariCiz(); $('kForm').classList.remove('acik'); faturaVeri = { liste: [], alicilar: [] }; faturalariCiz();
     } catch (e) {}
@@ -423,7 +423,7 @@
   /* Üç link: muhasebe (MUHASEBE + TAHAKKUK + İK), İK (yalnız İK), yönetici (hepsi; RAPORLAMA yalnız onda) */
   var ROL = depo('evrakRol_' + ANAHTAR) || 'muhasebe', TAH = null, aktifSekme = '';
   try { TAH = JSON.parse(depo('evrakTah_' + ANAHTAR) || 'null'); } catch (e) {}
-  var SEKMELER = ['sMuhasebe', 'sTahakkuk', 'sIK', 'sRaporlama'];
+  var SEKMELER = ['sMuhasebe', 'sTahakkuk', 'sIK', 'sRaporlama', 'sCari'];
   var sekmeBtn = $('sekmeler').querySelectorAll('button');
   function gorunurSekmeler() {
     if (ROL === 'ik') return ['sIK'];
@@ -431,6 +431,7 @@
     if (TAH) l.push('sTahakkuk');
     l.push('sIK');
     if ($('maliKart').style.display === 'block' || $('raporKart').style.display === 'block') l.push('sRaporlama');
+    if (CARI && ROL === 'yonetici') l.push('sCari');
     return l;
   }
   function sekmeSec(id) {
@@ -439,11 +440,11 @@
     SEKMELER.forEach(function (s) { $(s).style.display = s === id ? 'block' : 'none'; });
     for (var i = 0; i < sekmeBtn.length; i++) sekmeBtn[i].classList.toggle('secili', sekmeBtn[i].getAttribute('data-s') === id);
   }
-  for (var si = 0; si < sekmeBtn.length; si++) sekmeBtn[si].onclick = function () { sekmeSec(this.getAttribute('data-s')); window.scrollTo(0, 0); };
+  for (var si = 0; si < sekmeBtn.length; si++) sekmeBtn[si].onclick = function () { sekmeSec(this.getAttribute('data-s')); window.scrollTo(0, 0); if (aktifSekme === 'sCari') cariYukle(); };
   function sekmeDurumu() {
     var g = gorunurSekmeler();
     for (var i = 0; i < sekmeBtn.length; i++) sekmeBtn[i].style.display = g.indexOf(sekmeBtn[i].getAttribute('data-s')) >= 0 ? '' : 'none';
-    $('sekmeler').style.display = g.length > 1 ? 'flex' : 'none';
+    $('sekmeler').style.display = g.length > 1 ? 'flex' : 'none'; $('sekmeler').classList.toggle('bes', g.length > 4);
     sekmeSec(aktifSekme || g[0]);
   }
   try { maliGoster(JSON.parse(depo('evrakMali_' + ANAHTAR) || 'null')); } catch (e) {}
@@ -1103,6 +1104,58 @@
     inp.click();
   }
   iadeleriCiz();
+  /* ---------- BÜRO CARİ HESABIM (yalnız yönetici linki, büronun onayladığı firmalar) ----------
+     Açılış cevabı yalnız "cari: true" söyler. Bakiye ve hareketler sekme açılınca sunucudan canlı alınır,
+     cihaza yazılmaz; büro ekstreyi düzeltince eski rakam kalmaz. */
+  var CARI = depo('evrakCari_' + ANAHTAR) === '1', cariSira = 0;
+  function cariDurum(v) { CARI = v; depo('evrakCari_' + ANAHTAR, v ? '1' : ''); if (!v) cariTemizle(); }
+  function cariTemizle() { cariSira++; $('cariIc').textContent = ''; cariNot(''); }
+  function cariNot(m) { $('cariNot').textContent = m; $('cariNot').style.display = m ? 'block' : 'none'; }
+  function cariYukle() {
+    var sira = ++cariSira;
+    if (!$('cariIc').firstChild) cariNot('Yükleniyor…');
+    api({ islem: 'cari', anahtar: ANAHTAR }).then(function (c) {
+      if (sira !== cariSira) return;
+      if (!c || !c.ok) throw new Error((c && c.hata) || '');
+      if (!c.cari) { $('cariIc').textContent = ''; cariNot('Şu an görüntülenecek ekstre yok.'); return; }
+      cariNot(''); cariCiz(c.cari);
+    }).catch(function () { if (sira === cariSira) { $('cariIc').textContent = ''; cariNot('Hesap bilgisi alınamadı. İnternetinizi kontrol edip ↻ ile yenileyin.'); } });
+  }
+  function cariCiz(v) {
+    var ic = $('cariIc'); ic.textContent = '';
+    function el(ust, et, sinif, yazi) { var x = document.createElement(et); if (sinif) x.className = sinif; if (yazi !== undefined) x.textContent = yazi; ust.appendChild(x); return x; }
+    function durum(b) { return b > 0 ? 'Borç ' + tl(b) : b < 0 ? 'Alacak ' + tl(-b) : 'Borç yok'; }
+    var k = el(ic, 'div', 'kart'), b = Number(v.bakiye) || 0;
+    el(k, 'p', 'baslik', b > 0 ? 'Büroya borcunuz' : b < 0 ? 'Bürodaki alacağınız' : 'Büroya borcunuz yok');
+    el(k, 'div', 'crTop', tl(Math.abs(b)));
+    el(k, 'div', 'ipucu', v.tarih + ' tarihli ekstrenize göre');
+    if (v.hareket && v.hareket.length) {
+      k = el(ic, 'div', 'kart'); el(k, 'p', 'baslik', 'Hareketler');
+      var hk = el(k, 'div'), hepsi = el(k, 'div');
+      v.hareket.forEach(function (h, i) {
+        var s = el(i < 10 ? hk : hepsi, 'div', 'crSat'), l = el(s, 'div'), r = el(s, 'div', 'sag');
+        el(l, 'b', '', h.a); el(l, 'small', '', h.t);
+        el(r, 'b', h.x < 0 ? 'odeme' : '', tl(h.x)); el(r, 'small', '', h.k < 0 ? 'Alacak ' + tl(-h.k) : 'Bakiye ' + tl(h.k));
+      });
+      if (v.hareket.length > 10) {
+        hepsi.style.display = 'none';
+        k.appendChild(dugme('Tüm hareketler (' + v.hareket.length + ')', 'btn ikincil', function () { hepsi.style.display = 'block'; this.style.display = 'none'; }));
+      }
+    }
+    k = el(ic, 'div', 'kart'); el(k, 'p', 'baslik', 'Ekstreler');
+    v.ekstre.forEach(function (e) {
+      var s = el(k, 'div', 'blg'), a = el(s, 'div', 'bAd', e.tarih + ' ekstresi'); el(a, 'small', '', durum(Number(e.bakiye) || 0));
+      s.appendChild(dugme('📄 PDF aç', '', function () {
+        var d = this, eski = d.textContent; d.disabled = true; d.textContent = 'Açılıyor…';
+        api({ islem: 'cariPdf', anahtar: ANAHTAR, no: e.no }).then(function (c) {
+          if (!c || !c.ok) throw new Error((c && c.hata) || 'Açılamadı');
+          var bin = atob(c.veri), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          izinPdfGoster(new File([arr], c.ad || 'Hesap Ekstresi.pdf', { type: 'application/pdf' }));
+        }).catch(function (x) { alert(x.message || 'Açılamadı, internetinizi kontrol edin.'); }).then(function () { d.disabled = false; d.textContent = eski; });
+      }));
+    });
+  }
+
   /* ---------- TAHAKKUK (yalnız yönetici linki): ayın ödemeleri, tahakkuk PDF, dekont yükle ---------- */
   var AY_AD = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   var dekontNo = '', dekontGidiyor = false;
@@ -2129,7 +2182,9 @@
       if (c.faturalar) { faturaVeri = c.faturalar; depo('evrakFatura_' + ANAHTAR, JSON.stringify(faturaVeri)); faturalariCiz(); }
       if (c.belgeler) { belgeVeri = c.belgeler; depo('evrakBelge_' + ANAHTAR, JSON.stringify(belgeVeri)); if ($('dolap').classList.contains('acik')) dolapCiz(); else dolapDugmesi(); }
       if (c.bildirimler) blYaz(c.bildirimler, !!c.d1);
+      cariDurum(c.cari === true && c.rol === 'yonetici');
       sekmeDurumu();
+      if (aktifSekme === 'sCari') cariYukle();
     } else if (c && c.ok === false) {
       depo('evrakAnahtar', ''); $('ana').style.display = 'none'; $('gecersiz').style.display = 'block'; $('firmaAdi').textContent = 'Evrak Gönderim';
     }

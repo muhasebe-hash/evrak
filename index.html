@@ -160,6 +160,12 @@
   .maliAlt { font-size:12px; color:#64748b; margin-top:8px; text-align:right; }
   .sekmeler { display:none; gap:6px; background:#e8edf4; border-radius:12px; padding:4px; margin-bottom:14px; }
   .sekmeler button { flex:1; border:none; background:none; border-radius:9px; padding:11px 2px; font-size:12.5px; font-weight:700; letter-spacing:.2px; color:#64748b; font-family:inherit; }
+  .sekmeler.bes button { font-size:11px; letter-spacing:0; flex:1 1 auto; }
+  .crTop { font-size:32px; font-weight:700; color:var(--ana); line-height:1.2; }
+  .crSat { display:flex; justify-content:space-between; gap:12px; border-top:1px solid var(--cizgi); padding:11px 0; }
+  .baslik + .crSat { border-top:none; }
+  .crSat b { display:block; font-size:15px; font-weight:600; overflow-wrap:anywhere; } .crSat small { font-size:13px; color:#64748b; }
+  .crSat .sag { text-align:right; white-space:nowrap; } .crSat .odeme { color:#1b5e20; }
   .sekmeler button.secili { background:#fff; color:var(--ana); box-shadow:0 1px 3px rgba(0,0,0,.08); }
   .rAlt { font-size:12px; color:#64748b; margin:-6px 0 10px; }
   .rKpi { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
@@ -380,6 +386,7 @@
       <button type="button" data-s="sTahakkuk" style="display:none">TAHAKKUK</button>
       <button type="button" data-s="sIK">İK</button>
       <button type="button" data-s="sRaporlama" style="display:none">RAPORLAMA</button>
+      <button type="button" data-s="sCari" style="display:none">CARİ</button>
     </div>
     <div id="sTahakkuk" style="display:none">
       <div class="kart" id="tahKart">
@@ -423,6 +430,10 @@
         <div class="ipucu">Kaza olunca hemen bildirin. SGK bildirimi kazadan sonra 3 iş günü içinde yapılmalı.</div>
         <div id="kazalar"></div>
       </div>
+    </div>
+    <div id="sCari" style="display:none">
+      <div class="ipucu" id="cariNot" style="display:none"></div>
+      <div id="cariIc"></div>
     </div>
     <div id="sRaporlama" style="display:none">
       <div class="kart" id="maliKart" style="display:none">
@@ -666,6 +677,6 @@
   </div>
 
   <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla</script>
-  <script src="app.js?v=75"></script>
+  <script src="app.js?v=76"></script>
 </body>
 </html>

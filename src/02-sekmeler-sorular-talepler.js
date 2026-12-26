@@ -2,7 +2,7 @@
   /* Üç link: muhasebe (MUHASEBE + TAHAKKUK + İK), İK (yalnız İK), yönetici (hepsi; RAPORLAMA yalnız onda) */
   var ROL = depo('evrakRol_' + ANAHTAR) || 'muhasebe', TAH = null, aktifSekme = '';
   try { TAH = JSON.parse(depo('evrakTah_' + ANAHTAR) || 'null'); } catch (e) {}
-  var SEKMELER = ['sMuhasebe', 'sTahakkuk', 'sIK', 'sRaporlama'];
+  var SEKMELER = ['sMuhasebe', 'sTahakkuk', 'sIK', 'sRaporlama', 'sCari'];
   var sekmeBtn = $('sekmeler').querySelectorAll('button');
   function gorunurSekmeler() {
     if (ROL === 'ik') return ['sIK'];
@@ -10,6 +10,7 @@
     if (TAH) l.push('sTahakkuk');
     l.push('sIK');
     if ($('maliKart').style.display === 'block' || $('raporKart').style.display === 'block') l.push('sRaporlama');
+    if (CARI && ROL === 'yonetici') l.push('sCari');
     return l;
   }
   function sekmeSec(id) {
@@ -18,11 +19,11 @@
     SEKMELER.forEach(function (s) { $(s).style.display = s === id ? 'block' : 'none'; });
     for (var i = 0; i < sekmeBtn.length; i++) sekmeBtn[i].classList.toggle('secili', sekmeBtn[i].getAttribute('data-s') === id);
   }
-  for (var si = 0; si < sekmeBtn.length; si++) sekmeBtn[si].onclick = function () { sekmeSec(this.getAttribute('data-s')); window.scrollTo(0, 0); };
+  for (var si = 0; si < sekmeBtn.length; si++) sekmeBtn[si].onclick = function () { sekmeSec(this.getAttribute('data-s')); window.scrollTo(0, 0); if (aktifSekme === 'sCari') cariYukle(); };
   function sekmeDurumu() {
     var g = gorunurSekmeler();
     for (var i = 0; i < sekmeBtn.length; i++) sekmeBtn[i].style.display = g.indexOf(sekmeBtn[i].getAttribute('data-s')) >= 0 ? '' : 'none';
-    $('sekmeler').style.display = g.length > 1 ? 'flex' : 'none';
+    $('sekmeler').style.display = g.length > 1 ? 'flex' : 'none'; $('sekmeler').classList.toggle('bes', g.length > 4);
     sekmeSec(aktifSekme || g[0]);
   }
   try { maliGoster(JSON.parse(depo('evrakMali_' + ANAHTAR) || 'null')); } catch (e) {}

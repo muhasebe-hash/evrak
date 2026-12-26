@@ -246,7 +246,7 @@
     $('firmaAdi').textContent = (ORNEK || 'AA- OFİS') + ' · yükleniyor…';
     try {
       belgeVeri = { liste: [], istekler: [] }; belgeOnbellek = {}; $('dolap').classList.remove('acik'); dolapDugmesi();
-      maliGoster(null); raporGoster(null); blYaz(null);
+      maliGoster(null); raporGoster(null); blYaz(null); cariDurum(false); sekmeDurumu();
       talepler = []; talepleriCiz(); soruVeri = { donem: '', sorular: [] }; sorulariCiz();
       personelListe = []; bildirimleriCiz(); kazaListe = []; kazalariCiz(); $('kForm').classList.remove('acik'); faturaVeri = { liste: [], alicilar: [] }; faturalariCiz();
     } catch (e) {}
