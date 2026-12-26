@@ -419,19 +419,19 @@
       .then(function () { btn.textContent = eski; btn.disabled = false; kdvMesgul = false; });
   }
 
-  /* ---------- Sekmeler: MUHASEBE | TAHAKKUK | İK | RAPORLAMA ---------- */
+  /* ---------- Sekmeler: MUHASEBE | TAHAKKUK | İK | CARİ | RAPORLAMA ---------- */
   /* Üç link: muhasebe (MUHASEBE + TAHAKKUK + İK), İK (yalnız İK), yönetici (hepsi; RAPORLAMA yalnız onda) */
   var ROL = depo('evrakRol_' + ANAHTAR) || 'muhasebe', TAH = null, aktifSekme = '';
   try { TAH = JSON.parse(depo('evrakTah_' + ANAHTAR) || 'null'); } catch (e) {}
-  var SEKMELER = ['sMuhasebe', 'sTahakkuk', 'sIK', 'sRaporlama', 'sCari'];
+  var SEKMELER = ['sMuhasebe', 'sTahakkuk', 'sIK', 'sCari', 'sRaporlama'];
   var sekmeBtn = $('sekmeler').querySelectorAll('button');
   function gorunurSekmeler() {
     if (ROL === 'ik') return ['sIK'];
     var l = ['sMuhasebe'];
     if (TAH) l.push('sTahakkuk');
     l.push('sIK');
-    if ($('maliKart').style.display === 'block' || $('raporKart').style.display === 'block') l.push('sRaporlama');
     if (CARI) l.push('sCari');   // yönetici + muhasebe (İK yukarıda ayrıldı)
+    if ($('maliKart').style.display === 'block' || $('raporKart').style.display === 'block') l.push('sRaporlama');
     return l;
   }
   function sekmeSec(id) {
