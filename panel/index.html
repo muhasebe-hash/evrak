@@ -93,7 +93,7 @@ html,body{margin:0;height:100%;background:#f4f6f9;font-family:-apple-system,Blin
     f.id = 'cerceve'; f.setAttribute('title', 'Büro Paneli');
     var ilk = true;
     f.onload = function () {
-      if (!ilk) { yukle(false, undefined, true); return; }   // panel kendini yeniledi (location.reload): işlem sonrası güncel veriyi Google'dan getir
+      if (!ilk) { kirli = false; yukle(false, undefined, true); return; }   // panel kendini yeniledi (location.reload): işlem sonrası güncel veriyi Google'dan getir
       ilk = false;
       try {
         if (bolum) { var el = f.contentDocument.getElementById(bolum) || f.contentDocument.getElementById('s-' + bolum); if (el) el.scrollIntoView({ block: 'start' }); }
