@@ -1,8 +1,14 @@
-  /* ---------- BÜRO CARİ HESABIM (yalnız yönetici linki, büronun onayladığı firmalar) ----------
+  /* ---------- BÜRO CARİ HESABIM (yönetici ve muhasebe linki, büronun onayladığı firmalar; İK görmez) ----------
      Açılış cevabı yalnız "cari: true" söyler. Bakiye ve hareketler sekme açılınca sunucudan canlı alınır,
      cihaza yazılmaz; büro ekstreyi düzeltince eski rakam kalmaz. */
   var CARI = depo('evrakCari_' + ANAHTAR) === '1', cariSira = 0;
   function cariDurum(v) { CARI = v; depo('evrakCari_' + ANAHTAR, v ? '1' : ''); if (!v) cariTemizle(); }
+  /* "Muhasebe borç ekstreniz yüklendi" bildirimine dokununca (telefonda ya da çanda) bu sekme açılır */
+  var CARI_BILDIRIM = 'Muhasebe borç ekstreniz yüklendi';
+  function cariAc() {   // sekme bu linkte açık değilse hiçbir şey yapmaz
+    if (gorunurSekmeler().indexOf('sCari') < 0) return false;
+    sekmeSec('sCari'); window.scrollTo(0, 0); cariYukle(); return true;
+  }
   function cariTemizle() { cariSira++; $('cariIc').textContent = ''; cariNot(''); }
   function cariNot(m) { $('cariNot').textContent = m; $('cariNot').style.display = m ? 'block' : 'none'; }
   function cariYukle() {

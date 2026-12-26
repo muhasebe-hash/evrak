@@ -103,7 +103,7 @@
       if (c.faturalar) { faturaVeri = c.faturalar; depo('evrakFatura_' + ANAHTAR, JSON.stringify(faturaVeri)); faturalariCiz(); }
       if (c.belgeler) { belgeVeri = c.belgeler; depo('evrakBelge_' + ANAHTAR, JSON.stringify(belgeVeri)); if ($('dolap').classList.contains('acik')) dolapCiz(); else dolapDugmesi(); }
       if (c.bildirimler) blYaz(c.bildirimler, !!c.d1);
-      cariDurum(c.cari === true && c.rol === 'yonetici');
+      cariDurum(c.cari === true && c.rol !== 'ik');
       sekmeDurumu();
       if (aktifSekme === 'sCari') cariYukle();
     } else if (c && c.ok === false) {

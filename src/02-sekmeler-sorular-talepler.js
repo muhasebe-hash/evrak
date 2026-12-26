@@ -10,7 +10,7 @@
     if (TAH) l.push('sTahakkuk');
     l.push('sIK');
     if ($('maliKart').style.display === 'block' || $('raporKart').style.display === 'block') l.push('sRaporlama');
-    if (CARI && ROL === 'yonetici') l.push('sCari');
+    if (CARI) l.push('sCari');   // yönetici + muhasebe (İK yukarıda ayrıldı)
     return l;
   }
   function sekmeSec(id) {

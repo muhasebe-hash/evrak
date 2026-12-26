@@ -431,7 +431,7 @@
     if (TAH) l.push('sTahakkuk');
     l.push('sIK');
     if ($('maliKart').style.display === 'block' || $('raporKart').style.display === 'block') l.push('sRaporlama');
-    if (CARI && ROL === 'yonetici') l.push('sCari');
+    if (CARI) l.push('sCari');   // yönetici + muhasebe (İK yukarıda ayrıldı)
     return l;
   }
   function sekmeSec(id) {
@@ -1104,11 +1104,17 @@
     inp.click();
   }
   iadeleriCiz();
-  /* ---------- BÜRO CARİ HESABIM (yalnız yönetici linki, büronun onayladığı firmalar) ----------
+  /* ---------- BÜRO CARİ HESABIM (yönetici ve muhasebe linki, büronun onayladığı firmalar; İK görmez) ----------
      Açılış cevabı yalnız "cari: true" söyler. Bakiye ve hareketler sekme açılınca sunucudan canlı alınır,
      cihaza yazılmaz; büro ekstreyi düzeltince eski rakam kalmaz. */
   var CARI = depo('evrakCari_' + ANAHTAR) === '1', cariSira = 0;
   function cariDurum(v) { CARI = v; depo('evrakCari_' + ANAHTAR, v ? '1' : ''); if (!v) cariTemizle(); }
+  /* "Muhasebe borç ekstreniz yüklendi" bildirimine dokununca (telefonda ya da çanda) bu sekme açılır */
+  var CARI_BILDIRIM = 'Muhasebe borç ekstreniz yüklendi';
+  function cariAc() {   // sekme bu linkte açık değilse hiçbir şey yapmaz
+    if (gorunurSekmeler().indexOf('sCari') < 0) return false;
+    sekmeSec('sCari'); window.scrollTo(0, 0); cariYukle(); return true;
+  }
   function cariTemizle() { cariSira++; $('cariIc').textContent = ''; cariNot(''); }
   function cariNot(m) { $('cariNot').textContent = m; $('cariNot').style.display = m ? 'block' : 'none'; }
   function cariYukle() {
@@ -2182,7 +2188,7 @@
       if (c.faturalar) { faturaVeri = c.faturalar; depo('evrakFatura_' + ANAHTAR, JSON.stringify(faturaVeri)); faturalariCiz(); }
       if (c.belgeler) { belgeVeri = c.belgeler; depo('evrakBelge_' + ANAHTAR, JSON.stringify(belgeVeri)); if ($('dolap').classList.contains('acik')) dolapCiz(); else dolapDugmesi(); }
       if (c.bildirimler) blYaz(c.bildirimler, !!c.d1);
-      cariDurum(c.cari === true && c.rol === 'yonetici');
+      cariDurum(c.cari === true && c.rol !== 'ik');
       sekmeDurumu();
       if (aktifSekme === 'sCari') cariYukle();
     } else if (c && c.ok === false) {
@@ -2815,6 +2821,7 @@
       ek('blZ', blZaman(b.z));
       ek('blB', b.b || 'Koçak Mali Müşavirlik');
       var m = ek('blM', b.m || '');
+      if (b.b === CARI_BILDIRIM && gorunurSekmeler().indexOf('sCari') >= 0) d.appendChild(dugme('Ekstreyi aç', 'blD', function (e) { e.stopPropagation(); blOkundu([b.id]); blSayiCiz(); blKapat(); cariAc(); }));
       kap.appendChild(d);
       var uzun = m.scrollHeight > m.clientHeight + 2 || !!blAcik[b.id];
       if (!uzun) { tamGorunen.push(b.id); return; }
@@ -2873,7 +2880,14 @@
         if (!r) return;
         return r.json().then(function (d) {
           c.delete(adres);
-          if (d && d.m && (!d.z || Date.now() - d.z < 3 * 864e5)) { duyuruGoster(d.b, d.m); blDokunuldu(d.i); }
+          if (d && d.m && (!d.z || Date.now() - d.z < 3 * 864e5)) {
+            if (d.b === CARI_BILDIRIM) {   // ekstre bildirimi: sekme açık değilse bir kez Google'dan tazele, yine yoksa yalnız metni göster
+              blOkundu([d.i]); blSayiCiz();
+              if (!cariAc()) (tazeleniyor || Promise.resolve()).then(function () { return cariAc() || tazele(false, true).then(function () { if (!cariAc()) duyuruGoster(d.b, d.m); }); });
+              return;
+            }
+            duyuruGoster(d.b, d.m); blDokunuldu(d.i);
+          }
         });
       });
     }).catch(function () {});
