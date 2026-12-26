@@ -44,7 +44,7 @@
       ek('blZ', blZaman(b.z));
       ek('blB', b.b || 'Koçak Mali Müşavirlik');
       var m = ek('blM', b.m || '');
-      if (b.b === CARI_BILDIRIM && gorunurSekmeler().indexOf('sCari') >= 0) d.appendChild(dugme('Ekstreyi aç', 'blD', function (e) { e.stopPropagation(); blOkundu([b.id]); blSayiCiz(); blKapat(); cariAc(); }));
+      if (cariBildirimi(b.b) && gorunurSekmeler().indexOf('sCari') >= 0) d.appendChild(dugme(b.b === CARI_CEVAP_BILDIRIM ? 'Kalemi aç' : 'Ekstreyi aç', 'blD', function (e) { e.stopPropagation(); blOkundu([b.id]); blSayiCiz(); blKapat(); cariAc(); }));
       kap.appendChild(d);
       var uzun = m.scrollHeight > m.clientHeight + 2 || !!blAcik[b.id];
       if (!uzun) { tamGorunen.push(b.id); return; }
