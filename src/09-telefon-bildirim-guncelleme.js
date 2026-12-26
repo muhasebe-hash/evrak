@@ -102,6 +102,7 @@
       iadeVeri = c.iadeler || []; depo('evrakIade_' + ANAHTAR, JSON.stringify(iadeVeri)); iadeleriCiz();
       if (c.faturalar) { faturaVeri = c.faturalar; depo('evrakFatura_' + ANAHTAR, JSON.stringify(faturaVeri)); faturalariCiz(); }
       if (c.belgeler) { belgeVeri = c.belgeler; depo('evrakBelge_' + ANAHTAR, JSON.stringify(belgeVeri)); if ($('dolap').classList.contains('acik')) dolapCiz(); else dolapDugmesi(); }
+      if (c.bildirimler) blYaz(c.bildirimler, !!c.d1);
       sekmeDurumu();
     } else if (c && c.ok === false) {
       depo('evrakAnahtar', ''); $('ana').style.display = 'none'; $('gecersiz').style.display = 'block'; $('firmaAdi').textContent = 'Evrak Gönderim';
@@ -120,7 +121,7 @@
   (function () {
     var bas = null, fark = 0, g = $('cekYenile');
     function ustte() { return (window.scrollY || document.documentElement.scrollTop || 0) <= 0; }
-    function engel() { return $('duzen').classList.contains('acik') || (typeof CK !== 'undefined' && CK && CK.acik) || !!$('duyuruKatman'); }
+    function engel() { return $('duzen').classList.contains('acik') || (typeof CK !== 'undefined' && CK && CK.acik) || !!$('duyuruKatman') || $('blPencere').classList.contains('acik'); }
     function goster(y) {
       if (!g) return;
       var h = Math.min(y, 110);

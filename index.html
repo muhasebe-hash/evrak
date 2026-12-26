@@ -18,12 +18,30 @@
   html, body { margin:0; }
   body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; background:var(--zemin); color:#1c2530; font-size:17px; }
   header { background:var(--ana); color:#fff; padding:calc(16px + env(safe-area-inset-top)) 18px 16px; }
-  header .buro { font-size:13px; opacity:.8; letter-spacing:.3px; }
+  header .buro { font-size:11.5px; opacity:.8; letter-spacing:0; }
   header .firma { font-size:20px; font-weight:600; margin-top:4px; line-height:1.25; min-height:25px; }
   html, body { overscroll-behavior-y:contain; }
   header { display:flex; align-items:center; gap:12px; }
   header .yazilar { flex:1; min-width:0; }
   #yenileBtn { flex:none; width:42px; height:42px; border:none; border-radius:50%; background:rgba(255,255,255,.16); color:#fff; font-size:22px; line-height:42px; padding:0; cursor:pointer; font-family:inherit; }
+  #canBtn { flex:none; position:relative; width:42px; height:42px; border:none; border-radius:50%; background:rgba(255,255,255,.16); color:#fff; padding:0; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  #canBtn:active { background:rgba(255,255,255,.3); }
+  #canSayi { position:absolute; top:-3px; right:-4px; min-width:20px; height:20px; border-radius:10px; background:#d92d20; color:#fff; border:2px solid var(--ana); box-sizing:content-box; font:700 12px/20px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; text-align:center; padding:0 2px; }
+  #blPencere { position:fixed; inset:0; background:var(--zemin); z-index:11; display:none; flex-direction:column; }
+  #blPencere.acik { display:flex; }
+  #blPencere .pUst { display:flex; align-items:center; justify-content:space-between; background:var(--ana); color:#fff; padding:calc(14px + env(safe-area-inset-top)) 18px 14px; font-size:18px; }
+  #blPencere .pUst button { background:none; border:none; color:#fff; font-size:22px; width:44px; height:44px; margin:-8px -10px -8px 0; cursor:pointer; }
+  #blPencere .pIc { flex:1; overflow:auto; overscroll-behavior:contain; padding:16px; padding-bottom:calc(30px + env(safe-area-inset-bottom)); max-width:520px; width:100%; margin:0 auto; }
+  .bl { background:#fff; border:1px solid var(--cizgi); border-radius:14px; padding:13px 15px; margin-bottom:10px; }
+  .bl.uzun { cursor:pointer; }
+  .bl span { display:block; }
+  .bl .blZ { font-size:13px; color:#64748b; }
+  .bl .blB { font-size:16px; font-weight:600; line-height:1.35; margin-top:3px; overflow-wrap:anywhere; }
+  .bl .blM { font-size:15px; line-height:1.5; color:#334155; margin-top:4px; white-space:pre-line; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .bl.acik .blM { display:block; overflow:visible; }
+  .bl .blD { display:block; background:none; border:none; padding:8px 0 2px; font-family:inherit; font-size:14px; font-weight:600; color:var(--ana); cursor:pointer; }
+  .bl.yeni { border-color:#9fb6d3; background:#f3f8ff; }
+  .bl.yeni .blZ::before { content:''; display:inline-block; width:9px; height:9px; border-radius:50%; background:#d92d20; margin-right:7px; }
   #yenileBtn:active { background:rgba(255,255,255,.3); }
   .donuyor { animation:donus .8s linear infinite; }
   @keyframes donus { to { transform:rotate(360deg); } }
@@ -316,7 +334,16 @@
       <div class="buro">KOÇAK MALİ MÜŞAVİRLİK · EVRAK GÖNDER</div>
       <div class="firma" id="firmaAdi"></div>
     </div>
+    <button type="button" id="canBtn" aria-label="Bildirimler" title="Bildirimler" style="display:none"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="canSayi" style="display:none"></span></button>
   </header>
+  <div id="blPencere" role="dialog" aria-modal="true" aria-label="Bildirimler">
+    <div class="pUst"><b>Bildirimler</b><button type="button" id="blKapat" aria-label="Kapat">✕</button></div>
+    <div class="pIc" id="blIc">
+      <div id="blListe"></div>
+      <div class="ipucu" id="blNot" style="text-align:center">Son 7 günün bildirimleri burada durur.</div>
+      <div class="ipucu" id="blBos" style="display:none;text-align:center;font-size:15px;padding:40px 0">Son 7 günde bildirim yok.</div>
+    </div>
+  </div>
   <div id="cekYenile" aria-hidden="true">↻</div>
   <div id="yenileYazi" role="status"></div>
 
@@ -639,6 +666,6 @@
   </div>
 
   <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla</script>
-  <script src="app.js?v=74"></script>
+  <script src="app.js?v=75"></script>
 </body>
 </html>

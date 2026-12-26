@@ -31,7 +31,7 @@
         if (!r) return;
         return r.json().then(function (d) {
           c.delete(adres);
-          if (d && d.m && (!d.z || Date.now() - d.z < 3 * 864e5)) duyuruGoster(d.b, d.m);
+          if (d && d.m && (!d.z || Date.now() - d.z < 3 * 864e5)) { duyuruGoster(d.b, d.m); blDokunuldu(d.i); }
         });
       });
     }).catch(function () {});
