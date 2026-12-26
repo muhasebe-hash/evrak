@@ -98,6 +98,8 @@
   /* ---------- MUHASEBEYE ÖDENECEKLER (Tahakkuk sekmesinde açılır bölüm) ----------
      Kilitli: önceki dönemden kalan, muhasebe ücreti, makbuz KDV. İsteğe bağlı (tik): tahakkuklar, Bağkur.
      Gönderilen tutar en eski borçtan düşülür; kalan sonraki aya devreder. */
+  // 26.12.2026: büro isteğiyle bu bölüm hiçbir linkte gösterilmiyor (kayıtlar ve büro paneli duruyor). Geri açmak için MUH_GORUNUR = true.
+  var MUH_GORUNUR = false;
   var MUH = null, muhSecT = {}, muhSecB = {}, muhDosya = null, muhVeri = null, muhOkunan = null, muhOkuyor = false, muhGidiyor = false;
   // Gönderilen tutar mükellef tarafından yazılmaz: dekont eklenince sunucu dekonttan okur, alan kilitli kalır.
   // muhOkunan: null = dekont yok, 0 = okunamadı (yine de gönderilebilir, tutarı büro girer), >0 = okunan tutar.
@@ -131,7 +133,7 @@
   }
   function muhCiz() {
     var kart = $('muhKart');
-    if (!MUH) { kart.style.display = 'none'; return; }
+    if (!MUH_GORUNUR || !MUH) { kart.style.display = 'none'; return; }
     kart.style.display = 'block';
     var l = $('muhListe'); l.innerHTML = '';
     (MUH.kilitli || []).forEach(function (k) { l.appendChild(muhSatir(k.ad, '', Number(k.tutar) || 0, true)); });
