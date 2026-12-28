@@ -12,9 +12,12 @@
       t.textContent = b.no + ' · gönderildi: ' + b.zaman; d.appendChild(t);
       var du = document.createElement('div'); du.className = 'dur durum ' + (b.durum === 'İşlendi' ? 'ok' : 'bekle');
       du.style.position = 'static'; du.style.background = 'none'; du.style.padding = '0'; du.style.textAlign = 'left';
-      du.textContent = b.durum === 'İşlendi' ? '✓ SGK\'ya bildirildi' : '⏳ Büroya ulaştı, işleniyor';
+      du.textContent = b.durum === 'İşlendi' ? '✓ Yapıldı · SGK\'ya bildirildi' : '⏳ Büroya ulaştı, işleniyor';
       d.appendChild(du);
-      if (b.bildirge) d.appendChild(dugme('📄 Bildirgeyi indir', 'btn ana', function () { bildirgeIndir(b.no, this); }));
+      if (b.bildirge) {
+        d.appendChild(dugme('📄 Bildirgeyi indir', 'btn ana', function () { bildirgeIndir(b.no, this); }));
+        var pd = document.createElement('div'); pd.className = 'ipucu'; pd.style.margin = '4px 0 0'; pd.textContent = 'Personel dosyasına koymanız için.'; d.appendChild(pd);
+      }
       k.appendChild(d);
     });
   }

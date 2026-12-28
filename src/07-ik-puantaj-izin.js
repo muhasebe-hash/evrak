@@ -1,7 +1,24 @@
   /* ---------- PUANTAJ (İK bölümü) ---------- */
   var PU = null, puSatir = [], puBelgeHedef = null;
   try { PU = JSON.parse(depo('evrakPu_' + ANAHTAR) || 'null'); } catch (e) {}
+  /* Raporlu personel: büronun SGK kaydından puantaja işaretlediği rapor günleri (kalem kimliği "hat" ile başlar) */
+  function raporluCiz() {
+    var k = $('rapListe'), n = 0; k.textContent = '';
+    ((PU && PU.liste) || []).forEach(function (p) {
+      var r = p.kayit, g = {};
+      ((r && r.kalemler) || []).forEach(function (x) { if (x.t === 'Rapor' && /^hat/.test(String(x.id || ''))) (x.g || []).forEach(function (y) { g[y] = 1; }); });
+      var l = Object.keys(g).map(Number).sort(function (a, b) { return a - b; }); if (!l.length) return;
+      n++;
+      var d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small'), z = document.createElement('small');
+      d.className = 'rpS'; b.textContent = p.ad; s.textContent = puGunKisa(l) + ' ' + puAyAd() + ' · ' + l.length + ' gün raporlu';
+      var gitti = !!PU.gonderim && !r.taslak; if (gitti) z.className = 'ok';
+      z.textContent = gitti ? '✓ Puantajda' : 'Puantajda işaretli, puantajı gönderince büroya gider.';
+      d.appendChild(b); d.appendChild(s); d.appendChild(z); k.appendChild(d);
+    });
+    $('rapKart').style.display = n ? 'block' : 'none';
+  }
   function puKartCiz() {
+    raporluCiz();
     $('puKart').style.display = PU ? 'block' : 'none';
     if (!PU) return;
     $('puBaslik').textContent = '🗓️ ' + PU.ad + ' puantajı';

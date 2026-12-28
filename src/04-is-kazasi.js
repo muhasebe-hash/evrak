@@ -10,7 +10,7 @@
       var u = document.createElement('div'); u.innerHTML = '<b></b>'; u.firstChild.textContent = b.ad;
       u.appendChild(document.createTextNode(' · ' + b.tarih + (b.saat ? ' ' + b.saat : ''))); d.appendChild(u);
       var t = document.createElement('div'); t.className = 'ipucu'; t.style.margin = '2px 0 0';
-      t.textContent = b.no + ' · gönderildi: ' + b.zaman; d.appendChild(t);
+      t.textContent = b.no + (b.hattat ? ' · SGK kayıtlarından eklendi' : ' · gönderildi: ' + b.zaman); d.appendChild(t);
       var ok = b.durum === 'Bildirildi';
       var du = document.createElement('div'); du.className = 'dur durum ' + (ok ? 'ok' : 'bekle');
       du.style.position = 'static'; du.style.background = 'none'; du.style.padding = '0'; du.style.textAlign = 'left';

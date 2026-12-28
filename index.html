@@ -229,6 +229,13 @@
   .th .alt.yakin { color:#b45309; font-weight:600; } .th .alt.gecti { color:var(--hata); font-weight:600; } .th .alt.odendi { color:#1b5e20; font-weight:600; }
   .th .dg { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
   .th .dg .btn { padding:10px 6px; font-size:14px; }
+  #blgKart.yeni { border:2px solid var(--hata); }
+  .bbS { border-top:1px solid var(--cizgi); padding:11px 0 2px; } .bbS:first-child { border-top:none; padding-top:0; }
+  .bbS .ust { display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:16px; } .bbS .ust span { font-size:12.5px; color:#64748b; white-space:nowrap; }
+  .bbS .mt { font-size:15px; line-height:1.45; margin:6px 0 10px; white-space:pre-line; overflow-wrap:anywhere; }
+  .bbS .sg { font-size:13.5px; font-weight:600; color:#b45309; margin:-4px 0 10px; } .bbS .ok { font-size:13.5px; font-weight:600; color:#1b5e20; margin-bottom:8px; }
+  .rpS { border-top:1px solid var(--cizgi); padding:10px 0; font-size:15px; } .rpS:first-child { border-top:none; padding-top:0; }
+  .rpS small { display:block; font-size:13px; color:#64748b; margin-top:2px; } .rpS small.ok { color:#1b5e20; font-weight:600; }
   .thAy { font-size:13px; font-weight:700; color:var(--ana); margin:14px 0 2px; padding-bottom:4px; border-bottom:2px solid var(--ana); }
   .thAy:first-child { margin-top:0; }
   .th .not { font-size:12.5px; color:var(--hata); margin-top:3px; }
@@ -406,6 +413,10 @@
       <button type="button" data-s="sRaporlama" style="display:none">RAPORLAMA</button>
     </div>
     <div id="sTahakkuk" style="display:none">
+      <div class="kart" id="blgKart" style="display:none">
+        <p class="baslik" id="blgBaslik">📨 Bürodan bilgi</p>
+        <div id="blgListe"></div>
+      </div>
       <div class="kart" id="tahKart">
         <p class="baslik" id="tahBaslik">Ödemeleriniz</p>
         <div class="ipucu" style="margin:-6px 0 8px">Ödemeyi yapınca dekontu buradan yükleyin. Son günden 2 gün önce hatırlatma gelir.</div>
@@ -426,6 +437,11 @@
       </details>
     </div>
     <div id="sIK" style="display:none">
+      <div class="kart" id="rapKart" style="display:none">
+        <p class="baslik">📋 Raporlu personel</p>
+        <div class="ipucu" style="margin:-6px 0 8px">SGK kayıtlarından büro ekledi.</div>
+        <div id="rapListe"></div>
+      </div>
       <div class="kart" id="puKart">
         <p class="baslik" id="puBaslik">🗓️ Puantaj</p>
         <div class="puDurum" id="puDurum"></div>
@@ -694,6 +710,6 @@
   </div>
 
   <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla</script>
-  <script src="app.js?v=79"></script>
+  <script src="app.js?v=80"></script>
 </body>
 </html>

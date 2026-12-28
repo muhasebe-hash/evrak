@@ -32,9 +32,10 @@
         return r.json().then(function (d) {
           c.delete(adres);
           if (d && d.m && (!d.z || Date.now() - d.z < 3 * 864e5)) {
-            if (cariBildirimi(d.b)) {   // ekstre bildirimi: sekme açık değilse bir kez Google'dan tazele, yine yoksa yalnız metni göster
+            var bolumAc = bildirimBolumu(d.b);
+            if (bolumAc) {   // ekstre ya da büro bilgisi: bölüm açık değilse bir kez Google'dan tazele, yine yoksa yalnız metni göster
               blOkundu([d.i]); blSayiCiz();
-              if (!cariAc()) (tazeleniyor || Promise.resolve()).then(function () { return cariAc() || tazele(false, true).then(function () { if (!cariAc()) duyuruGoster(d.b, d.m); }); });
+              if (!bolumAc()) (tazeleniyor || Promise.resolve()).then(function () { return bolumAc() || tazele(false, true).then(function () { if (!bolumAc()) duyuruGoster(d.b, d.m); }); });
               return;
             }
             duyuruGoster(d.b, d.m); blDokunuldu(d.i);

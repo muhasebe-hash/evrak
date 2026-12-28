@@ -10,12 +10,39 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
   }
+  /* "Bürodan bilgi" kartı: e-haciz (yalnız yönetici linkine gelir), karşıt inceleme, yoklama. Büro "Tamam" diyene kadar durur. */
+  var BB_AD = { haciz: '🔒 E-haciz', karsit: '🔍 Karşıt inceleme', yoklama: '📋 Yoklama' }, BB_BILDIRIM = 'Bürodan önemli bilgi';
+  function buroBilgileri() { return (TAH || []).filter(function (t) { return BB_AD[t.sinif]; }); }
+  function buroBilgiCiz() {
+    var l = buroBilgileri(), k = $('blgListe'), yeni = l.filter(function (t) { return t.durum === 'Bekliyor'; }).length; k.textContent = '';
+    $('blgKart').style.display = l.length ? 'block' : 'none'; $('blgKart').classList.toggle('yeni', yeni > 0);
+    $('blgBaslik').textContent = '📨 Bürodan bilgi' + (yeni ? ' (' + yeni + ')' : '');
+    l.sort(function (a, b) { return (a.durum === 'Bekliyor' ? 0 : 1) - (b.durum === 'Bekliyor' ? 0 : 1); }).forEach(function (t) {
+      var d = document.createElement('div'); d.className = 'bbS';
+      function el(sinif, yazi, ust) { var x = document.createElement('div'); x.className = sinif; x.textContent = yazi || ''; (ust || d).appendChild(x); return x; }
+      var u = el('ust'), b = document.createElement('b'), z = document.createElement('span'); b.textContent = BB_AD[t.sinif]; z.textContent = t.gonderildi || ''; u.appendChild(b); u.appendChild(z);
+      el('mt', t.aciklama);
+      if (t.durum !== 'Bekliyor') el('ok', '✓ Okundu · ' + (t.dekontZaman || 'büroya iletildi'));
+      else {
+        if (t.sonGun && t.kalan !== null) el('sg', 'Son gün ' + t.sonGun + (t.kalan < 0 ? ' · geçti' : t.kalan === 0 ? ' · bugün' : ' · ' + t.kalan + ' gün kaldı'));
+        d.appendChild(dugme('✓ Okudum', 'btn ana', function () { tebligatOkudum(t.no, this); }));
+      }
+      k.appendChild(d);
+    });
+  }
+  function buroBilgiAc() {   // telefon bildirimi ya da çan: Tahakkuk sekmesindeki karta iner
+    if (!buroBilgileri().length || gorunurSekmeler().indexOf('sTahakkuk') < 0) return false;
+    sekmeSec('sTahakkuk'); window.scrollTo(0, 0); return true;
+  }
+  /* Dokununca bölüm açan bildirimler: başlığa göre açan işlev, yoksa null */
+  function bildirimBolumu(b) { return cariBildirimi(b) ? cariAc : b === BB_BILDIRIM ? buroBilgiAc : null; }
   function tahakkukCiz() {
-    var k = $('tahListe'); k.innerHTML = '';
+    var k = $('tahListe'); k.innerHTML = ''; buroBilgiCiz();
     if (!TAH) { sekmeDurumu(); return; }
-    if (!TAH.length) { var b = document.createElement('div'); b.className = 'ipucu'; b.textContent = 'Şu an bekleyen tahakkuk yok. Büro tahakkukları ekleyince burada görünür.'; k.appendChild(b); }
+    var liste = TAH.filter(function (t) { return !BB_AD[t.sinif]; });
+    if (!liste.length) { var b = document.createElement('div'); b.className = 'ipucu'; b.textContent = 'Şu an bekleyen tahakkuk yok. Büro tahakkukları ekleyince burada görünür.'; k.appendChild(b); }
     var ay = -1, bekleyen = 0;
-    TAH.forEach(function (t) {
+    liste.forEach(function (t) {
       if (t.ay && t.ay !== ay) { ay = t.ay; var h = document.createElement('div'); h.className = 'thAy'; h.textContent = AY_AD[ay - 1] + ' ödemeleriniz'; k.appendChild(h); }
       var bilgi = !!t.bilgi, odendi = t.durum === 'Ödendi' || t.durum === 'Okundu'; if (!odendi) bekleyen++;
       var d = document.createElement('div'); d.className = 'th';
