@@ -19,13 +19,17 @@ html,body{margin:0;height:100%;background:#f4f6f9;font-family:-apple-system,Blin
 #bos{padding:0}#bos header{background:#1f3a5f;color:#fff;padding:16px 20px}#bos header small{opacity:.8;font-size:12px;letter-spacing:.3px}#bos header h1{margin:4px 0 0;font-size:20px;font-weight:600}
 #bos main{max-width:1100px;margin:0 auto;padding:16px}.yk{background:#fff;border:1px solid #d5dbe3;border-radius:14px;padding:18px;color:#64748b;display:flex;gap:12px;align-items:center}
 .dn{width:18px;height:18px;border:3px solid #d5dbe3;border-top-color:#1f3a5f;border-radius:50%;animation:d 1s linear infinite;flex:none}@keyframes d{to{transform:rotate(360deg)}}
-#hap{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9;background:#1f3a5f;color:#fff;border-radius:999px;padding:7px 13px;font-size:13px;display:none;align-items:center;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,.2);border:0;font-family:inherit}
+#hap{position:fixed;right:70px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:9;background:#1f3a5f;color:#fff;border-radius:999px;padding:7px 13px;font-size:13px;display:none;align-items:center;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,.2);border:0;font-family:inherit}
 #hap .dn{width:12px;height:12px;border-width:2px;border-color:rgba(255,255,255,.4);border-top-color:#fff}
+/* En üste çık: çerçevenin dışında durur, panel kaydırılınca yerinden oynamaz. Panelde pencere açıkken gizlenir. */
+#yukari{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:8;width:46px;height:46px;padding:0;display:grid;place-items:center;border:1px solid rgba(31,58,95,.28);border-radius:50%;background:rgba(255,255,255,.5);color:rgba(31,58,95,.72);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#yukari[hidden]{display:none}#yukari:active{background:rgba(214,224,236,.8)}@media (hover:hover){#yukari:hover{background:rgba(255,255,255,.85);color:#1f3a5f}}
 </style>
 </head>
 <body>
 <div id="bos"><header><small>KOÇAK MALİ MÜŞAVİRLİK · BÜRO PANELİ</small><h1>Gelen Evraklar</h1></header><main><div class="yk" id="yk"><div class="dn"></div><span>Panel hazırlanıyor…</span></div></main></div>
 <button id="hap" type="button"></button>
+<button id="yukari" type="button" aria-label="En üste çık" title="En üste çık"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
 <script>
 /* Büro paneli (hızlı): sayfa GitHub'dan anında açılır, telefondaki son panel hemen gösterilir,
    güncel panel Apps Script'ten (önbellekli) gelince yerine konur. Panel anahtarı yalnız adresin # kısmında
@@ -55,6 +59,16 @@ html,body{margin:0;height:100%;background:#f4f6f9;font-family:-apple-system,Blin
   var cer = null, kirli = false, gosterilen = '', yuk = 0, istekNo = 0;
   var hap = document.getElementById('hap');
 
+  var yukari = document.getElementById('yukari');
+  yukari.onclick = function () { try { cer.contentWindow.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} };
+  /* Panelin açılır pencereleri (position:fixed kutular) görünürken düğme gizlenir */
+  function pencereIzle(f) {
+    var d = f.contentDocument, l = [].slice.call(d.querySelectorAll('[style*="fixed"]'));
+    function bak() { if (cer === f) yukari.hidden = l.some(function (x) { return f.contentWindow.getComputedStyle(x).display !== 'none'; }); }
+    var g = new MutationObserver(bak); l.forEach(function (x) { g.observe(x, { attributes: true, attributeFilter: ['style'] }); });
+    bak();
+  }
+
   function hapGoster(metin, donen, tik) {
     hap.innerHTML = (donen ? '<span class="dn"></span>' : '') + '<span></span>';
     hap.lastChild.textContent = metin;
@@ -82,6 +96,7 @@ html,body{margin:0;height:100%;background:#f4f6f9;font-family:-apple-system,Blin
       '["pointerdown","keydown","input","change"].forEach(function(t){document.addEventListener(t,function(){P.panelKirli();},true);});' +
       'document.addEventListener("DOMContentLoaded",function(){var x=document.getElementById("hizliPanel");if(x)x.style.display="none";});' +
       '})();<\/script>';
+    s += '<style>main{padding-bottom:90px!important}</style>';   // sayfa sonunda sağ alttaki düğmeye yer
     var i = h.indexOf('<head>');
     return i >= 0 ? h.slice(0, i + 6) + s + h.slice(i + 6) : s + h;
   }
@@ -95,6 +110,7 @@ html,body{margin:0;height:100%;background:#f4f6f9;font-family:-apple-system,Blin
     f.onload = function () {
       if (!ilk) { kirli = false; yukle(false, undefined, true); return; }   // panel kendini yeniledi (location.reload): işlem sonrası güncel veriyi Google'dan getir
       ilk = false;
+      try { pencereIzle(f); } catch (e) { yukari.hidden = false; }
       try {
         if (bolum) { var el = f.contentDocument.getElementById(bolum) || f.contentDocument.getElementById('s-' + bolum); if (el) el.scrollIntoView({ block: 'start' }); }
         else if (y) f.contentWindow.scrollTo(0, y);
