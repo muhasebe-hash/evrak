@@ -7,159 +7,24 @@
 <meta name="referrer" content="no-referrer">
 <title>Büro Paneli - Koçak Mali Müşavirlik</title>
 <meta name="theme-color" content="#1f3a5f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Büro Paneli">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="../icon-192.png">
-<link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <style>
-html,body{margin:0;height:100%;background:#f4f6f9;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1c2530}
-#cerceve{position:fixed;inset:0;width:100%;height:100%;border:0;background:#f4f6f9}
-#bos{padding:0}#bos header{background:#1f3a5f;color:#fff;padding:16px 20px}#bos header small{opacity:.8;font-size:12px;letter-spacing:.3px}#bos header h1{margin:4px 0 0;font-size:20px;font-weight:600}
-#bos main{max-width:1100px;margin:0 auto;padding:16px}.yk{background:#fff;border:1px solid #d5dbe3;border-radius:14px;padding:18px;color:#64748b;display:flex;gap:12px;align-items:center}
-.dn{width:18px;height:18px;border:3px solid #d5dbe3;border-top-color:#1f3a5f;border-radius:50%;animation:d 1s linear infinite;flex:none}@keyframes d{to{transform:rotate(360deg)}}
-#hap{position:fixed;right:70px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:9;background:#1f3a5f;color:#fff;border-radius:999px;padding:7px 13px;font-size:13px;display:none;align-items:center;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,.2);border:0;font-family:inherit}
-#hap .dn{width:12px;height:12px;border-width:2px;border-color:rgba(255,255,255,.4);border-top-color:#fff}
-/* En üste çık: çerçevenin dışında durur, panel kaydırılınca yerinden oynamaz. Panelde pencere açıkken gizlenir. */
-#yukari{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:8;width:46px;height:46px;padding:0;display:grid;place-items:center;border:1px solid rgba(31,58,95,.28);border-radius:50%;background:rgba(255,255,255,.5);color:rgba(31,58,95,.72);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-#yukari[hidden]{display:none}#yukari:active{background:rgba(214,224,236,.8)}@media (hover:hover){#yukari:hover{background:rgba(255,255,255,.85);color:#1f3a5f}}
+html,body{margin:0;background:#f4f6f9;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1c2530}
+header{background:#1f3a5f;color:#fff;padding:16px 20px}header small{opacity:.8;font-size:12px;letter-spacing:.3px}header h1{margin:4px 0 0;font-size:20px;font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:16px}.yk{background:#fff;border:1px solid #d5dbe3;border-radius:14px;padding:18px;line-height:1.6}
+a{display:inline-block;margin-top:12px;background:#1f3a5f;color:#fff;border-radius:10px;padding:10px 16px;text-decoration:none}
 </style>
 </head>
 <body>
-<div id="bos"><header><small>KOÇAK MALİ MÜŞAVİRLİK · BÜRO PANELİ</small><h1>Gelen Evraklar</h1></header><main><div class="yk" id="yk"><div class="dn"></div><span>Panel hazırlanıyor…</span></div></main></div>
-<button id="hap" type="button"></button>
-<button id="yukari" type="button" aria-label="En üste çık" title="En üste çık"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
+<header><small>KOÇAK MALİ MÜŞAVİRLİK</small><h1>Büro Paneli</h1></header>
+<main><div class="yk">Büro paneli artık kullanıcı adı ve şifreyle açılıyor.<br><a id="git" href="https://panel.kocakmalimusavirlik.com.tr/">Giriş ekranına git</a></div></main>
 <script>
-/* Büro paneli (hızlı): sayfa GitHub'dan anında açılır, telefondaki son panel hemen gösterilir,
-   güncel panel Apps Script'ten (önbellekli) gelince yerine konur. Panel anahtarı yalnız adresin # kısmında
-   ve bu cihazda durur; sunucuya giden istekte yetki kontrolü aynen yapılır. */
+/* Eski hızlı panel 29.12.2026'da kapandı; panel girişli adreste. Bu cihazda kalan eski anahtar ve panel kopyaları silinir. */
 (function () {
-  var API = 'https://script.google.com/macros/s/AKfycbwVjPbDeO0KaHjhZ8lTm5enc4v2QafjuJsVRA-454AEM7JGPF8VFbmrvTI5JPgUqt-mOA/exec';
-  // Hızlı açılış (Cloudflare D1, 24.12.2026): panel önce D1'deki hazır kopyadan (Google'ın verdiğiyle aynı HTML) okunur.
-  // Hazır kopya yoksa, 15 dk'dan eskiyse ya da 4 sn'de gelmezse, ↻ Yenile'de ve paneldeki bir kayıttan sonraki 3 dk içinde Google'a gidilir.
-  // Kapatmak için: D1_ACIK = false (ya da Worker'da panel_d1 = 0).
-  var VERI = 'https://kocak-veri.muhasebe-790.workers.dev/api', D1_ACIK = true;
-  function sonYazma() { try { return +(localStorage.getItem('panelSonYazma') || 0); } catch (e) { return 0; } }
-  window.panelYazdi = function () { try { localStorage.setItem('panelSonYazma', String(Date.now())); } catch (e) {} };
-  function d1Panel(govde) {
-    return new Promise(function (ok, red) {
-      var bitti = false, t = setTimeout(function () { if (!bitti) { bitti = true; red(new Error('d1 süre')); } }, 4000);
-      fetch(VERI, { method: 'POST', body: JSON.stringify(govde) })
-        .then(function (r) { return r.json(); })
-        .then(function (c) { if (bitti) return; bitti = true; clearTimeout(t); if (c && c.ok === true && c.html) ok(c); else red(new Error('d1 yok')); })
-        .catch(function (e) { if (!bitti) { bitti = true; clearTimeout(t); red(e); } });
-    });
-  }
-  function googlePanel(govde) { return fetch(API, { method: 'POST', body: JSON.stringify(govde) }).then(function (r) { return r.json(); }); }
-  var hp = new URLSearchParams(location.hash.slice(1));
-  var K = hp.get('k') || '';
-  try { if (K) localStorage.setItem('panelK', K); else K = localStorage.getItem('panelK') || ''; } catch (e) {}
-  var AY = hp.get('ay') || '', BOLUM = hp.get('b') || '';
-  var cer = null, kirli = false, gosterilen = '', yuk = 0, istekNo = 0;
-  var hap = document.getElementById('hap');
-
-  var yukari = document.getElementById('yukari');
-  yukari.onclick = function () { try { cer.contentWindow.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} };
-  /* Panelin açılır pencereleri (position:fixed kutular) görünürken düğme gizlenir */
-  function pencereIzle(f) {
-    var d = f.contentDocument, l = [].slice.call(d.querySelectorAll('[style*="fixed"]'));
-    function bak() { if (cer === f) yukari.hidden = l.some(function (x) { return f.contentWindow.getComputedStyle(x).display !== 'none'; }); }
-    var g = new MutationObserver(bak); l.forEach(function (x) { g.observe(x, { attributes: true, attributeFilter: ['style'] }); });
-    bak();
-  }
-
-  function hapGoster(metin, donen, tik) {
-    hap.innerHTML = (donen ? '<span class="dn"></span>' : '') + '<span></span>';
-    hap.lastChild.textContent = metin;
-    hap.onclick = tik || null; hap.style.cursor = tik ? 'pointer' : 'default';
-    hap.style.display = 'flex';
-  }
-  function hapGizle() { hap.style.display = 'none'; }
-  function bosMesaj(m, tekrar) {
-    var y = document.getElementById('yk'); if (!y) return;
-    y.innerHTML = '<span></span>'; y.firstChild.textContent = m;
-    if (tekrar) { var a = document.createElement('a'); a.href = '#'; a.textContent = 'Tekrar dene'; a.style.marginLeft = '8px'; a.onclick = function (e) { e.preventDefault(); y.innerHTML = '<div class="dn"></div><span>Panel hazırlanıyor…</span>'; yukle(false); }; y.appendChild(a); }
-    if (K) { var b = document.createElement('a'); b.href = API + '?panel=' + encodeURIComponent(K) + '&eski=1'; b.target = '_top'; b.textContent = 'Eski görünümle aç'; b.style.marginLeft = '12px'; y.appendChild(b); }
-  }
-  function depoAd(ay) { return 'panelH_' + (ay || 'bu'); }
-
-  // Panelin kendi kodundaki eski adrese gidişleri (ay seçimi, Yenile, işlem sonrası yeniden açma) burada karşılanır.
-  function enjekte(h) {
-    var s = '<script>(function(){var P=parent,E=' + JSON.stringify(API) + ';' +
-      'var F=window.fetch;window.fetch=function(u,o){try{var b=o&&o.body;if(typeof b==="string"&&JSON.parse(b).islem!=="panel")P.panelYazdi();}catch(x){}return F.apply(this,arguments);};' +
-      'var o=window.open;window.open=function(u,t){if(String(u).indexOf(E+"?panel=")===0){P.panelGit(String(u));return null;}return o.apply(window,arguments);};' +
-      'document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a)return;var hr=a.getAttribute("href")||"";' +
-      'if(hr.indexOf(E+"?panel=")===0){e.preventDefault();P.panelGit(hr);return;}' +
-      'if(hr==="#"){e.preventDefault();return;}' +
-      'if(hr.charAt(0)==="#"){e.preventDefault();var el=document.getElementById(hr.slice(1));if(el)el.scrollIntoView({behavior:"smooth",block:"start"});}},true);' +
-      '["pointerdown","keydown","input","change"].forEach(function(t){document.addEventListener(t,function(){P.panelKirli();},true);});' +
-      'document.addEventListener("DOMContentLoaded",function(){var x=document.getElementById("hizliPanel");if(x)x.style.display="none";});' +
-      '})();<\/script>';
-    s += '<style>main{padding-bottom:90px!important}</style>';   // sayfa sonunda sağ alttaki düğmeye yer
-    var i = h.indexOf('<head>');
-    return i >= 0 ? h.slice(0, i + 6) + s + h.slice(i + 6) : s + h;
-  }
-
-  function goster(h, bolum) {
-    var eski = cer, y = 0;
-    try { if (eski && !bolum) y = eski.contentWindow.scrollY || 0; } catch (e) {}
-    var f = document.createElement('iframe');
-    f.id = 'cerceve'; f.setAttribute('title', 'Büro Paneli');
-    var ilk = true;
-    f.onload = function () {
-      if (!ilk) { kirli = false; yukle(false, undefined, true); return; }   // panel kendini yeniledi (location.reload): işlem sonrası güncel veriyi Google'dan getir
-      ilk = false;
-      try { pencereIzle(f); } catch (e) { yukari.hidden = false; }
-      try {
-        if (bolum) { var el = f.contentDocument.getElementById(bolum) || f.contentDocument.getElementById('s-' + bolum); if (el) el.scrollIntoView({ block: 'start' }); }
-        else if (y) f.contentWindow.scrollTo(0, y);
-      } catch (e) {}
-      if (eski && eski.parentNode) eski.parentNode.removeChild(eski);
-    };
-    f.srcdoc = enjekte(h);
-    document.body.appendChild(f);
-    var b = document.getElementById('bos'); if (b) b.parentNode.removeChild(b);
-    cer = f; kirli = false; gosterilen = h;
-  }
-
-  function yukle(taze, bolum, google) {
-    if (!K) { bosMesaj('Panel anahtarı bulunamadı. Paneli büronun panel linkiyle açın.'); return; }
-    var no = ++istekNo, t0 = Date.now();
-    if (cer) hapGoster(taze ? 'Yenileniyor…' : 'Güncelleniyor…', true);
-    var govde = { islem: 'panel', panel: K, ay: AY, taze: !!taze };
-    var d1 = D1_ACIK && !taze && !google && Date.now() - sonYazma() > 180000;
-    (d1 ? d1Panel(govde).catch(function () { return googlePanel(govde); }) : googlePanel(govde))
-      .then(function (c) {
-        if (no !== istekNo) return;
-        if (!c || !c.ok) throw new Error((c && c.hata) || 'Panel alınamadı');
-        try { localStorage.setItem(depoAd(AY), c.html); } catch (e) {}
-        if (c.html === gosterilen) { hapGizle(); if (bolum) goster(c.html, bolum); return; }
-        if (!cer || !kirli || bolum) { goster(c.html, bolum); hapGizle(); }
-        else hapGoster('Güncel panel hazır · göster', false, function () { hapGizle(); goster(c.html); });
-        try { console.log('panel ' + (Date.now() - t0) + ' ms'); } catch (e) {}
-      })
-      .catch(function (e) {
-        if (no !== istekNo) return;
-        var m = String(e && e.message || e);
-        if (/Yetkisiz/.test(m)) { try { localStorage.removeItem('panelK'); } catch (x) {} }
-        if (cer) hapGoster('Güncellenemedi · tekrar dene', false, function () { yukle(taze); });
-        else bosMesaj('Panel açılamadı: ' + m, true);
-      });
-  }
-
-  window.panelKirli = function () { kirli = true; };
-  window.panelGuncelle = function () { kirli = false; yukle(false, undefined, true); };   // paneldeki kayıttan sonra: ekran yerinde kalır, güncel panel gelince kendiliğinden değişir
-  window.panelGit = function (u) {
-    var q = new URL(u, API), ay = q.searchParams.get('ay') || '', taze = !!q.searchParams.get('taze');
-    var bolum = (q.hash || '').replace('#', '');
-    if (ay !== AY) { AY = ay; var h = null; try { h = localStorage.getItem(depoAd(AY)); } catch (e) {} if (h) goster(h, bolum); }
-    yukle(taze, bolum);   // Yenile → taze; işlem sonrası açılışta sunucu önbelleği zaten temizlenmiş olur
-  };
-
-  var eldeki = null; try { eldeki = localStorage.getItem(depoAd(AY)); } catch (e) {}
-  if (eldeki && K) goster(eldeki, BOLUM);
-  yukle(false, BOLUM);
+  try { Object.keys(localStorage).forEach(function (k) { if (k === 'panelK' || k === 'panelSonYazma' || k.indexOf('panelH_') === 0) localStorage.removeItem(k); }); } catch (e) {}
+  var b = new URLSearchParams(location.hash.slice(1)).get('b') || '';
+  var u = 'https://panel.kocakmalimusavirlik.com.tr/' + (/^[a-z0-9-]{1,30}$/i.test(b) ? '#b=' + b : '');
+  document.getElementById('git').href = u;
+  location.replace(u);
 })();
 </script>
 </body>
