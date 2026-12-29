@@ -1,11 +1,13 @@
   /* ---------- Mali durum (Hattat borçları + mizan KDV) ---------- */
-  /* MALİYE BORÇ: en güncel Hattat borç sorgusu (Mali Özet C). DEVREDEN KDV: mizan 190.
-     ÖDENECEK KDV: mizan 391 − 191 − 190, eksiyse 0 (Rapor Özet JSON: kdvOdenecek). */
+  /* MALİYE BORÇ: en güncel Hattat borç sorgusu (Mali Özet C); ayrıntısı m.vergi ("Vergi Borçları" sayfası, yalnız Yönetici linki), sorgu günü m.hattat.
+     DEVREDEN KDV (29.12.2026): Hattat'taki son KDV beyannamesi, m.devreden = { d:'yyyy-MM', t } | { yok:1 } (kayıt yok; 0 gerçek değerdir).
+     ÖDENECEK KDV: mizan 391 − 191 − 190, eksiyse 0 (Rapor Özet JSON: kdvNet / kdvOdenecek). İkisi ayrı dönemdir, birlikte dolu olabilir. */
+  var KDV_AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   var maliVeri = null;
   function maliGoster(m) {
-    maliVeri = m || null;
+    maliVeri = m || null; vergiTumu = false;
     var k = $('maliKart');
-    if (!m) { sgkAcik = false; k.style.display = 'none'; sekmeDurumu(); return; }
+    if (!m) { sgkAcik = vergiAcik = vergiTumu = false; k.style.display = 'none'; sekmeDurumu(); return; }
     $('maliMaliye').textContent = m.maliye == null ? '–' : tl(m.maliye); $('maliKdv').textContent = tl(m.kdv);   // rapor gelince maliEkGoster net KDV'ye göre düzeltir
     maliEkGoster();
     k.style.display = 'block';
@@ -13,26 +15,37 @@
   }
   function maliEkGoster() {
     var r = raporVeri || {}, m = maliVeri || {};
-    /* Net KDV = 391 − 191 − 190: artıysa ödenecek (devreden 0), eksiyse devreden (ödenecek 0); ikisi aynı anda dolu olmaz */
+    var dv = m.devreden || null;   // yoksa: bu alan eklenmeden önce saklanmış eski cevap, devreden eskisi gibi mizandan gösterilir
     if (r.kdvNet != null) {
       var net = Number(r.kdvNet) || 0;
       $('maliOdenecek').textContent = tl(Math.max(0, net));
-      $('maliKdv').textContent = tl(Math.max(0, -net));
+      if (!dv) $('maliKdv').textContent = tl(Math.max(0, -net));
     } else {
       $('maliOdenecek').textContent = r.kdvOdenecek != null ? tl(Math.max(0, Number(r.kdvOdenecek) || 0)) : '–';
     }
-    /* İşletme defterli firmalarda KDV verisi yok (mizan/190 yok): yalnız MALİYE BORÇ kutusu görünür */
+    if (dv) $('maliKdv').textContent = dv.yok ? '–' : tl(dv.t);
+    /* İşletme defterli firmalarda mizan yok: ÖDENECEK KDV kutusu çıkmaz, DEVREDEN beyannameden geldiği için çıkar */
     var kdvYok = r.kdvNet == null && r.kdvOdenecek == null && !m.tarih;
-    $('kdvKutu1').style.display = kdvYok ? 'none' : '';
+    $('kdvKutu1').style.display = kdvYok && !dv ? 'none' : '';
     $('kdvKutu2').style.display = kdvYok ? 'none' : '';
-    var sg = sgkGoster(m.sgk);
-    document.querySelector('.mali3').style.gridTemplateColumns = kdvYok && !sg ? '1fr' : '';
+    var a1 = $('kdvAlt1'), a2 = $('kdvAlt2');
+    a1.className = 'kdvAlt' + (dv && dv.yok ? ' yok' : '');
+    a1.textContent = !dv ? '' : dv.yok ? 'Kayıt yok' : (KDV_AY[+dv.d.slice(5) - 1] || '') + ' ' + dv.d.slice(0, 4) + ' beyannamesi';
+    a2.textContent = dv && m.tarih ? m.tarih + ' mizanı' : '';
+    vergiGoster(m);
+    var sg = sgkGoster(m.sgk), n = 1 + (sg ? 1 : 0) + (kdvYok && !dv ? 0 : 1) + (kdvYok ? 0 : 1);
+    /* Üç kutu yan yana: tutarlar uzunsa telefonda taşmasın, MALİYE BORÇ üst sırayı tek başına alır */
+    var uzun = !sg && n === 3 && ['maliMaliye', 'maliKdv', 'maliOdenecek'].reduce(function (x, id) { return x + $(id).textContent.length; }, 0) > 30;
+    document.querySelector('.mali3').style.gridTemplateColumns = n === 1 ? '1fr' : n === 2 || uzun ? '1fr 1fr' : '';
+    $('maliMaliye').parentNode.style.gridColumn = uzun ? '1 / -1' : '';
+    $('kdvKutu1').style.gridColumn = sg && n === 3 ? '1 / -1' : '';
     document.querySelector('.mali3').classList.toggle('dort', !!sg);
     document.querySelector('.mali3').classList.toggle('kdvVar', !!r.kdvPdf);
     var t = [], alt = $('maliTarih'), sgT = sg && sg.sorgu ? sgkGun(sg.sorgu) : '', eski = sgT && sgkGunFark(sg.sorgu) > 7;
-    if (r.hattatTarih) t.push((sgT === r.hattatTarih && !eski ? 'Maliye ve SGK borç' : 'Maliye borç') + ': Hattat ' + r.hattatTarih);
-    if (sg && (sgT !== r.hattatTarih || eski)) t.push(sg.yok ? 'SGK borç: Hattat\'ta kayıt yok' : sgT ? 'SGK borç: Hattat ' + sgT + (eski ? ' (eski sorgu)' : '') : '');
-    if (m.tarih) t.push('KDV: ' + m.tarih + ' mizanı');
+    var vgT = (m.vergi && m.vergi.sorgu ? sgkGun(m.vergi.sorgu) : '') || m.hattat || r.hattatTarih || '';   // borcun gerçek sorgu günü; r.hattatTarih yalnız eski cevaplarda
+    if (vgT) t.push((sgT === vgT && !eski ? 'Maliye ve SGK borç' : 'Maliye borç') + ': Hattat ' + vgT);
+    if (sg && (sgT !== vgT || eski)) t.push(sg.yok ? 'SGK borç: Hattat\'ta kayıt yok' : sgT ? 'SGK borç: Hattat ' + sgT + (eski ? ' (eski sorgu)' : '') : '');
+    if (m.tarih && !dv) t.push('KDV: ' + m.tarih + ' mizanı');
     t = t.filter(function (x) { return x; });
     if (!sg) { alt.textContent = t.join(' · '); return; }
     alt.textContent = '';
@@ -42,7 +55,35 @@
   /* SGK BORÇ kutusu (29.12.2026): Hattat'taki işyeri primi, dönem dönem; sunucu yalnız Yönetici linkine gönderir.
      Kutuda yalnız geçmiş dönem borcu yazar; son günü sorgudan önce geçmemiş dönem "Bu ay ödenecek" diye ayrıntıda durur.
      m.sgk: { sorgu:'yyyy-MM-dd', l:[{d,b,g,son,gecmis,yer}] } | { yok:1 } (Hattat'ta kayıt yok) | yok → kutu görünmez. */
-  var sgkAcik = false;
+  var sgkAcik = false, vergiAcik = false, vergiTumu = false;
+  function borcEk(ana, sinif, yazi, tag) { var d = document.createElement(tag || 'div'); if (sinif) d.className = sinif; if (yazi != null) d.textContent = yazi; ana.appendChild(d); return d; }
+  function borcSatir(ana, ad, tutar, alt) { var t = borcEk(ana, 'th'), u = borcEk(t, 'ust'); borcEk(u, '', ad, 'span'); borcEk(u, '', tl(tutar), 'b'); borcEk(t, 'alt', alt); }
+  /* MALİYE BORÇ ayrıntısı (29.12.2026): m.vergi = { sorgu, l:[{t,d,v,a,g,gecmis}] }. Kutudaki tutar hepsinin toplamıdır (vadesi gelmeyen dahil).
+     Kalemi olmayan ama borcu görünen firmada "Ayrıntı" yerine sorgu günü yazar. Uzun listede önce ilk 10 kalem görünür. */
+  function vergiGoster(m) {
+    var vg = m.vergi, l = (vg && vg.l) || [], kutu = $('maliKutu'), lk = $('maliLink'), det = $('maliAyrinti'), acik = vergiAcik && l.length;
+    lk.className = l.length ? '' : 'gun';
+    lk.textContent = l.length ? (acik ? 'Kapat' : 'Ayrıntı ›') : m.maliye > 0 && m.hattat ? 'Sorgu ' + m.hattat : '';
+    kutu.className = (l.length ? 'tik' : '') + (acik ? ' acik' : '');
+    kutu.onclick = l.length ? function () { vergiAcik = !vergiAcik; sgkAcik = false; vergiGoster(m); sgkGoster(m.sgk); } : null;
+    det.style.display = acik ? 'block' : 'none'; det.textContent = '';
+    if (!acik) return;
+    var gec = l.filter(function (x) { return x.gecmis; }), ay = l.filter(function (x) { return !x.gecmis; }), kalan = vergiTumu ? 1e9 : l.length > 12 ? 10 : 12;
+    var topla = function (a) { return a.reduce(function (s, x) { return s + x.a + x.g; }, 0); };
+    borcEk(det, 'sgB', 'Vergi borcu');
+    [[gec, 'Vadesi geçen'], [ay, 'Vadesi gelmeyen']].forEach(function (b) {
+      if (!b[0].length) return;
+      var bas = borcEk(det, 'thAy vgB'); borcEk(bas, '', b[1], 'span'); borcEk(bas, '', tl(topla(b[0])), 'span');
+      b[0].slice(0, kalan).forEach(function (x) {
+        var vade = !x.v ? '' : x.gecmis ? 'Vade ' + sgkGun(x.v) : sgkGunFark(x.v) > 0 ? 'Son gün ' + sgkGun(x.v) + ' geçti · ödediyseniz yeni sorguda düşer' : 'Son gün ' + sgkGun(x.v) + ' · vadesi gelmedi';
+        borcSatir(det, x.t + (x.d ? ' · ' + x.d : ''), x.a + x.g, [vade, x.g ? 'Asıl ' + tl(x.a) + ' · Gecikme ' + tl(x.g) : ''].filter(Boolean).join(' · '));
+      });
+      kalan = Math.max(0, kalan - b[0].length);
+    });
+    if (!vergiTumu && l.length > 12) { var d = borcEk(det, 'tumu', 'Kalan ' + (l.length - 10) + ' kalemi göster', 'button'); d.type = 'button'; d.onclick = function () { vergiTumu = true; vergiGoster(m); }; }
+    var tp = borcEk(det, 'sgT'); borcEk(tp, '', 'Toplam', 'span'); borcEk(tp, '', tl(topla(l)), 'b');
+    borcEk(det, 'ipucu', 'Tutarlar sorgu gününe aittir. Ödemeden önce güncel tutarı bürodan öğrenin.');
+  }
   function sgkGun(x) { return String(x).split('-').reverse().join('.'); }
   function sgkGunFark(x) { var p = String(x).split('-'), b = new Date(); return Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate()) - new Date(+p[0], p[1] - 1, +p[2])) / 864e5); }
   function sgkGoster(s) {
@@ -55,11 +96,10 @@
     $('maliSgk').textContent = s.yok ? '–' : tl(top);
     lk.className = s.yok ? 'yok' : ''; lk.textContent = s.yok ? 'Kayıt yok' : l.length ? (acik ? 'Kapat' : 'Ayrıntı ›') : '';
     kutu.className = (l.length ? 'tik' : '') + (acik ? ' acik' : '');
-    kutu.onclick = l.length ? function () { sgkAcik = !sgkAcik; sgkGoster(s); } : null;
+    kutu.onclick = l.length ? function () { sgkAcik = !sgkAcik; vergiAcik = false; vergiGoster(maliVeri || {}); sgkGoster(s); } : null;
     det.style.display = acik ? 'block' : 'none'; det.textContent = '';
     if (!acik) return s;
-    function ek(ana, sinif, yazi, tag) { var d = document.createElement(tag || 'div'); if (sinif) d.className = sinif; if (yazi != null) d.textContent = yazi; ana.appendChild(d); return d; }
-    function satir(x, alt) { var t = ek(det, 'th'), u = ek(t, 'ust'); ek(u, '', x.d + (x.yer ? ' · ' + x.yer : ''), 'span'); ek(u, '', tl(x.b + x.g), 'b'); ek(t, 'alt', alt); }
+    var ek = borcEk, satir = function (x, alt) { borcSatir(det, x.d + (x.yer ? ' · ' + x.yer : ''), x.b + x.g, alt); };
     ek(det, 'sgB', 'SGK işyeri primi');
     if (gec.length) {
       ek(det, 'thAy', 'Geçmiş dönem borcu');
