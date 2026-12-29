@@ -1,7 +1,8 @@
   /* ---------- Mali durum (Hattat borçları + mizan KDV) ---------- */
   /* MALİYE BORÇ: en güncel Hattat borç sorgusu (Mali Özet C); ayrıntısı m.vergi ("Vergi Borçları" sayfası, yalnız Yönetici linki), sorgu günü m.hattat.
      DEVREDEN KDV (29.12.2026): Hattat'taki son KDV beyannamesi, m.devreden = { d:'yyyy-MM', t } | { yok:1 } (kayıt yok; 0 gerçek değerdir).
-     ÖDENECEK KDV: mizan 391 − 191 − 190, eksiyse 0 (Rapor Özet JSON: kdvNet / kdvOdenecek). İkisi ayrı dönemdir, birlikte dolu olabilir. */
+     ÖDENECEK KDV: 391 − 191 − 190 (Rapor Özet JSON: kdvNet / kdvOdenecek). Eksi çıkarsa kutu MEVCUT DEVREDEN KDV olur, tutar artı yazılır (kullanıcı, 29.12.2026).
+     İki kutu ayrı dönemdir, birlikte dolu olabilir. */
   var KDV_AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   var maliVeri = null;
   function maliGoster(m) {
@@ -16,9 +17,10 @@
   function maliEkGoster() {
     var r = raporVeri || {}, m = maliVeri || {};
     var dv = m.devreden || null;   // yoksa: bu alan eklenmeden önce saklanmış eski cevap, devreden eskisi gibi mizandan gösterilir
+    var net = Number(r.kdvNet) || 0, mevcut = !!dv && net < 0 && !m.tarih;   // dv yoksa birinci kutu zaten bu tutarı gösterir. GEÇİCİ: ilk yayın yalnız mizansız kayıtta
+    $('kdvAd2').textContent = mevcut ? 'MEVCUT DEVREDEN KDV' : 'ÖDENECEK KDV';
     if (r.kdvNet != null) {
-      var net = Number(r.kdvNet) || 0;
-      $('maliOdenecek').textContent = tl(Math.max(0, net));
+      $('maliOdenecek').textContent = tl(mevcut ? -net : Math.max(0, net));
       if (!dv) $('maliKdv').textContent = tl(Math.max(0, -net));
     } else {
       $('maliOdenecek').textContent = r.kdvOdenecek != null ? tl(Math.max(0, Number(r.kdvOdenecek) || 0)) : '–';
@@ -31,11 +33,11 @@
     var a1 = $('kdvAlt1'), a2 = $('kdvAlt2');
     a1.className = 'kdvAlt' + (dv && dv.yok ? ' yok' : '');
     a1.textContent = !dv ? '' : dv.yok ? 'Kayıt yok' : (KDV_AY[+dv.d.slice(5) - 1] || '') + ' ' + dv.d.slice(0, 4) + ' beyannamesi';
-    a2.textContent = dv && m.tarih ? m.tarih + ' mizanı' : '';
+    a2.textContent = dv && m.tarih ? m.tarih + ' mizanı' : mevcut && r.kdvTarih ? String(r.kdvTarih) : '';
     vergiGoster(m);
     var sg = sgkGoster(m.sgk), n = 1 + (sg ? 1 : 0) + (kdvYok && !dv ? 0 : 1) + (kdvYok ? 0 : 1);
     /* Üç kutu yan yana: tutarlar uzunsa telefonda taşmasın, MALİYE BORÇ üst sırayı tek başına alır */
-    var uzun = !sg && n === 3 && ['maliMaliye', 'maliKdv', 'maliOdenecek'].reduce(function (x, id) { return x + $(id).textContent.length; }, 0) > 30;
+    var uzun = !sg && n === 3 && (mevcut || ['maliMaliye', 'maliKdv', 'maliOdenecek'].reduce(function (x, id) { return x + $(id).textContent.length; }, 0) > 30);
     document.querySelector('.mali3').style.gridTemplateColumns = n === 1 ? '1fr' : n === 2 || uzun ? '1fr 1fr' : '';
     $('maliMaliye').parentNode.style.gridColumn = uzun ? '1 / -1' : '';
     $('kdvKutu1').style.gridColumn = sg && n === 3 ? '1 / -1' : '';

@@ -192,6 +192,7 @@
   .mali3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
   .mali3 div { background:#f4f6f9; border-radius:10px; padding:10px 6px; text-align:center; }
   .mali3 span { display:block; font-size:11px; font-weight:600; color:#64748b; letter-spacing:.3px; }
+  .mali3 #kdvAd2 { white-space:nowrap; letter-spacing:0; }
   .mali3 .kdvLink { display:none; font-size:10px; color:#2563eb; margin-top:3px; font-weight:600; }
   .mali3.kdvVar .kdvKutu { cursor:pointer; }
   .mali3.kdvVar .kdvLink { display:block; }
@@ -535,7 +536,7 @@
           <div id="maliKutu"><span>MALİYE BORÇ</span><b id="maliMaliye">–</b><small id="maliLink"></small></div>
           <div id="sgkKutu" style="display:none"><span>SGK BORÇ</span><b id="maliSgk">–</b><small id="sgkOzet" class="kdvAlt"></small><small id="sgkLink"></small></div>
           <div id="kdvKutu1" class="kdvKutu"><span>DEVREDEN KDV</span><b id="maliKdv">–</b><small id="kdvAlt1" class="kdvAlt"></small><small class="kdvLink">Rapor ›</small></div>
-          <div id="kdvKutu2" class="kdvKutu"><span>ÖDENECEK KDV</span><b id="maliOdenecek">–</b><small id="kdvAlt2" class="kdvAlt"></small><small class="kdvLink">Rapor ›</small></div>
+          <div id="kdvKutu2" class="kdvKutu"><span id="kdvAd2">ÖDENECEK KDV</span><b id="maliOdenecek">–</b><small id="kdvAlt2" class="kdvAlt"></small><small class="kdvLink">Rapor ›</small></div>
         </div>
         <div class="sgD" id="maliAyrinti" style="display:none"></div>
         <div class="sgD" id="sgkAyrinti" style="display:none"></div>
@@ -789,6 +790,6 @@
   </div>
 
   <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla</script>
-  <script src="app.js?v=90"></script>
+  <script src="app.js?v=91"></script>
 </body>
 </html>
