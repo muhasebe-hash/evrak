@@ -68,6 +68,7 @@
   function api(govde) {
     ornekEkle(govde);
     yazmaIsaretle(govde);
+    if (KUYRUK_ACIK && KUYRUK_BEKLE && KUYRUK_BEKLE.indexOf(govde.islem) >= 0) return kuyrukBekle(govde);
     var sonYazma = +(depo('evrakSonYazma') || 0);
     if (D1_ACIK && govde.islem === 'firma' && govde.fatura && govde.tahakkuk && govde.puantaj && !govde.taze && !govde.google && Date.now() - sonYazma > 180000) {
       return d1Api(govde).catch(function () { return googleApi(govde); });
@@ -96,6 +97,37 @@
         throw new Error('kuyruk');
       })
       .catch(function () { clearTimeout(sure); return yukleApi(govde); });
+  }
+  // Bekleyen kuyruk (29.12.2026): bu kayıtlar da önce kuyruğa yazılır ama cevap Apps Script'ten aynen beklenir (ekran eskisi gibi davranır).
+  // Kazanç: bağlantı koparsa ya da düğmeye iki kez basılırsa kayıt bir kez ve eksiksiz işlenir. Tür tür açılır (D1 _ayar kuyruk_<islem>);
+  // kapalıysa, dosya büyükse ya da kuyruğa ulaşılamazsa doğrudan Google'a gider (aynı islemNo ile, ikinci kez yazılmaz).
+  var KUYRUK_BEKLE = ['cevap', 'puantajKaydet', 'personel', 'faturaTalep', 'tebligatOkudum', 'dekontYukle', 'belgeIste', 'kazaTutanak', 'cariDekont', 'iadeBelge', 'muhOdeme', 'talepCevap'];
+  function simdiYazi() { var d = new Date(), z = function (n) { return ('0' + n).slice(-2); }; return z(d.getDate()) + '.' + z(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); }
+  function bekle(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  function kuyrukBekle(govde) {
+    if (!govde.islemNo) govde.islemNo = islemNoUret();
+    var islemde = function (c) { return c && c.ok === false && /işleniyor/i.test(String(c.hata || '')); };
+    // Doğrudan yol: kayıt o an kuyruktan işleniyorsa biraz bekleyip yeniden sorar; hâlâ işleniyorsa kayıt alınmış sayılır.
+    var dogrudan = function () {
+      return googleApi(govde).then(function (c) {
+        if (!islemde(c)) return c;
+        return bekle(6000).then(function () { return googleApi(govde); }).then(function (d) { return islemde(d) ? { ok: true, kuyruk: true, zaman: simdiYazi() } : d; });
+      });
+    };
+    var kes = typeof AbortController === 'function' ? new AbortController() : null, sure = setTimeout(function () { if (kes) kes.abort(); }, 60000);
+    return fetch(KUYRUK + '?bekle=1', { method: 'POST', body: JSON.stringify(govde), headers: { 'x-islem': govde.islem, 'x-no': govde.islemNo, 'x-anahtar': govde.anahtar || '' }, signal: kes ? kes.signal : undefined })
+      .then(function (r) { return r.json(); })
+      .then(function (c) {
+        clearTimeout(sure);
+        if (c && (c.bekliyor || c.tekrar)) return 'bekliyor';   // tekrar: aynı kayıt az önce gitti; tam cevabı Google'dan (aynı islemNo) al
+        if (c && c.ok) return c;
+        if (c && c.hata && !c.kuyruk) return c;   // ör. link geçersiz: doğrudan yoldan da aynı cevap gelir
+        return null;
+      }, function () { clearTimeout(sure); return null; })
+      .then(function (c) {
+        if (c === 'bekliyor') return bekle(4000).then(dogrudan);   // kuyruk tamamlar; tam cevabı doğrudan sor (ikinci kez yazılmaz)
+        return c || dogrudan();
+      });
   }
   function yukleApi(govde) {
     ornekEkle(govde);
