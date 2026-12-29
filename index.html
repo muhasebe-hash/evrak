@@ -315,6 +315,11 @@
   .puK { background:#fff; border:1px solid var(--cizgi); border-radius:12px; padding:12px; margin-bottom:10px; }
   .puK.eksik { border:2px solid #b45309; }
   .puK .ad { font-weight:700; font-size:15px; } .puK .ad small { font-weight:400; color:#64748b; font-size:12px; margin-left:6px; }
+  .puK .ust { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; } .puK .ust .ad { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .puK .ust .ad small { display:block; margin:2px 0 0; }
+  .puK .kalan { flex:none; max-width:104px; text-align:center; } .puK .kalan small { display:block; margin-top:3px; font-size:10.5px; line-height:1.2; color:#64748b; }
+  .puK .kz { border-radius:9px; padding:4px 10px; line-height:1.2; } .puK .kz b { display:block; font-size:19px; font-weight:700; } .puK .kz span { font-size:11px; }
+  .puK .kz.ok { background:#dcfce7; color:#14532d; } .puK .kz.az { background:#fef3c7; color:#78350f; } .puK .kz.yok { background:#fee2e2; color:#991b1b; } .puK .kz.bos { background:#eef2f6; color:#475569; }
   .puK .sec { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }
   .puK .sec button { border:1.5px solid var(--cizgi); background:#fff; border-radius:9px; padding:9px 4px; font-size:14px; font-weight:600; font-family:inherit; color:#475569; }
   .puK .sec button.secili { background:var(--ana); border-color:var(--ana); color:#fff; }
@@ -784,6 +789,6 @@
   </div>
 
   <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla</script>
-  <script src="app.js?v=89"></script>
+  <script src="app.js?v=90"></script>
 </body>
 </html>
