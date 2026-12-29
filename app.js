@@ -137,15 +137,15 @@
     var fr = document.createElement('iframe'); fr.src = url; fr.title = f.name; ar.appendChild(fr);
     document.body.appendChild(ar);
   }
-  /* ---------- Mali durum (mizandan: 360 / 361 / 190) ---------- */
+  /* ---------- Mali durum (Hattat borçları + mizan KDV) ---------- */
   /* MALİYE BORÇ: en güncel Hattat borç sorgusu (Mali Özet C). DEVREDEN KDV: mizan 190.
      ÖDENECEK KDV: mizan 391 − 191 − 190, eksiyse 0 (Rapor Özet JSON: kdvOdenecek). */
   var maliVeri = null;
   function maliGoster(m) {
     maliVeri = m || null;
     var k = $('maliKart');
-    if (!m) { k.style.display = 'none'; sekmeDurumu(); return; }
-    $('maliMaliye').textContent = tl(m.maliye); $('maliKdv').textContent = tl(m.kdv);   // rapor gelince maliEkGoster net KDV'ye göre düzeltir
+    if (!m) { sgkAcik = false; k.style.display = 'none'; sekmeDurumu(); return; }
+    $('maliMaliye').textContent = m.maliye == null ? '–' : tl(m.maliye); $('maliKdv').textContent = tl(m.kdv);   // rapor gelince maliEkGoster net KDV'ye göre düzeltir
     maliEkGoster();
     k.style.display = 'block';
     sekmeDurumu();
@@ -164,12 +164,53 @@
     var kdvYok = r.kdvNet == null && r.kdvOdenecek == null && !m.tarih;
     $('kdvKutu1').style.display = kdvYok ? 'none' : '';
     $('kdvKutu2').style.display = kdvYok ? 'none' : '';
-    document.querySelector('.mali3').style.gridTemplateColumns = kdvYok ? '1fr' : '';
+    var sg = sgkGoster(m.sgk);
+    document.querySelector('.mali3').style.gridTemplateColumns = kdvYok && !sg ? '1fr' : '';
+    document.querySelector('.mali3').classList.toggle('dort', !!sg);
     document.querySelector('.mali3').classList.toggle('kdvVar', !!r.kdvPdf);
-    var t = [];
-    if (r.hattatTarih) t.push('Maliye borç: Hattat ' + r.hattatTarih);
+    var t = [], alt = $('maliTarih'), sgT = sg && sg.sorgu ? sgkGun(sg.sorgu) : '', eski = sgT && sgkGunFark(sg.sorgu) > 7;
+    if (r.hattatTarih) t.push((sgT === r.hattatTarih && !eski ? 'Maliye ve SGK borç' : 'Maliye borç') + ': Hattat ' + r.hattatTarih);
+    if (sg && (sgT !== r.hattatTarih || eski)) t.push(sg.yok ? 'SGK borç: Hattat\'ta kayıt yok' : sgT ? 'SGK borç: Hattat ' + sgT + (eski ? ' (eski sorgu)' : '') : '');
     if (m.tarih) t.push('KDV: ' + m.tarih + ' mizanı');
-    $('maliTarih').textContent = t.join(' · ');
+    t = t.filter(function (x) { return x; });
+    if (!sg) { alt.textContent = t.join(' · '); return; }
+    alt.textContent = '';
+    t.forEach(function (x) { var d = document.createElement(/eski sorgu/.test(x) ? 'b' : 'div'); if (d.tagName === 'B') d.style.display = 'block'; d.textContent = x; alt.appendChild(d); });
+  }
+
+  /* SGK BORÇ kutusu (29.12.2026): Hattat'taki işyeri primi, dönem dönem; sunucu yalnız Yönetici linkine gönderir.
+     Kutuda yalnız geçmiş dönem borcu yazar; son günü sorgudan önce geçmemiş dönem "Bu ay ödenecek" diye ayrıntıda durur.
+     m.sgk: { sorgu:'yyyy-MM-dd', l:[{d,b,g,son,gecmis,yer}] } | { yok:1 } (Hattat'ta kayıt yok) | yok → kutu görünmez. */
+  var sgkAcik = false;
+  function sgkGun(x) { return String(x).split('-').reverse().join('.'); }
+  function sgkGunFark(x) { var p = String(x).split('-'), b = new Date(); return Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate()) - new Date(+p[0], p[1] - 1, +p[2])) / 864e5); }
+  function sgkGoster(s) {
+    var kutu = $('sgkKutu'), det = $('sgkAyrinti'), lk = $('sgkLink');
+    var var_ = !!s && typeof s === 'object' && (s.yok || Array.isArray(s.l));   // eski kayıtta burada mizan rakamı (sayı) olabilir
+    kutu.style.display = var_ ? '' : 'none';
+    if (!var_) { det.style.display = 'none'; return null; }
+    var l = s.l || [], gec = l.filter(function (x) { return x.gecmis; }), ay = l.filter(function (x) { return !x.gecmis; });
+    var top = gec.reduce(function (a, x) { return a + x.b + x.g; }, 0), acik = sgkAcik && l.length;
+    $('maliSgk').textContent = s.yok ? '–' : tl(top);
+    lk.className = s.yok ? 'yok' : ''; lk.textContent = s.yok ? 'Kayıt yok' : l.length ? (acik ? 'Kapat' : 'Ayrıntı ›') : '';
+    kutu.className = (l.length ? 'tik' : '') + (acik ? ' acik' : '');
+    kutu.onclick = l.length ? function () { sgkAcik = !sgkAcik; sgkGoster(s); } : null;
+    det.style.display = acik ? 'block' : 'none'; det.textContent = '';
+    if (!acik) return s;
+    function ek(ana, sinif, yazi, tag) { var d = document.createElement(tag || 'div'); if (sinif) d.className = sinif; if (yazi != null) d.textContent = yazi; ana.appendChild(d); return d; }
+    function satir(x, alt) { var t = ek(det, 'th'), u = ek(t, 'ust'); ek(u, '', x.d + (x.yer ? ' · ' + x.yer : ''), 'span'); ek(u, '', tl(x.b + x.g), 'b'); ek(t, 'alt', alt); }
+    ek(det, 'sgB', 'SGK işyeri primi');
+    if (gec.length) {
+      ek(det, 'thAy', 'Geçmiş dönem borcu');
+      gec.forEach(function (x) { satir(x, 'Prim ' + tl(x.b) + (x.g ? ' · Gecikme ' + tl(x.g) : '')); });
+      var tp = ek(det, 'sgT'); ek(tp, '', 'Toplam', 'span'); ek(tp, '', tl(top), 'b');
+    }
+    if (ay.length) {
+      ek(det, 'thAy', 'Bu ay ödenecek');
+      ay.forEach(function (x) { satir(x, 'Son gün ' + sgkGun(x.son) + (sgkGunFark(x.son) > 0 ? ' geçti · ödediyseniz yeni sorguda düşer' : ' · vadesi gelmedi')); });
+    }
+    ek(det, 'ipucu', 'Tutarlar sorgu gününe aittir. Ödemeden önce güncel tutarı bürodan öğrenin.');
+    return s;
   }
 
   /* ---------- Raporlama: çatı raporu (haftalık, büro günceller) ---------- */
