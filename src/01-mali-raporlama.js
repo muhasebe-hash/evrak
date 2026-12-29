@@ -17,7 +17,7 @@
   function maliEkGoster() {
     var r = raporVeri || {}, m = maliVeri || {};
     var dv = m.devreden || null;   // yoksa: bu alan eklenmeden önce saklanmış eski cevap, devreden eskisi gibi mizandan gösterilir
-    var net = Number(r.kdvNet) || 0, mevcut = !!dv && net < 0 && !m.tarih;   // dv yoksa birinci kutu zaten bu tutarı gösterir. GEÇİCİ: ilk yayın yalnız mizansız kayıtta
+    var net = Number(r.kdvNet) || 0, mevcut = !!dv && net < 0;   // dv yoksa birinci kutu zaten bu tutarı gösterir
     $('kdvAd2').textContent = mevcut ? 'MEVCUT DEVREDEN KDV' : 'ÖDENECEK KDV';
     if (r.kdvNet != null) {
       $('maliOdenecek').textContent = tl(mevcut ? -net : Math.max(0, net));
