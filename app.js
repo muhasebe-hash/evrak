@@ -2550,6 +2550,10 @@
   /* ---------- Düzenleme kuyruğu ---------- */
   var duzenKuyrugu = [];
   function kuyrugaAl(files) {
+    var resimler = [];
+    for (var r0 = 0; r0 < files.length; r0++) if (!belgeTipi(files[r0])) resimler.push(files[r0]);
+    if (files.length >= 2 && resimler.length === files.length && !aktifSoru && !aktifTalep) { topluAc(resimler); return; }
+    if (files.length === 1 && resimler.length === 1 && izOku()[dosyaIz(files[0])] && !confirm('Bu fotoğraf daha önce gönderilmiş. Yine de gönderilsin mi?')) return;
     for (var i = 0; i < files.length; i++) {
       var f = files[i];
       var bt0 = belgeTipi(f);
@@ -2569,8 +2573,8 @@
       r.onerror = function () { ozet('hata', 'Dosya okunamadı.'); siradaki(); };
       r.readAsDataURL(f); return;
     }
-    var img = new Image();
-    img.onload = function () { duzenleyiciAc(img); };
+    var img = new Image(), iz = dosyaIz(f);
+    img.onload = function () { duzenleyiciAc(img); D.iz = iz; };
     img.onerror = function () { ozet('hata', 'Fotoğraf açılamadı, lütfen tekrar çekin.'); siradaki(); };
     img.src = URL.createObjectURL(f);
   }
@@ -2768,45 +2772,124 @@
   function kapat() {
     $('duzen').classList.remove('acik');
     $('duzenBaslik').textContent = 'Köşeleri kontrol edin'; $('duzenAlt').textContent = 'Gerekirse köşe noktalarını parmağınızla sürükleyin';
-    D.img = null; D.pdf = null; D.pdfTip = null; D.pdfAd = null; $('kaliteUyari').style.display = 'none';
+    D.img = null; D.pdf = null; D.pdfTip = null; D.pdfAd = null; D.iz = ''; $('kaliteUyari').style.display = 'none';
     siradaki();
     if (!$('duzen').classList.contains('acik')) canliDevam();
   }
   $('iptalBtn').onclick = function () { if (CK.acik && CK.kilit) { CK.kilit = false; CK.kilitKose = null; CK.sayi = Math.max(0, CK.sayi - 1); } kapat(); };
 
-  $('aynenBtn').onclick = function () {
-    if (!D.tur || !D.img) return;
-    var w = D.img.naturalWidth, h = D.img.naturalHeight, o = Math.min(1, MAKS / Math.max(w, h));
+  // Fotoğrafı kırpmadan, aynı kaliteyle (uzun kenar en fazla MAKS) tuvale alır
+  function aynenTuval(img) {
+    var w = img.naturalWidth, h = img.naturalHeight, o = Math.min(1, MAKS / Math.max(w, h));
     var c = document.createElement('canvas'); c.width = Math.round(w * o); c.height = Math.round(h * o);
-    var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(D.img, 0, 0, c.width, c.height);
-    resimEkle(c); kapat();
-  };
-
-  $('kirpBtn').onclick = function () {
-    if (!D.tur) return;
-    if (D.pdf) { evrakEkle({ veri: D.pdf, tip: D.pdfTip || 'application/pdf', ad: D.pdfAd || '', onizleme: null, tur: D.tur, soru: D.soru, talep: D.talep, talepYazi: D.talepYazi }); if (D.soru) soruEvrakEklendi(D.soru); if (D.talep) talepEvrakEklendi(D.talep); kapat(); return; }
-    if (!cvHazir) { $('aynenBtn').onclick(); return; }
-    var k = D.kose, src, dst, M, sp, dp;
+    var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  }
+  // 4 köşeye göre düzleştirip kırpar (Kırp ve Ekle ile aynı); hata olursa istisna atar
+  function koseKirp(img, k) {
+    var src, dst, M, sp, dp;
     try {
       var gen = Math.max(Math.hypot(k[1][0] - k[0][0], k[1][1] - k[0][1]), Math.hypot(k[2][0] - k[3][0], k[2][1] - k[3][1]));
       var yuk = Math.max(Math.hypot(k[3][0] - k[0][0], k[3][1] - k[0][1]), Math.hypot(k[2][0] - k[1][0], k[2][1] - k[1][1]));
       var o = Math.min(1, MAKS / Math.max(gen, yuk));
       var W = Math.max(50, Math.round(gen * o)), H = Math.max(50, Math.round(yuk * o));
-      var iw = D.img.naturalWidth, ih = D.img.naturalHeight, ko = Math.min(1, 3200 / Math.max(iw, ih));
+      var iw = img.naturalWidth, ih = img.naturalHeight, ko = Math.min(1, 3200 / Math.max(iw, ih));
       var c0 = document.createElement('canvas'); c0.width = Math.round(iw * ko); c0.height = Math.round(ih * ko);
-      c0.getContext('2d').drawImage(D.img, 0, 0, c0.width, c0.height);
+      c0.getContext('2d').drawImage(img, 0, 0, c0.width, c0.height);
       src = cv.imread(c0); dst = new cv.Mat();
       sp = cv.matFromArray(4, 1, cv.CV_32FC2, [k[0][0] * ko, k[0][1] * ko, k[1][0] * ko, k[1][1] * ko, k[2][0] * ko, k[2][1] * ko, k[3][0] * ko, k[3][1] * ko]);
       dp = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, W, 0, W, H, 0, H]);
       M = cv.getPerspectiveTransform(sp, dp);
       cv.warpPerspective(src, dst, M, new cv.Size(W, H), cv.INTER_LINEAR, cv.BORDER_REPLICATE, new cv.Scalar());
       var c = document.createElement('canvas'); cv.imshow(c, dst);
-      resimEkle(c); kapat();
-    } catch (e) {
-      $('aynenBtn').onclick();
+      return c;
     } finally {
       [src, dst, M, sp, dp].forEach(function (m) { try { if (m) m.delete(); } catch (e) {} });
     }
+  }
+
+  $('aynenBtn').onclick = function () {
+    if (!D.tur || !D.img) return;
+    resimEkle(aynenTuval(D.img)); kapat();
+  };
+
+  $('kirpBtn').onclick = function () {
+    if (!D.tur) return;
+    if (D.pdf) { evrakEkle({ veri: D.pdf, tip: D.pdfTip || 'application/pdf', ad: D.pdfAd || '', onizleme: null, tur: D.tur, soru: D.soru, talep: D.talep, talepYazi: D.talepYazi }); if (D.soru) soruEvrakEklendi(D.soru); if (D.talep) talepEvrakEklendi(D.talep); kapat(); return; }
+    if (!cvHazir) { $('aynenBtn').onclick(); return; }
+    var c;
+    try { c = koseKirp(D.img, D.kose); } catch (e) { $('aynenBtn').onclick(); return; }
+    resimEkle(c); kapat();
+  };
+
+  /* ---------- Toplu gönderim: galeriden birden çok fotoğraf (29.12.2026) ----------
+   * Tür bir kez seçilir; her fotoğrafta evrakın kenarı bulunursa Kırp ve Ekle'deki gibi kırpılır, bulunamazsa
+   * olduğu gibi gider (kalite aynı). Daha önce gönderilen fotoğraf (ad + boyut, 30 gün) yeniden gönderilmez. */
+  var IZ_ANAHTAR = 'evrakIzler_' + ANAHTAR;
+  function izOku() { try { var o = JSON.parse(depo(IZ_ANAHTAR) || '{}'), s = Date.now() - 30 * 864e5, y = {}; for (var k in o) if (o[k] > s) y[k] = o[k]; return y; } catch (e) { return {}; } }
+  function izYaz(iz) { if (!iz) return; var o = izOku(); o[iz] = Date.now(); depo(IZ_ANAHTAR, JSON.stringify(o)); }
+  function dosyaIz(f) { return f && f.size ? String(f.name || '') + '|' + f.size : ''; }
+  function dortgenAlan(q) { var a = 0; for (var i = 0; i < 4; i++) { var j = (i + 1) % 4; a += q[i][0] * q[j][1] - q[j][0] * q[i][1]; } return Math.abs(a) / 2; }
+
+  var TP = { dosyalar: [], atla: {}, tur: '', url: [] };
+  function topluAc(files) {
+    TP.dosyalar = files; TP.atla = {}; TP.tur = sonTur;
+    var iz = izOku(); files.forEach(function (f, i) { if (iz[dosyaIz(f)]) TP.atla[i] = true; });
+    var g = $('tpGrid'); g.innerHTML = ''; TP.url = [];
+    files.forEach(function (f, i) {
+      if (i >= 12) return;
+      var d = document.createElement('div'); d.className = 'tpK' + (TP.atla[i] ? ' gitti' : '');
+      var u = URL.createObjectURL(f); TP.url.push(u);
+      var im = document.createElement('img'); im.src = u; d.appendChild(im);
+      var e = document.createElement('span'); e.textContent = 'gönderildi'; d.appendChild(e);
+      d.onclick = function () { if (TP.atla[i]) delete TP.atla[i]; else if (izOku()[dosyaIz(f)]) TP.atla[i] = true; else return; d.classList.toggle('gitti', !!TP.atla[i]); topluCiz(); };
+      g.appendChild(d);
+    });
+    var k = $('tpTurSec'); k.innerHTML = '';
+    turler.forEach(function (t) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'tur2'; b.textContent = t; b.setAttribute('data-tur', t);
+      b.onclick = function () { TP.tur = sonTur = t; depo('evrakSonTur', t); topluCiz(); };
+      k.appendChild(b);
+    });
+    topluCiz(); $('toplu').classList.add('acik');
+  }
+  function topluCiz() {
+    var n = TP.dosyalar.length, at = Object.keys(TP.atla).length, g = n - at;
+    $('tpBaslik').textContent = n + ' fotoğraf seçildi';
+    $('tpFazla').textContent = n > 12 ? '+' + (n - 12) + ' fotoğraf daha' : '';
+    var u = $('tpUyari'); u.style.display = at ? 'block' : 'none';
+    u.textContent = '⚠ ' + at + ' fotoğraf daha önce gönderilmiş, tekrar gönderilmeyecek. Yine de göndermek için fotoğrafa dokunun.';
+    document.querySelectorAll('#tpTurSec .tur2').forEach(function (x) { x.classList.toggle('secili', x.getAttribute('data-tur') === TP.tur); });
+    var b = $('tpGonder'); b.disabled = !TP.tur || !g;
+    b.textContent = !g ? 'Gönderilecek fotoğraf yok' : (!TP.tur ? 'Önce evrak türünü seçin' : '✓ ' + g + ' evrakı gönder');
+  }
+  function topluKapat() { $('toplu').classList.remove('acik'); TP.url.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) {} }); TP.url = []; $('tpGrid').innerHTML = ''; }
+  $('tpIptal').onclick = function () { topluKapat(); TP.dosyalar = []; };
+  $('tpTek').onclick = function () { var l = TP.dosyalar.filter(function (f, i) { return !TP.atla[i]; }); topluKapat(); TP.dosyalar = []; l.forEach(function (f) { duzenKuyrugu.push(f); }); if (!$('duzen').classList.contains('acik')) siradaki(); };
+  $('tpGonder').onclick = function () {
+    var l = TP.dosyalar.filter(function (f, i) { return !TP.atla[i]; }), tur = TP.tur, i = 0;
+    if (!tur || !l.length) return;
+    topluKapat(); TP.dosyalar = [];
+    ozet('bekle', '⏳ ' + l.length + ' evrak hazırlanıyor…');
+    (function sonraki() {
+      if (i >= l.length) return;
+      var f = l[i++], u = URL.createObjectURL(f), img = new Image();
+      img.onload = function () {
+        var c = null;
+        try {
+          if (cvHazir) {
+            var q = koseHesapla(img, img.naturalWidth, img.naturalHeight, 900);
+            if (q && dortgenAlan(q) >= img.naturalWidth * img.naturalHeight * 0.25) c = koseKirp(img, q);   // küçük bir parça bulduysa kırpmaz
+          }
+        } catch (e) { c = null; }
+        if (!c) c = aynenTuval(img);
+        try { URL.revokeObjectURL(u); } catch (e) {}
+        resimEkle(c, { tur: tur, iz: dosyaIz(f) });
+        setTimeout(sonraki, 30);
+      };
+      img.onerror = function () { try { URL.revokeObjectURL(u); } catch (e) {} ozet('hata', 'Bir fotoğraf açılamadı, diğerleri gönderiliyor.'); setTimeout(sonraki, 30); };
+      img.src = u;
+    })();
   };
 
 
@@ -2914,11 +2997,13 @@
   $('canliGaleri').onclick = function () { canliKapat(); $('dosya').click(); };
   document.addEventListener('visibilitychange', function () { if (document.hidden && CK.acik) canliKapat(); });
 
-  function resimEkle(canvas) {
+  function resimEkle(canvas, tp) {
     var veri = canvas.toDataURL('image/jpeg', KALITE).split(',')[1];
     var t = document.createElement('canvas'), o = 240 / Math.max(canvas.width, canvas.height);
     t.width = Math.round(canvas.width * o); t.height = Math.round(canvas.height * o);
     t.getContext('2d').drawImage(canvas, 0, 0, t.width, t.height);
+    if (tp) { izYaz(tp.iz); evrakEkle({ veri: veri, tip: 'image/jpeg', onizleme: t.toDataURL('image/jpeg', 0.7), tur: tp.tur }); return; }
+    izYaz(D.iz);
     evrakEkle({ veri: veri, tip: 'image/jpeg', onizleme: t.toDataURL('image/jpeg', 0.7), tur: D.tur, soru: D.soru, talep: D.talep, talepYazi: D.talepYazi });
     if (D.soru) soruEvrakEklendi(D.soru);
     if (D.talep) talepEvrakEklendi(D.talep);
@@ -2965,7 +3050,7 @@
       if (!o.islemNo) { o.islemNo = islemNoUret(); dbYaz(o); }   // tekrar denemede aynı numara gider: evrak iki kez kaydedilmez
       kuyrukApi({ islem: 'yukle', anahtar: o.anahtar, ornek: o.ornek || '', tur: o.tur, soru: o.soru || '', talep: o.talep || '', not: o.not, islemNo: o.islemNo, dosya: { veri: o.veri, tip: o.tip, sira: o.sira, ad: o.ad || '' } })
         .then(function (c) {
-          if (c && c.ok) { o.durum = 'tamam'; o.veri = null; dbSil(o.id); }
+          if (c && c.ok) { o.durum = 'tamam'; o.veri = null; dbSil(o.id); gunlukEkle(o.tur); }
           else { o.durum = 'hata'; o.hata = (c && c.hata) || 'Gönderilemedi'; if (/geçersiz/i.test(o.hata)) { dbSil(o.id); } else { o.durum = 'bekle'; planla(); } }
         })
         .catch(function () { o.durum = 'bekle'; planla(); })
@@ -2991,10 +3076,41 @@
       else { u.className = 'durum bekle'; u.textContent = navigator.onLine ? 'Sırada…' : 'İnternet bekleniyor'; bekleyen++; }
       d.appendChild(u); k.appendChild(d);
     });
-    if (!liste.length) { ozet('', ''); return; }
+    if (!liste.length) { ozet('', ''); gunlukCiz(); return; }
     if (hatali) ozet('hata', hatali + ' evrak gönderilemedi. ' + (tamam ? tamam + ' evrak kaydedildi.' : ''));
-    else if (bekleyen) ozet('bekle', (navigator.onLine ? '⏳ ' + bekleyen + ' evrak gönderiliyor…' : '📶 İnternet yok: ' + bekleyen + ' evrak telefonda bekliyor, bağlantı gelince gönderilecek.') + (tamam ? ' (' + tamam + ' evrak kaydedildi)' : ''));
-    else ozet('ok', '✓ ' + tamam + ' evrak kaydedildi. Müşavirlik bürosuna ulaştı, teşekkür ederiz.');
+    else if (bekleyen && !navigator.onLine) ozet('bekle', '📶 İnternet yok: ' + bekleyen + ' evrak telefonda bekliyor, bağlantı gelince gönderilecek.' + (tamam ? ' (' + tamam + ' evrak kaydedildi)' : ''));
+    else if (bekleyen) {
+      var top = tamam + bekleyen, m = $('ozet'); m.className = 'ozet bekle'; m.innerHTML = '';
+      var b1 = document.createElement('div'); b1.innerHTML = '<b>' + tamam + ' / ' + top + '</b> evrak büroya ulaştı'; m.appendChild(b1);
+      var bar = document.createElement('div'); bar.className = 'ilerle'; var ic = document.createElement('i'); ic.style.width = Math.round(tamam * 100 / top) + '%'; bar.appendChild(ic); m.appendChild(bar);
+      var b2 = document.createElement('small'); b2.textContent = 'Uygulamayı kapatırsanız kalanlar bir sonraki açılışta gönderilir.'; m.appendChild(b2);
+    }
+    else {
+      var m2 = $('ozet'); m2.className = 'ozet ok buyuk'; m2.innerHTML = '';
+      var h = document.createElement('b'); h.textContent = '✓ ' + tamam + ' evrak büroya ulaştı'; m2.appendChild(h);
+      var s2 = document.createElement('small'); s2.textContent = 'Tekrar göndermenize gerek yok, teşekkür ederiz.'; m2.appendChild(s2);
+    }
+    gunlukCiz();
+  }
+
+  // Bugün gönderdikleriniz (telefonda tutulur): aynı türden art arda gidenler tek satırda
+  var GUN_ANAHTAR = 'evrakGunluk_' + ANAHTAR;
+  function bugunKey() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function gunlukOku() { try { var o = JSON.parse(depo(GUN_ANAHTAR) || '{}'); return o.g === bugunKey() ? o.l || [] : []; } catch (e) { return []; } }
+  function gunlukEkle(tur) {
+    var l = gunlukOku(), z = Date.now(), s = l[l.length - 1];
+    if (s && s.tur === tur && z - s.son < 10 * 60000) { s.n++; s.son = z; } else l.push({ t: z, son: z, tur: tur, n: 1 });
+    depo(GUN_ANAHTAR, JSON.stringify({ g: bugunKey(), l: l.slice(-20) }));
+  }
+  function gunlukCiz() {
+    var k = $('bugunKart'), l = gunlukOku(); if (!k) return;
+    if (!l.length) { k.style.display = 'none'; return; }
+    k.style.display = ''; var y = $('bugunListe'); y.innerHTML = '';
+    l.slice().reverse().forEach(function (s) {
+      var d = new Date(s.t), r = document.createElement('div');
+      r.textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' · ' + s.n + ' ' + s.tur + ' ✓';
+      y.appendChild(r);
+    });
   }
   function ozet(tur, metin) { var m = $('ozet'); m.className = 'ozet' + (tur ? ' ' + tur : ''); m.textContent = metin; }
 
