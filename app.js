@@ -1383,7 +1383,13 @@
     sekmeSec('sTahakkuk'); window.scrollTo(0, 0); return true;
   }
   /* Dokununca bölüm açan bildirimler: başlığa göre açan işlev, yoksa null */
-  function bildirimBolumu(b) { return cariBildirimi(b) ? cariAc : b === BB_BILDIRIM ? buroBilgiAc : null; }
+  function bildirimBolumu(b) { return cariBildirimi(b) ? cariAc : b === BB_BILDIRIM ? buroBilgiAc : b === DEKONT_BILDIRIM ? tahakkukAc : null; }
+  /* Son günü geçip dekontu gelmeyen tahakkuk hatırlatması (sunucu: dosya 25, aynı başlık) */
+  var DEKONT_BILDIRIM = '📎 Ödeme dekontunuzu bekliyoruz';
+  function tahakkukAc() {
+    if (gorunurSekmeler().indexOf('sTahakkuk') < 0) return false;
+    sekmeSec('sTahakkuk'); window.scrollTo(0, 0); return true;
+  }
   function tahakkukCiz() {
     var k = $('tahListe'); k.innerHTML = ''; buroBilgiCiz();
     if (!TAH) { sekmeDurumu(); return; }
@@ -1464,6 +1470,7 @@
         (TAH || []).forEach(function (t) { if (t.no === no) { t.durum = 'Ödendi'; t.dekont = true; t.dekontZaman = c.zaman; } });
         depo('evrakTah_' + ANAHTAR, JSON.stringify(TAH)); tahakkukCiz();
         ozet('ok', '✓ Dekont ' + c.zaman + '\'de büroya ulaştı.');
+        api({ islem: 'dekontOkut', anahtar: ANAHTAR, no: no }).catch(function () {});   // büro için arkadan okunur (banka, tarih, tutar); mükellef beklemez
       })
       .catch(function (er) { ozet('hata', er.message || 'Dekont gönderilemedi, tekrar deneyin.'); })
       .then(function () { dekontGidiyor = false; });
@@ -3052,6 +3059,7 @@
       var m = ek('blM', b.m || '');
       if (cariBildirimi(b.b) && gorunurSekmeler().indexOf('sCari') >= 0) d.appendChild(dugme(b.b === CARI_CEVAP_BILDIRIM ? 'Kalemi aç' : 'Ekstreyi aç', 'blD', function (e) { e.stopPropagation(); blOkundu([b.id]); blSayiCiz(); blKapat(); cariAc(); }));
       if (b.b === BB_BILDIRIM && buroBilgileri().length) d.appendChild(dugme('Bilgiyi aç', 'blD', function (e) { e.stopPropagation(); blOkundu([b.id]); blSayiCiz(); blKapat(); buroBilgiAc(); }));
+      if (b.b === DEKONT_BILDIRIM && gorunurSekmeler().indexOf('sTahakkuk') >= 0) d.appendChild(dugme('Tahakkuku aç', 'blD', function (e) { e.stopPropagation(); blOkundu([b.id]); blSayiCiz(); blKapat(); tahakkukAc(); }));
       kap.appendChild(d);
       var uzun = m.scrollHeight > m.clientHeight + 2 || !!blAcik[b.id];
       if (!uzun) { tamGorunen.push(b.id); return; }

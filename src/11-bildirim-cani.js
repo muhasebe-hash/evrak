@@ -46,6 +46,7 @@
       var m = ek('blM', b.m || '');
       if (cariBildirimi(b.b) && gorunurSekmeler().indexOf('sCari') >= 0) d.appendChild(dugme(b.b === CARI_CEVAP_BILDIRIM ? 'Kalemi aç' : 'Ekstreyi aç', 'blD', function (e) { e.stopPropagation(); blOkundu([b.id]); blSayiCiz(); blKapat(); cariAc(); }));
       if (b.b === BB_BILDIRIM && buroBilgileri().length) d.appendChild(dugme('Bilgiyi aç', 'blD', function (e) { e.stopPropagation(); blOkundu([b.id]); blSayiCiz(); blKapat(); buroBilgiAc(); }));
+      if (b.b === DEKONT_BILDIRIM && gorunurSekmeler().indexOf('sTahakkuk') >= 0) d.appendChild(dugme('Tahakkuku aç', 'blD', function (e) { e.stopPropagation(); blOkundu([b.id]); blSayiCiz(); blKapat(); tahakkukAc(); }));
       kap.appendChild(d);
       var uzun = m.scrollHeight > m.clientHeight + 2 || !!blAcik[b.id];
       if (!uzun) { tamGorunen.push(b.id); return; }
