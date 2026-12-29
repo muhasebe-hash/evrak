@@ -75,6 +75,28 @@
     var g = govde.google ? Object.assign({}, govde) : govde; if (g.google) delete g.google;
     return googleApi(g);
   }
+  // Kayıt kuyruğu (Cloudflare D1): kayıt önce kuyruğa yazılır, hemen "alındı" denir, arka planda E-Tablo'ya işlenir.
+  // Her kaydın sabit bir islemNo'su vardır; aynı kayıt iki kez giderse (tekrar basma, bağlantı kopması) bir kez işlenir.
+  // Kuyruk kapalıysa, dosya çok büyükse ya da ulaşılamazsa eski yoldan (ara sunucu, o da olmazsa Google) gider. Kapatmak: KUYRUK_ACIK = false.
+  var KUYRUK = 'https://kocak-veri.muhasebe-790.workers.dev/kuyruk';
+  var KUYRUK_ACIK = true;
+  function islemNoUret() { return 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+  function kuyrukApi(govde) {
+    if (!govde.islemNo) govde.islemNo = islemNoUret();
+    ornekEkle(govde);
+    yazmaIsaretle(govde);
+    if (!KUYRUK_ACIK) return yukleApi(govde);
+    var kes = typeof AbortController === 'function' ? new AbortController() : null, sure = setTimeout(function () { if (kes) kes.abort(); }, 12000);
+    return fetch(KUYRUK, { method: 'POST', body: JSON.stringify(govde), headers: { 'x-islem': govde.islem, 'x-no': govde.islemNo, 'x-anahtar': govde.anahtar || '' }, signal: kes ? kes.signal : undefined })
+      .then(function (r) { return r.json(); })
+      .then(function (c) {
+        clearTimeout(sure);
+        if (c && c.ok) return c;
+        if (c && c.hata && !c.kuyruk) return c;   // ör. link geçersiz: eski yoldan da aynı cevap gelir
+        throw new Error('kuyruk');
+      })
+      .catch(function () { clearTimeout(sure); return yukleApi(govde); });
+  }
   function yukleApi(govde) {
     ornekEkle(govde);
     yazmaIsaretle(govde);
@@ -2936,7 +2958,8 @@
     liste.forEach(function (o) {
       if (aktif >= AYNI_ANDA || o.durum !== 'bekle') return;
       o.durum = 'gidiyor'; aktif++; ciz();
-      yukleApi({ islem: 'yukle', anahtar: o.anahtar, ornek: o.ornek || '', tur: o.tur, soru: o.soru || '', talep: o.talep || '', not: o.not, dosya: { veri: o.veri, tip: o.tip, sira: o.sira, ad: o.ad || '' } })
+      if (!o.islemNo) { o.islemNo = islemNoUret(); dbYaz(o); }   // tekrar denemede aynı numara gider: evrak iki kez kaydedilmez
+      kuyrukApi({ islem: 'yukle', anahtar: o.anahtar, ornek: o.ornek || '', tur: o.tur, soru: o.soru || '', talep: o.talep || '', not: o.not, islemNo: o.islemNo, dosya: { veri: o.veri, tip: o.tip, sira: o.sira, ad: o.ad || '' } })
         .then(function (c) {
           if (c && c.ok) { o.durum = 'tamam'; o.veri = null; dbSil(o.id); }
           else { o.durum = 'hata'; o.hata = (c && c.hata) || 'Gönderilemedi'; if (/geçersiz/i.test(o.hata)) { dbSil(o.id); } else { o.durum = 'bekle'; planla(); } }

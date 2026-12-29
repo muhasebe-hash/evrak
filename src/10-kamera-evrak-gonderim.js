@@ -436,7 +436,8 @@
     liste.forEach(function (o) {
       if (aktif >= AYNI_ANDA || o.durum !== 'bekle') return;
       o.durum = 'gidiyor'; aktif++; ciz();
-      yukleApi({ islem: 'yukle', anahtar: o.anahtar, ornek: o.ornek || '', tur: o.tur, soru: o.soru || '', talep: o.talep || '', not: o.not, dosya: { veri: o.veri, tip: o.tip, sira: o.sira, ad: o.ad || '' } })
+      if (!o.islemNo) { o.islemNo = islemNoUret(); dbYaz(o); }   // tekrar denemede aynı numara gider: evrak iki kez kaydedilmez
+      kuyrukApi({ islem: 'yukle', anahtar: o.anahtar, ornek: o.ornek || '', tur: o.tur, soru: o.soru || '', talep: o.talep || '', not: o.not, islemNo: o.islemNo, dosya: { veri: o.veri, tip: o.tip, sira: o.sira, ad: o.ad || '' } })
         .then(function (c) {
           if (c && c.ok) { o.durum = 'tamam'; o.veri = null; dbSil(o.id); }
           else { o.durum = 'hata'; o.hata = (c && c.hata) || 'Gönderilemedi'; if (/geçersiz/i.test(o.hata)) { dbSil(o.id); } else { o.durum = 'bekle'; planla(); } }
