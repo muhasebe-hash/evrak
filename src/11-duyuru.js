@@ -50,4 +50,3 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) {
     if (ev.data && ev.data.tip === 'duyuruVar') bekleyenDuyuru();
   });
-})();

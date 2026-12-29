@@ -1,7 +1,10 @@
 /* Koçak Mali Müşavirlik - Evrak Gönder uygulaması */
 (function () {
   'use strict';
-  var API = 'https://script.google.com/macros/s/AKfycbwVjPbDeO0KaHjhZ8lTm5enc4v2QafjuJsVRA-454AEM7JGPF8VFbmrvTI5JPgUqt-mOA/exec';
+  // Şifreli giriş (mukellef.kocakmalimusavirlik.com.tr): sayfa oradan açılınca KOCAK_GIRIS gelir. Tarayıcıda anahtar bulunmaz, bütün istekler
+  // aynı adrese gider; sunucu oturuma bakıp firmanın ve rolün anahtarını kendisi ekler. Linkle açılan uygulamada GIRIS boştur, hiçbir şey değişmez.
+  var GIRIS = window.KOCAK_GIRIS && window.KOCAK_GIRIS.yer ? window.KOCAK_GIRIS : null;
+  var API = GIRIS ? location.origin + '/api' : 'https://script.google.com/macros/s/AKfycbwVjPbDeO0KaHjhZ8lTm5enc4v2QafjuJsVRA-454AEM7JGPF8VFbmrvTI5JPgUqt-mOA/exec';
   var VARSAYILAN_TURLER = ['ALIŞ FİŞİ', 'POS SLİBİ', 'Z RAPORU', 'KİRA DEKONTU', 'BANKA EKSTRESİ', 'ÇEK', 'SENET', 'DİĞER'];
   var MAKS = 2600;          // en uzun kenar (netlik öncelikli)
   var KALITE = 0.92;        // JPEG kalitesi
@@ -9,15 +12,15 @@
   // Hızlı gönderim (Cloudflare ara sunucu): evrakı hemen alır, arka planda Apps Script'e iletir.
   // Şimdilik yalnız ofis linklerinde; ara sunucuya ulaşılamazsa doğrudan Apps Script'e gönderilir.
   var HIZLI = 'https://kocak-evrak.muhasebe-790.workers.dev/?i=yukle';
-  var hizliAcik = true;   // Cloudflare ara sunucu tüm firmalarda açık; hata olursa doğrudan Apps Script'e gider
+  var hizliAcik = !GIRIS;   // Cloudflare ara sunucu tüm firmalarda açık; hata olursa doğrudan Apps Script'e gider
 
   function $(id) { return document.getElementById(id); }
   function depo(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
 
   /* ---------- Firma anahtarı ---------- */
   var params = new URLSearchParams(location.search);
-  var ANAHTAR = (params.get('f') || '').trim();
-  if (ANAHTAR) depo('evrakAnahtar', ANAHTAR); else ANAHTAR = depo('evrakAnahtar') || '';
+  var ANAHTAR = GIRIS ? GIRIS.yer : (params.get('f') || '').trim();
+  if (GIRIS) { /* anahtar sunucuda durur */ } else if (ANAHTAR) depo('evrakAnahtar', ANAHTAR); else ANAHTAR = depo('evrakAnahtar') || '';
 
   // Link yapıştırma (ana ekrandan açılıp anahtar bulunamazsa)
   $('linkKaydet').onclick = function () {
@@ -47,7 +50,7 @@
   // Hızlı açılış (Cloudflare D1, 24.12.2026): açılış verisi ('firma') önce D1'deki hazır cevaptan okunur (~0,2 sn).
   // Hazır cevap yoksa, eskiyse, 4 sn'de gelmezse ya da bu cihaz son 3 dk içinde bir kayıt yaptıysa (bildirim aboneliği sayılmaz) Google'a (Apps Script) gidilir.
   // ↻ / aşağı çekme ve bildirim gelince her zaman Google'dan okunur. Kapatmak için: D1_ACIK = false.
-  var VERI = 'https://kocak-veri.muhasebe-790.workers.dev/api';
+  var VERI = GIRIS ? location.origin + '/veri' : 'https://kocak-veri.muhasebe-790.workers.dev/api';
   var D1_ACIK = true;
   var OKUMA_ISLEMLERI = ['firma', 'abone', 'raporPdf', 'belge', 'bildirge', 'faturaPdf', 'tahakkukPdf', 'kazaBildirge', 'iadeDosya', 'dekontOku', 'aliciBul', 'kimlikOku', 'bildirimAl', 'cari', 'cariPdf'];
   function yazmaIsaretle(govde) { if (govde && OKUMA_ISLEMLERI.indexOf(govde.islem) < 0) depo('evrakSonYazma', String(Date.now())); }
@@ -78,7 +81,7 @@
   // Kayıt kuyruğu (Cloudflare D1): kayıt önce kuyruğa yazılır, hemen "alındı" denir, arka planda E-Tablo'ya işlenir.
   // Her kaydın sabit bir islemNo'su vardır; aynı kayıt iki kez giderse (tekrar basma, bağlantı kopması) bir kez işlenir.
   // Kuyruk kapalıysa, dosya çok büyükse ya da ulaşılamazsa eski yoldan (ara sunucu, o da olmazsa Google) gider. Kapatmak: KUYRUK_ACIK = false.
-  var KUYRUK = 'https://kocak-veri.muhasebe-790.workers.dev/kuyruk';
+  var KUYRUK = GIRIS ? location.origin + '/kuyruk' : 'https://kocak-veri.muhasebe-790.workers.dev/kuyruk';
   var KUYRUK_ACIK = true;
   function islemNoUret() { return 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   function kuyrukApi(govde) {

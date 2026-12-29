@@ -2,7 +2,10 @@
 /* Koçak Mali Müşavirlik - Evrak Gönder uygulaması */
 (function () {
   'use strict';
-  var API = 'https://script.google.com/macros/s/AKfycbwVjPbDeO0KaHjhZ8lTm5enc4v2QafjuJsVRA-454AEM7JGPF8VFbmrvTI5JPgUqt-mOA/exec';
+  // Şifreli giriş (mukellef.kocakmalimusavirlik.com.tr): sayfa oradan açılınca KOCAK_GIRIS gelir. Tarayıcıda anahtar bulunmaz, bütün istekler
+  // aynı adrese gider; sunucu oturuma bakıp firmanın ve rolün anahtarını kendisi ekler. Linkle açılan uygulamada GIRIS boştur, hiçbir şey değişmez.
+  var GIRIS = window.KOCAK_GIRIS && window.KOCAK_GIRIS.yer ? window.KOCAK_GIRIS : null;
+  var API = GIRIS ? location.origin + '/api' : 'https://script.google.com/macros/s/AKfycbwVjPbDeO0KaHjhZ8lTm5enc4v2QafjuJsVRA-454AEM7JGPF8VFbmrvTI5JPgUqt-mOA/exec';
   var VARSAYILAN_TURLER = ['ALIŞ FİŞİ', 'POS SLİBİ', 'Z RAPORU', 'KİRA DEKONTU', 'BANKA EKSTRESİ', 'ÇEK', 'SENET', 'DİĞER'];
   var MAKS = 2600;          // en uzun kenar (netlik öncelikli)
   var KALITE = 0.92;        // JPEG kalitesi
@@ -10,15 +13,15 @@
   // Hızlı gönderim (Cloudflare ara sunucu): evrakı hemen alır, arka planda Apps Script'e iletir.
   // Şimdilik yalnız ofis linklerinde; ara sunucuya ulaşılamazsa doğrudan Apps Script'e gönderilir.
   var HIZLI = 'https://kocak-evrak.muhasebe-790.workers.dev/?i=yukle';
-  var hizliAcik = true;   // Cloudflare ara sunucu tüm firmalarda açık; hata olursa doğrudan Apps Script'e gider
+  var hizliAcik = !GIRIS;   // Cloudflare ara sunucu tüm firmalarda açık; hata olursa doğrudan Apps Script'e gider
 
   function $(id) { return document.getElementById(id); }
   function depo(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
 
   /* ---------- Firma anahtarı ---------- */
   var params = new URLSearchParams(location.search);
-  var ANAHTAR = (params.get('f') || '').trim();
-  if (ANAHTAR) depo('evrakAnahtar', ANAHTAR); else ANAHTAR = depo('evrakAnahtar') || '';
+  var ANAHTAR = GIRIS ? GIRIS.yer : (params.get('f') || '').trim();
+  if (GIRIS) { /* anahtar sunucuda durur */ } else if (ANAHTAR) depo('evrakAnahtar', ANAHTAR); else ANAHTAR = depo('evrakAnahtar') || '';
 
   // Link yapıştırma (ana ekrandan açılıp anahtar bulunamazsa)
   $('linkKaydet').onclick = function () {
@@ -48,7 +51,7 @@
   // Hızlı açılış (Cloudflare D1, 24.12.2026): açılış verisi ('firma') önce D1'deki hazır cevaptan okunur (~0,2 sn).
   // Hazır cevap yoksa, eskiyse, 4 sn'de gelmezse ya da bu cihaz son 3 dk içinde bir kayıt yaptıysa (bildirim aboneliği sayılmaz) Google'a (Apps Script) gidilir.
   // ↻ / aşağı çekme ve bildirim gelince her zaman Google'dan okunur. Kapatmak için: D1_ACIK = false.
-  var VERI = 'https://kocak-veri.muhasebe-790.workers.dev/api';
+  var VERI = GIRIS ? location.origin + '/veri' : 'https://kocak-veri.muhasebe-790.workers.dev/api';
   var D1_ACIK = true;
   var OKUMA_ISLEMLERI = ['firma', 'abone', 'raporPdf', 'belge', 'bildirge', 'faturaPdf', 'tahakkukPdf', 'kazaBildirge', 'iadeDosya', 'dekontOku', 'aliciBul', 'kimlikOku', 'bildirimAl', 'cari', 'cariPdf'];
   function yazmaIsaretle(govde) { if (govde && OKUMA_ISLEMLERI.indexOf(govde.islem) < 0) depo('evrakSonYazma', String(Date.now())); }
@@ -79,7 +82,7 @@
   // Kayıt kuyruğu (Cloudflare D1): kayıt önce kuyruğa yazılır, hemen "alındı" denir, arka planda E-Tablo'ya işlenir.
   // Her kaydın sabit bir islemNo'su vardır; aynı kayıt iki kez giderse (tekrar basma, bağlantı kopması) bir kez işlenir.
   // Kuyruk kapalıysa, dosya çok büyükse ya da ulaşılamazsa eski yoldan (ara sunucu, o da olmazsa Google) gider. Kapatmak: KUYRUK_ACIK = false.
-  var KUYRUK = 'https://kocak-veri.muhasebe-790.workers.dev/kuyruk';
+  var KUYRUK = GIRIS ? location.origin + '/kuyruk' : 'https://kocak-veri.muhasebe-790.workers.dev/kuyruk';
   var KUYRUK_ACIK = true;
   function islemNoUret() { return 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   function kuyrukApi(govde) {
@@ -2462,6 +2465,7 @@
       cariDurum(c.cari === true && c.rol !== 'ik');
       sekmeDurumu();
       if (aktifSekme === 'sCari') cariYukle();
+    } else if (GIRIS) { girisYanit(c);
     } else if (c && c.ok === false) {
       depo('evrakAnahtar', ''); $('ana').style.display = 'none'; $('gecersiz').style.display = 'block'; $('firmaAdi').textContent = 'Evrak Gönderim';
     }
@@ -3415,4 +3419,38 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) {
     if (ev.data && ev.data.tip === 'duyuruVar') bekleyenDuyuru();
   });
+  /* ---------- Şifreli giriş: sayfanın altında kim olarak girildiği ve Çıkış (yalnız GIRIS varken) ---------- */
+  function girisYanit(c) {   // açılış/tazeleme cevabı olumsuzsa: oturum kapandıysa giriş ekranı, giriş kapatıldıysa büronun bilgisi
+    if (!c || c.ok !== false) return;
+    if (c.giris) { location.replace('/giris'); return; }
+    if (c.kapali || /geçersiz/i.test(String(c.hata || ''))) { $('ana').style.display = 'none'; $('firmaAdi').textContent = c.kapali ? c.hata : 'Bu giriş şu anda kapalı. Lütfen müşavirlik büronuza yazın.'; }
+  }
+  function girisCikis() {
+    var bekleyen = (liste || []).filter(function (o) { return o.durum === 'bekle' || o.durum === 'gidiyor'; }).length;
+    if (!confirm(bekleyen ? bekleyen + ' evrak henüz gönderilmedi. Çıkarsanız bu evraklar silinir. Yine de çıkılsın mı?' : 'Çıkış yapılsın mı? Bu telefona bildirim de gelmez.')) return;
+    var b = $('girisCik'); b.disabled = true; b.textContent = 'Çıkılıyor…';
+    fetch('/cikis', { method: 'POST' }).then(function (r) { if (!r.ok) throw new Error('cikis'); }).then(function () {
+      // Cihazda firmaya ait hiçbir şey kalmasın: bildirim aboneliği, kayıtlı ekran verileri, bekleyen evraklar, önbellek
+      var is = [];
+      if ('serviceWorker' in navigator) is.push(navigator.serviceWorker.getRegistration().then(function (r) {
+        if (!r) return;
+        var u = function () { return r.unregister(); };
+        return (r.pushManager ? r.pushManager.getSubscription().then(function (s) { return s && s.unsubscribe(); }) : Promise.resolve()).then(u, u);
+      }));
+      if ('caches' in window) is.push(caches.keys().then(function (l) { return Promise.all(l.map(function (k) { return caches.delete(k); })); }));
+      try { localStorage.clear(); } catch (e) {}
+      try { if (db) db.close(); indexedDB.deleteDatabase('kocak-evrak'); } catch (e) {}
+      var git = function () { location.replace('/giris'); };
+      setTimeout(git, 3000); return Promise.all(is).then(git, git);
+    }).catch(function () { b.disabled = false; b.textContent = 'Çıkış'; alert('Çıkış yapılamadı, internetinizi kontrol edip yeniden deneyin.'); });
+  }
+  if (GIRIS) (function () {
+    var k = document.createElement('div'); k.id = 'girisKart'; k.className = 'kart';
+    k.style.cssText = 'display:flex;align-items:center;gap:12px;padding:10px 14px';
+    var y = document.createElement('div'); y.style.cssText = 'flex:1;min-width:0;font-size:14px;line-height:1.4;overflow-wrap:anywhere';
+    var a = document.createElement('b'); a.textContent = GIRIS.gorunen || ''; y.appendChild(a);
+    var r = document.createElement('div'); r.style.color = '#475569'; r.textContent = GIRIS.rol || ''; y.appendChild(r); k.appendChild(y);
+    var c = dugme('Çıkış', 'btn ikincil', girisCikis); c.id = 'girisCik'; c.style.cssText = 'width:auto;flex:none;margin:0;padding:10px 18px'; k.appendChild(c);
+    var f = $('ana').querySelector('footer'); f.parentNode.insertBefore(k, f);
+  })();
 })();

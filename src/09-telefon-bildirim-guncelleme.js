@@ -106,6 +106,7 @@
       cariDurum(c.cari === true && c.rol !== 'ik');
       sekmeDurumu();
       if (aktifSekme === 'sCari') cariYukle();
+    } else if (GIRIS) { girisYanit(c);
     } else if (c && c.ok === false) {
       depo('evrakAnahtar', ''); $('ana').style.display = 'none'; $('gecersiz').style.display = 'block'; $('firmaAdi').textContent = 'Evrak Gönderim';
     }
