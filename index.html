@@ -162,7 +162,7 @@
   .mali3 .tik { cursor:pointer; } .mali3 .acik { box-shadow:inset 0 0 0 1.5px var(--ana); }
   .mali3 #maliLink { display:block; min-height:0; font-size:11px; margin-top:3px; font-weight:600; color:#2563eb; } .mali3 #maliLink.gun { font-size:10.5px; font-weight:500; color:#64748b; } .mali3:not(.dort) #maliLink:empty { display:none; }
   .sgD .vgB { display:flex; justify-content:space-between; gap:10px; } .sgD .tumu { display:block; width:100%; margin:4px 0; padding:9px; border:1px solid var(--cizgi); border-radius:10px; background:#fff; color:#2563eb; font-size:13px; font-weight:600; cursor:pointer; } .mali3 #sgkLink.yok, .mali3 small.kdvAlt.yok, .mali3.dort small.kdvAlt.yok { color:#b45309; }
-  .mali3 .kdvAlt, .mali3.dort .kdvAlt { display:block; min-height:0; font-size:10.5px; line-height:1.3; margin-top:3px; font-weight:500; color:#64748b; } .mali3 .kdvAlt:empty { display:none; }
+  .mali3 .kdvAlt, .mali3.dort .kdvAlt { display:block; min-height:0; font-size:10.5px; line-height:1.3; margin-top:3px; font-weight:500; color:#64748b; } .mali3 .kdvAlt:empty { display:none; } .mali3 #sgkOzet { white-space:pre-line; }
   .sgD { margin-top:10px; border:1px solid var(--cizgi); border-radius:12px; padding:12px; }
   .sgD .sgB { font-weight:700; font-size:15px; } .sgD .thAy { margin-top:10px; } .sgD .thAy + .th { border-top:none; } .sgD .th { padding:9px 0; }
   .sgD .sgT { display:flex; justify-content:space-between; border-top:1px solid var(--cizgi); padding:9px 0 4px; font-weight:700; } .sgD .sgT b { color:#c62828; } .sgD .ipucu { margin:6px 0 0; }
@@ -483,7 +483,7 @@
         <p class="baslik">Mali durum</p>
         <div class="mali3">
           <div id="maliKutu"><span>MALİYE BORÇ</span><b id="maliMaliye">–</b><small id="maliLink"></small></div>
-          <div id="sgkKutu" style="display:none"><span>SGK BORÇ</span><b id="maliSgk">–</b><small id="sgkLink"></small></div>
+          <div id="sgkKutu" style="display:none"><span>SGK BORÇ</span><b id="maliSgk">–</b><small id="sgkOzet" class="kdvAlt"></small><small id="sgkLink"></small></div>
           <div id="kdvKutu1" class="kdvKutu"><span>DEVREDEN KDV</span><b id="maliKdv">–</b><small id="kdvAlt1" class="kdvAlt"></small><small class="kdvLink">Rapor ›</small></div>
           <div id="kdvKutu2" class="kdvKutu"><span>ÖDENECEK KDV</span><b id="maliOdenecek">–</b><small id="kdvAlt2" class="kdvAlt"></small><small class="kdvLink">Rapor ›</small></div>
         </div>
@@ -723,6 +723,6 @@
   </div>
 
   <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla</script>
-  <script src="app.js?v=83"></script>
+  <script src="app.js?v=84"></script>
 </body>
 </html>
