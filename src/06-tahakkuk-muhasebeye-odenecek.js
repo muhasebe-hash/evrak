@@ -35,7 +35,7 @@
     sekmeSec('sTahakkuk'); window.scrollTo(0, 0); return true;
   }
   /* Dokununca bölüm açan bildirimler: başlığa göre açan işlev, yoksa null */
-  function bildirimBolumu(b) { return cariBildirimi(b) ? cariAc : b === BB_BILDIRIM ? buroBilgiAc : b === DEKONT_BILDIRIM ? tahakkukAc : null; }
+  function bildirimBolumu(b) { return cariBildirimi(b) ? cariAc : b === BB_BILDIRIM ? buroBilgiAc : b === DEKONT_BILDIRIM ? tahakkukAc : b === TK_BILDIRIM ? tkBildirimAc : null; }
   /* Son günü geçip dekontu gelmeyen tahakkuk hatırlatması (sunucu: dosya 25, aynı başlık) */
   var DEKONT_BILDIRIM = '📎 Ödeme dekontunuzu bekliyoruz';
   function tahakkukAc() {

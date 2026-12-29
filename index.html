@@ -147,6 +147,25 @@
   .bld .btn { padding:10px; font-size:14px; margin-top:8px; width:100%; }
   .makbuz { background:#e8f5e9; color:#1b5e20; border-radius:12px; padding:16px; font-size:16px; line-height:1.5; margin-top:10px; }
   .kart.talep { border:2px solid #c62828; background:#fff5f5; }
+  #tk { position:fixed; inset:0; background:var(--zemin); z-index:8; display:none; flex-direction:column; }
+  #tk.acik { display:flex; }
+  #tk .tkUst { background:var(--ana); color:#fff; padding:calc(18px + env(safe-area-inset-top)) 18px 18px; }
+  #tk .tkUst small { display:block; font-size:11.5px; opacity:.8; margin-bottom:5px; } #tk .tkUst b { display:block; font-size:22px; line-height:1.25; }
+  #tkGeri { display:block; background:none; border:none; color:#fff; font-family:inherit; font-size:16px; font-weight:600; padding:6px 12px 10px 0; cursor:pointer; }
+  #tkIc { flex:1; overflow:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:16px; max-width:520px; width:100%; margin:0 auto; }
+  #tkAlt { text-align:center; padding:6px 16px calc(10px + env(safe-area-inset-bottom)); }
+  #tkKaza { background:none; border:none; color:#9b1c1c; font-family:inherit; font-size:15px; font-weight:600; padding:13px 18px; cursor:pointer; }
+  .tkAcl { font-size:14.5px; line-height:1.5; color:#475569; margin:0 2px 14px; }
+  .tkK { background:#fff; border:2px solid #c62828; border-radius:16px; padding:18px 16px 16px; margin-bottom:14px; }
+  .tkM { font-size:20px; font-weight:700; line-height:1.35; overflow-wrap:anywhere; } .tkM.uzun { font-size:17px; }
+  .tkT { font-size:14px; line-height:1.45; color:#64748b; margin-top:8px; overflow-wrap:anywhere; } .tkT b { color:#c62828; }
+  .tkK .btnler { margin-top:16px; } .tkK .btnler .btn { background:var(--ana); color:#fff; font-size:15px; padding:17px 4px; white-space:nowrap; }
+  .tkK .tkYok { width:100%; margin-top:10px; background:#fff; border:1.5px solid #b8c4d4; color:#334155; padding:15px 10px; }
+  .tkK.ok { border:1.5px solid #a5d0a8; background:#f0f9f1; padding:14px 16px; } .tkK.ok .tkM { font-size:16px; font-weight:600; } .tkS { color:#1b5e20; font-weight:600; font-size:14px; margin-top:6px; }
+  .tkIst { background:#fff; border-left:4px solid #c62828; border-radius:10px; padding:12px 14px; font-size:15.5px; font-weight:600; line-height:1.4; margin-bottom:16px; overflow-wrap:anywhere; }
+  .tkNd button { display:block; width:100%; text-align:left; background:#fff; border:1.5px solid var(--cizgi); border-radius:12px; padding:14px; font-family:inherit; font-size:15.5px; color:#1c2530; margin-bottom:8px; cursor:pointer; } .tkNd button.secili { border-color:var(--ana); background:#eef4fb; font-weight:600; }
+  .tkEt { display:block; font-weight:600; font-size:15px; margin:16px 0 8px; } #tkNot { min-height:92px; background:#fff; } #tkGonder { margin-top:16px; }
+  #tkHata { display:none; background:#ffebee; color:var(--hata); border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:15px; }
   .soru { border-top:1px solid var(--cizgi); padding:12px 0 4px; }
   .soru:first-child { border-top:none; padding-top:0; }
   .soruMetin { font-weight:600; margin-bottom:10px; font-size:16px; }
@@ -383,6 +402,11 @@
       <div class="ipucu" id="blNot" style="text-align:center">Son 7 günün bildirimleri burada durur.</div>
       <div class="ipucu" id="blBos" style="display:none;text-align:center;font-size:15px;padding:40px 0">Son 7 günde bildirim yok.</div>
     </div>
+  </div>
+  <div id="tk" role="dialog" aria-modal="true" aria-labelledby="tkBaslik">
+    <div class="tkUst"><button type="button" id="tkGeri" style="display:none">‹ Geri</button><small id="tkFirma"></small><b id="tkBaslik"></b></div>
+    <div id="tkIc"><div id="tkHata" role="alert"></div><div id="tkGovde"></div></div>
+    <div id="tkAlt"><button type="button" id="tkKaza">🚑 İş kazası bildir</button></div>
   </div>
   <div id="cekYenile" aria-hidden="true">↻</div>
   <div id="yenileYazi" role="status"></div>
@@ -723,6 +747,6 @@
   </div>
 
   <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla</script>
-  <script src="app.js?v=85"></script>
+  <script src="app.js?v=86"></script>
 </body>
 </html>

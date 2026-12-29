@@ -123,7 +123,7 @@
   (function () {
     var bas = null, fark = 0, g = $('cekYenile');
     function ustte() { return (window.scrollY || document.documentElement.scrollTop || 0) <= 0; }
-    function engel() { return $('duzen').classList.contains('acik') || (typeof CK !== 'undefined' && CK && CK.acik) || !!$('duyuruKatman') || $('blPencere').classList.contains('acik'); }
+    function engel() { return $('duzen').classList.contains('acik') || (typeof CK !== 'undefined' && CK && CK.acik) || !!$('duyuruKatman') || $('blPencere').classList.contains('acik') || tkAcik; }
     function goster(y) {
       if (!g) return;
       var h = Math.min(y, 110);
@@ -166,7 +166,7 @@
   function mesgulMu() {
     var a = document.activeElement;
     return document.getElementById('duzen').classList.contains('acik')
-      || ['pForm', 'fForm', 'puForm'].some(function (id) { return $(id).classList.contains('acik'); }) || dekontGidiyor || muhGidiyor
+      || !!tkYokId || ['pForm', 'fForm', 'puForm', 'kForm'].some(function (id) { return $(id).classList.contains('acik'); }) || dekontGidiyor || muhGidiyor
       || (liste || []).some(function (o) { return o.durum === 'gidiyor'; })
       || (typeof CK !== 'undefined' && CK && CK.acik)
       || !!(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && a.type !== 'file' && a.value);

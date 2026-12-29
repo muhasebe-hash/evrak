@@ -93,7 +93,10 @@
   /* ---------- Büro talepleri ---------- */
   var talepler = [], aktifTalep = null;
   try { talepler = JSON.parse(depo('evrakTalep_' + ANAHTAR) || '[]'); } catch (e) {}
-  function talepGitti(id) { return !!depo('evrakTalepGitti_' + id); }
+  function bugunYmd() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  // Bugün evrak eklendiyse ya da evrak hâlâ telefonda sıradaysa istek gösterilmez. Büroya hiç ulaşmadıysa (istek açık kaldıysa) ertesi gün yeniden çıkar.
+  var talepEklenen = {};   // depo kapalıysa da bu açılışta hatırlansın
+  function talepGitti(id) { return !!talepEklenen[id] || depo('evrakTalepGitti_' + id) === bugunYmd() || (liste || []).some(function (o) { return o.talep === id && o.durum !== 'tamam'; }); }
   function talepleriCiz() {
     var kap = $('talepler'); kap.innerHTML = '';
     var g = talepler.filter(function (t) { return !talepGitti(t.id); });
@@ -107,7 +110,8 @@
       b.appendChild(dugme('🖼️ Galeriden', 'btn ikincil', function () { aktifSoru = null; aktifTalep = t; $('dosya').click(); }));
       d.appendChild(b); kap.appendChild(d);
     });
+    tkKontrol();   // açılıştaki tam ekran istek (11-acilis-istegi)
   }
-  function talepEvrakEklendi(id) { depo('evrakTalepGitti_' + id, '1'); talepleriCiz(); ozet('ok', '✓ İstenen evrak eklendi, büroya gönderiliyor.'); }
+  function talepEvrakEklendi(id) { talepEklenen[id] = 1; depo('evrakTalepGitti_' + id, bugunYmd()); talepleriCiz(); ozet('ok', '✓ İstenen evrak eklendi, büroya gönderiliyor.'); }
   talepleriCiz();
 

@@ -470,10 +470,10 @@
     else if (bekleyen) ozet('bekle', (navigator.onLine ? '⏳ ' + bekleyen + ' evrak gönderiliyor…' : '📶 İnternet yok: ' + bekleyen + ' evrak telefonda bekliyor, bağlantı gelince gönderilecek.') + (tamam ? ' (' + tamam + ' evrak kaydedildi)' : ''));
     else ozet('ok', '✓ ' + tamam + ' evrak kaydedildi. Müşavirlik bürosuna ulaştı, teşekkür ederiz.');
   }
-  function ozet(tur, metin) { var m = $('ozet'); m.className = 'ozet' + (tur ? ' ' + tur : ''); m.textContent = metin; }
+  function ozet(tur, metin) { if (tkAcik && tur === 'hata') tkHata(metin); var m = $('ozet'); m.className = 'ozet' + (tur ? ' ' + tur : ''); m.textContent = metin; }
 
   // Açılışta: önceki oturumdan gönderilemeyenleri yükle ve gönder
-  dbAc().then(dbHepsi).then(function (eski) {
+  var kuyrukOkundu = dbAc().then(dbHepsi).then(function (eski) {
     eski.filter(function (o) { return o.anahtar === ANAHTAR; }).forEach(function (o) { o.durum = 'bekle'; liste.push(o); sira = Math.max(sira, o.sira || 0); });
     ciz(); pompa();
   });
