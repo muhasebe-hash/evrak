@@ -396,6 +396,24 @@
   #canli.dondu #canliVideo { opacity:.35; transition:opacity .15s; }
   #canli .alt { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; padding:14px 18px calc(18px + env(safe-area-inset-bottom)); background:#0f172a; }
   #canli .alt .btn { padding:13px 6px; font-size:15px; }
+  #ctYer .btn { margin-top:10px; padding:18px 10px; }
+  #ctK { position:fixed; inset:0; background:#000; display:none; flex-direction:column; z-index:9; } #ctK.acik { display:flex; }
+  #ctK .ust { color:#fff; text-align:center; padding:calc(12px + env(safe-area-inset-top)) 16px 10px; background:#0f172a; } #ctK .ust b { display:block; font-size:16px; } #ctK .ust small { display:block; opacity:.7; font-size:13px; margin-top:2px; min-height:16px; }
+  #ctK .kutu { flex:1; position:relative; overflow:hidden; } #ctVideo, #ctCiz { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; } #ctK.dondu #ctVideo { opacity:.35; }
+  #ctK .alt { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; padding:14px 18px calc(18px + env(safe-area-inset-bottom)); background:#0f172a; } #ctK .alt .btn { padding:13px 6px; font-size:15px; }
+  #ctCek { width:72px; height:72px; border-radius:50%; border:5px solid #fff; background:#22c55e; padding:0; } #ctK.dondu #ctCek { opacity:.4; }
+  #ctOkundu { display:none; position:absolute; left:16px; right:16px; bottom:18px; background:#fff; border-radius:16px; padding:12px 16px; color:#1c2530; box-shadow:0 6px 22px rgba(0,0,0,.45); } #ctOkundu b { color:#1b5e20; font-size:16px; } #ctOkundu div { display:flex; justify-content:space-between; gap:10px; margin-top:6px; font-size:15.5px; } #ctOkundu div b { color:#1c2530; font-size:15.5px; }
+  #ctOlmadi { display:none; position:absolute; left:0; right:0; bottom:0; background:#fff; border-radius:20px 20px 0 0; padding:20px 18px 18px; color:#1c2530; } #ctOlmadi > b { font-size:19px; display:block; } #ctOlmadi p { font-size:15px; line-height:1.45; color:#475569; margin:6px 0 14px; } #ctOlmadi .btn + .btn { width:100%; margin-top:10px; }
+  #ctF { position:fixed; inset:0; background:var(--zemin); display:none; flex-direction:column; z-index:11; } #ctF.acik { display:flex; }
+  #ctF .pUst { background:var(--ana); color:#fff; padding:calc(14px + env(safe-area-inset-top)) 18px 14px; display:flex; justify-content:space-between; align-items:center; font-size:18px; } #ctX { background:none; border:none; color:#fff; font-size:22px; padding:2px 6px; font-family:inherit; }
+  #ctIc { flex:1; overflow-y:auto; padding:12px 16px; -webkit-overflow-scrolling:touch; } #ctF .res { position:relative; border-radius:10px; overflow:hidden; border:1px solid var(--cizgi); background:#e8edf4; text-align:center; line-height:0; } #ctGor { max-width:100%; max-height:210px; }
+  #ctCevirBtn { position:absolute; right:6px; bottom:6px; border:none; border-radius:999px; background:rgba(15,23,42,.72); color:#fff; font:600 13px/1 inherit; font-family:inherit; padding:8px 11px; }
+  .ctSg { display:grid; grid-template-columns:1fr 1fr; background:#e8edf4; border-radius:12px; padding:4px; margin:12px 0 10px; } .ctSg button { border:none; background:none; text-align:center; padding:10px 6px; font-weight:600; font-size:15px; color:#64748b; border-radius:9px; font-family:inherit; } .ctSg .on { background:#fff; color:var(--ana); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .ctGr { background:#fff; border:1px solid var(--cizgi); border-radius:14px; padding:10px 14px; margin-bottom:10px; } .ctGr h4 { margin:0 0 4px; font-size:13px; } .ctGr.y { border-color:#a5d0a8; } .ctGr.y h4 { color:#1b5e20; } .ctGr.s { border-color:#e6c65a; background:#fffdf4; } .ctGr.s h4 { color:#7a5200; margin-bottom:8px; }
+  .ctSt { display:flex; justify-content:space-between; gap:12px; padding:5px 0; font-size:15px; } .ctSt span { color:#64748b; } .ctSt b { text-align:right; }
+  .ctGr label { display:block; font-size:12.5px; color:#64748b; min-width:0; } .ctIki { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px; } .ctGr input { display:block; width:100%; min-width:0; height:46px; margin-top:4px; border:1.5px solid #d9b93f; border-radius:10px; background:#fff; padding:0 10px; font-size:16px; font-weight:700; color:#1c2530; font-family:inherit; -webkit-appearance:none; appearance:none; text-align:left; } #ctKes { font-weight:600; border-color:var(--cizgi); } .ctGr input.bos { border-color:var(--hata); background:#fff5f5; } .ctGr input::-webkit-date-and-time-value { text-align:left; }
+  #ctTekUyari { display:none; background:#fff3e0; color:#8a4b00; border-radius:12px; padding:10px 12px; font-size:14px; margin-bottom:10px; } #ctHata { color:var(--hata); font-size:14px; text-align:center; } #ctHata:not(:empty) { margin-bottom:8px; }
+  #ctF .alt { padding:10px 16px calc(14px + env(safe-area-inset-bottom)); background:#fff; border-top:1px solid var(--cizgi); }
   #canliCek { width:72px; height:72px; border-radius:50%; border:5px solid #fff; background:#22c55e; padding:0; }
   #dolap { position:fixed; inset:0; background:var(--zemin); z-index:11; display:none; flex-direction:column; }
   #dolap.acik { display:flex; }
@@ -584,6 +602,11 @@
         <button type="button" class="btn ikincil" id="kameraBtn">📷 Fotoğraf Çek</button>
         <button type="button" class="btn ikincil" id="dosyaBtn">🖼️ Galeriden Seç</button>
       </div>
+      <div id="ctYer" style="display:none">
+        <button type="button" class="btn ana" id="ctBtn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M7 12h10"/></svg> <span id="ctBtnYazi">Çek Tara</span></button>
+        <input type="file" id="ctResim" accept="image/*" capture="environment"><input type="file" id="ctGaleriSec" accept="image/*">
+        <div class="ipucu"><b>Çek için Çek Tara'ya basın:</b> bilgiler kendiliğinden dolar, siz bakıp gönderirsiniz.</div>
+      </div>
       <input type="file" id="kamera" accept="image/*" capture="environment">
       <input type="file" id="dosya" multiple>
       <div class="onizleme" id="onizleme"></div>
@@ -760,6 +783,34 @@
     </div>
   </div>
 
+  <div id="ctK">
+    <div class="ust"><b id="ctUst">Çeki çerçeveye alın</b><small id="ctAlt"></small></div>
+    <div class="kutu"><video id="ctVideo" playsinline muted autoplay></video><canvas id="ctCiz"></canvas>
+      <div id="ctOkundu"><b>✓ Karekod okundu</b><div><span id="ctOkB"></span><b id="ctOkN"></b></div></div>
+      <div id="ctOlmadi"><b>Karekod okunamadı</b><p>Çeki düzeltip telefonu biraz yaklaştırın. Karekod silikse ya da yoksa fotoğrafı yeterli, bilgileri büro tamamlar.</p>
+        <button type="button" class="btn ana" id="ctTekrar">↻ Tekrar dene</button><button type="button" class="btn ikincil" id="ctOyle">📷 Bu fotoğrafla gönder</button></div>
+    </div>
+    <div class="alt">
+      <button type="button" class="btn koyu" id="ctBitir">Bitir</button>
+      <button type="button" id="ctCek" aria-label="Çeki çek"></button>
+      <button type="button" class="btn koyu" id="ctGaleri">Galeri</button>
+    </div>
+  </div>
+
+  <div id="ctF">
+    <div class="pUst"><b>Çek bilgileri</b><button type="button" id="ctX" aria-label="Kapat">✕</button></div>
+    <div id="ctIc">
+      <div class="res"><img id="ctGor" alt="Çek"><button type="button" id="ctCevirBtn">↻ Çevir</button></div>
+      <div class="ctSg"><button type="button" id="ctAl" class="on">↓ Alınan çek</button><button type="button" id="ctVe">↑ Verilen çek</button></div>
+      <div id="ctTekUyari"></div>
+      <div class="ctGr y" id="ctKkVar"><h4>✓ Karekoddan geldi</h4><div class="ctSt"><span>Banka</span><b id="ctB"></b></div><div class="ctSt"><span>Çek no</span><b id="ctN"></b></div><div class="ctSt"><span>Keşideci vergi no</span><b id="ctV"></b></div></div>
+      <div class="ctGr" id="ctKkYok"><div style="font-size:14px;color:#475569;line-height:1.4">Karekod okunamadı. Banka ve çek numarasını büro tamamlar.</div></div>
+      <div class="ctGr s"><h4 id="ctOkBas"></h4><label>Keşideci<input id="ctKes" autocomplete="off" maxlength="120"></label><div class="ctIki"><label>Tutar (₺)<input id="ctTut" inputmode="decimal" autocomplete="off"></label><label>Vade<input id="ctVad" type="date"></label></div></div>
+      <button type="button" class="btn ikincil" id="ctArkaBtn" style="width:100%;padding:13px;font-size:15px">📷 Arkasında ciro var, onu da çek</button>
+    </div>
+    <div class="alt"><div id="ctHata"></div><button type="button" class="btn yesil" id="ctGonder" style="width:100%">✓ Doğru, büroya gönder</button></div>
+  </div>
+
   <div id="duzen">
     <div class="ust"><span id="duzenBaslik">Köşeleri kontrol edin</span><small id="duzenAlt">Gerekirse köşe noktalarını parmağınızla sürükleyin</small></div>
     <div id="kaliteUyari"></div>
@@ -790,6 +841,6 @@
   </div>
 
   <script>window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__yukleOlay = e; });   // erken gelirse sakla</script>
-  <script src="app.js?v=92"></script>
+  <script src="app.js?v=93"></script>
 </body>
 </html>

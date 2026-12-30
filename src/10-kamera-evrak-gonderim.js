@@ -512,6 +512,7 @@
       not: [e.talepYazi ? 'Talep: ' + e.talepYazi : '', $('not').value.trim()].filter(Boolean).join(' | '), veri: e.veri, tip: e.tip, ad: e.ad || '',
       onizleme: e.onizleme, sira: ++sira, durum: 'bekle'
     };
+    if (e.cek) { o.cek = e.cek; if (e.arka) o.arka = e.arka; }   // Çek Tara: okunan bilgiler ve arka yüz
     liste.push(o); dbYaz(o); ciz(); pompa();
   }
 
@@ -522,9 +523,11 @@
       if (aktif >= AYNI_ANDA || o.durum !== 'bekle') return;
       o.durum = 'gidiyor'; aktif++; ciz();
       if (!o.islemNo) { o.islemNo = islemNoUret(); dbYaz(o); }   // tekrar denemede aynı numara gider: evrak iki kez kaydedilmez
-      kuyrukApi({ islem: 'yukle', anahtar: o.anahtar, ornek: o.ornek || '', tur: o.tur, soru: o.soru || '', talep: o.talep || '', not: o.not, islemNo: o.islemNo, dosya: { veri: o.veri, tip: o.tip, sira: o.sira, ad: o.ad || '' } })
+      var govde = { islem: 'yukle', anahtar: o.anahtar, ornek: o.ornek || '', tur: o.tur, soru: o.soru || '', talep: o.talep || '', not: o.not, islemNo: o.islemNo, dosya: { veri: o.veri, tip: o.tip, sira: o.sira, ad: o.ad || '' } };
+      if (o.cek) { govde.cek = o.cek; if (o.arka) govde.arka = o.arka; }
+      kuyrukApi(govde)
         .then(function (c) {
-          if (c && c.ok) { o.durum = 'tamam'; o.veri = null; dbSil(o.id); gunlukEkle(o.tur); }
+          if (c && c.ok) { o.durum = 'tamam'; o.veri = null; o.arka = null; dbSil(o.id); gunlukEkle(o.tur); }
           else { o.durum = 'hata'; o.hata = (c && c.hata) || 'Gönderilemedi'; if (/geçersiz/i.test(o.hata)) { dbSil(o.id); } else { o.durum = 'bekle'; planla(); } }
         })
         .catch(function () { o.durum = 'bekle'; planla(); })
@@ -561,6 +564,8 @@
     }
     else {
       var m2 = $('ozet'); m2.className = 'ozet ok buyuk'; m2.innerHTML = '';
+      var sonu = liste[liste.length - 1];
+      if (sonu.cek) { ctOzet(m2, sonu, tamam); gunlukCiz(); return; }
       var h = document.createElement('b'); h.textContent = '✓ ' + tamam + ' evrak büroya ulaştı'; m2.appendChild(h);
       var s2 = document.createElement('small'); s2.textContent = 'Tekrar göndermenize gerek yok, teşekkür ederiz.'; m2.appendChild(s2);
     }

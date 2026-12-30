@@ -93,7 +93,7 @@
       uyarilariGoster(c.uyarilar || []); depo('evrakUyari_' + ANAHTAR, JSON.stringify(c.uyarilar || []));
       maliGoster(c.mali || null); depo('evrakMali_' + ANAHTAR, JSON.stringify(c.mali || null));
       raporGoster(c.rapor || null); depo('evrakRapor_' + ANAHTAR, JSON.stringify(c.rapor || null));
-      ornekleriCiz(c.ornekler || null);
+      ornekleriCiz(c.ornekler || null); ctDurum(!!(c.ornekler && c.ornekler.length));   // Çek Tara şimdilik yalnız AA- OFİS yönetici linkinde
       soruVeri = { donem: c.donem || '', sorular: c.sorular || [] }; depo('evrakSoru_' + ANAHTAR, JSON.stringify(soruVeri)); sorulariCiz();
       talepler = c.talepler || []; depo('evrakTalep_' + ANAHTAR, JSON.stringify(talepler)); talepleriCiz();
       personelListe = c.personel || []; depo('evrakPersonel_' + ANAHTAR, JSON.stringify(personelListe)); bildirimleriCiz();
@@ -124,7 +124,7 @@
   (function () {
     var bas = null, fark = 0, g = $('cekYenile');
     function ustte() { return (window.scrollY || document.documentElement.scrollTop || 0) <= 0; }
-    function engel() { return $('duzen').classList.contains('acik') || $('toplu').classList.contains('acik') || (typeof CK !== 'undefined' && CK && CK.acik) || !!$('duyuruKatman') || $('blPencere').classList.contains('acik') || tkAcik; }
+    function engel() { return $('duzen').classList.contains('acik') || $('toplu').classList.contains('acik') || (typeof CK !== 'undefined' && CK && CK.acik) || ctMesgul() || !!$('duyuruKatman') || $('blPencere').classList.contains('acik') || tkAcik; }
     function goster(y) {
       if (!g) return;
       var h = Math.min(y, 110);
@@ -169,7 +169,7 @@
     return document.getElementById('duzen').classList.contains('acik') || document.getElementById('toplu').classList.contains('acik')
       || !!tkYokId || ['pForm', 'fForm', 'puForm', 'kForm'].some(function (id) { return $(id).classList.contains('acik'); }) || dekontGidiyor || muhGidiyor
       || (liste || []).some(function (o) { return o.durum === 'gidiyor'; })
-      || (typeof CK !== 'undefined' && CK && CK.acik)
+      || (typeof CK !== 'undefined' && CK && CK.acik) || ctMesgul()
       || !!(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && a.type !== 'file' && a.value);
   }
   function surumYenile(s) {
