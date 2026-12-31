@@ -2481,7 +2481,7 @@
       uyarilariGoster(c.uyarilar || []); depo('evrakUyari_' + ANAHTAR, JSON.stringify(c.uyarilar || []));
       maliGoster(c.mali || null); depo('evrakMali_' + ANAHTAR, JSON.stringify(c.mali || null));
       raporGoster(c.rapor || null); depo('evrakRapor_' + ANAHTAR, JSON.stringify(c.rapor || null));
-      ornekleriCiz(c.ornekler || null); ctDurum(!!(c.ornekler && c.ornekler.length));   // Çek Tara şimdilik yalnız AA- OFİS yönetici linkinde
+      ornekleriCiz(c.ornekler || null); ctDurum(!!(c.ornekler && c.ornekler.length) || c.firmaAdi === 'AA- OFİS');   // Çek Tara şimdilik yalnız AA- OFİS linklerinde (yönetici ve muhasebe)
       soruVeri = { donem: c.donem || '', sorular: c.sorular || [] }; depo('evrakSoru_' + ANAHTAR, JSON.stringify(soruVeri)); sorulariCiz();
       talepler = c.talepler || []; depo('evrakTalep_' + ANAHTAR, JSON.stringify(talepler)); talepleriCiz();
       personelListe = c.personel || []; depo('evrakPersonel_' + ANAHTAR, JSON.stringify(personelListe)); bildirimleriCiz();
@@ -3404,7 +3404,7 @@
   /* ---------- Çek Tara (31.12.2026) ----------
      Çekin karekodunu (Data Matrix) telefon kendisi okur: banka, çek no, keşidecinin vergi numarası. Çekin üstündeki yazı (keşideci, tutar, vade)
      büronun Drive'ında okunur, mükellef bakıp onaylar. Resim kendiliğinden çekilmez, renkli kalır; evrak yine ÇEK olarak gider.
-     ŞİMDİLİK YALNIZ AA- OFİS: düğme, sunucu "ornekler" (ofis firma seçicisi) gönderirse ve cekOku işlemi bu linkte açıksa görünür; sunucu başka anahtarı kabul etmez.
+     ŞİMDİLİK YALNIZ AA- OFİS: düğme, firma AA- OFİS ise (yönetici ya da muhasebe linki) ve cekOku işlemi bu linkte açıksa görünür; sunucu başka anahtarı kabul etmez.
      Okuma kütüphanesi: zxing-wasm 3.1.9 (cek/ klasöründe, dışarıdan yüklenmez; yalnız kamera açılınca iner). */
   var CT_BANKA = { '0010': 'Ziraat Bankası', '0012': 'Halkbank', '0015': 'VakıfBank', '0032': 'TEB', '0046': 'Akbank', '0059': 'Şekerbank', '0062': 'Garanti BBVA', '0064': 'İş Bankası', '0067': 'Yapı Kredi',
     '0091': 'Arap Türk Bankası', '0092': 'Citibank', '0096': 'Turkish Bank', '0099': 'ING', '0103': 'Fibabanka', '0108': 'Turkland Bank', '0109': 'ICBC Turkey', '0111': 'QNB', '0123': 'HSBC', '0124': 'Alternatif Bank', '0125': 'Burgan Bank',

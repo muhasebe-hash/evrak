@@ -93,7 +93,7 @@
       uyarilariGoster(c.uyarilar || []); depo('evrakUyari_' + ANAHTAR, JSON.stringify(c.uyarilar || []));
       maliGoster(c.mali || null); depo('evrakMali_' + ANAHTAR, JSON.stringify(c.mali || null));
       raporGoster(c.rapor || null); depo('evrakRapor_' + ANAHTAR, JSON.stringify(c.rapor || null));
-      ornekleriCiz(c.ornekler || null); ctDurum(!!(c.ornekler && c.ornekler.length));   // Çek Tara şimdilik yalnız AA- OFİS yönetici linkinde
+      ornekleriCiz(c.ornekler || null); ctDurum(!!(c.ornekler && c.ornekler.length) || c.firmaAdi === 'AA- OFİS');   // Çek Tara şimdilik yalnız AA- OFİS linklerinde (yönetici ve muhasebe)
       soruVeri = { donem: c.donem || '', sorular: c.sorular || [] }; depo('evrakSoru_' + ANAHTAR, JSON.stringify(soruVeri)); sorulariCiz();
       talepler = c.talepler || []; depo('evrakTalep_' + ANAHTAR, JSON.stringify(talepler)); talepleriCiz();
       personelListe = c.personel || []; depo('evrakPersonel_' + ANAHTAR, JSON.stringify(personelListe)); bildirimleriCiz();
