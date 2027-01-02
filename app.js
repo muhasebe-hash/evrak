@@ -229,7 +229,10 @@
     var a1 = $('kdvAlt1'), a2 = $('kdvAlt2');
     a1.className = 'kdvAlt' + (dv && dv.yok ? ' yok' : '');
     a1.textContent = !dv ? '' : dv.yok ? 'Kayıt yok' : (KDV_AY[+dv.d.slice(5) - 1] || '') + ' ' + dv.d.slice(0, 4) + ' beyannamesi';
-    a2.textContent = dv && m.tarih ? m.tarih + ' mizanı' : mevcut && r.kdvTarih ? String(r.kdvTarih) : '';
+    /* kdvNet KDV Durum Raporu'ndan yazıldıysa (Rapor Özet JSON: kdvRapor = { d:'yyyy-MM', net }) alt yazı raporun ayını söyler.
+       net, kdvNet ile aynı değilse rakam sonradan mizandan yenilenmiştir: yazı kendiliğinden mizana döner (kullanıcı, 02.01.2027). */
+    var kr = r.kdvRapor, rapordan = !!kr && r.kdvNet != null && /^\d{4}-\d\d$/.test(kr.d) && Math.abs(Number(kr.net) - net) < 0.005;
+    a2.textContent = !dv ? '' : rapordan ? KDV_AY[+kr.d.slice(5) - 1] + ' ' + kr.d.slice(0, 4) + ' KDV raporu' : m.tarih ? m.tarih + ' mizanı' : mevcut && r.kdvTarih ? String(r.kdvTarih) : '';
     vergiGoster(m);
     var sg = sgkGoster(m.sgk), n = 1 + (sg ? 1 : 0) + (kdvYok && !dv ? 0 : 1) + (kdvYok ? 0 : 1);
     /* Üç kutu yan yana: tutarlar uzunsa telefonda taşmasın, MALİYE BORÇ üst sırayı tek başına alır */
